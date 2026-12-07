@@ -1,0 +1,116 @@
+{
+ "MRData": {
+  "RaceTable": {
+   "round": "19",
+   "Races": [
+    {
+     "round": "19",
+     "raceName": "São Paulo Grand Prix",
+     "QualifyingResults": [
+      {
+       "position": "1",
+       "Driver": {
+        "code": "NOR",
+        "familyName": "Nor"
+       },
+       "Constructor": {
+        "name": "McLaren"
+       }
+      },
+      {
+       "position": "2",
+       "Driver": {
+        "code": "VER",
+        "familyName": "Ver"
+       },
+       "Constructor": {
+        "name": "Red Bull"
+       }
+      },
+      {
+       "position": "3",
+       "Driver": {
+        "code": "LEC",
+        "familyName": "Lec"
+       },
+       "Constructor": {
+        "name": "Ferrari"
+       }
+      },
+      {
+       "position": "4",
+       "Driver": {
+        "code": "PIA",
+        "familyName": "Pia"
+       },
+       "Constructor": {
+        "name": "McLaren"
+       }
+      },
+      {
+       "position": "5",
+       "Driver": {
+        "code": "RUS",
+        "familyName": "Rus"
+       },
+       "Constructor": {
+        "name": "Mercedes"
+       }
+      },
+      {
+       "position": "6",
+       "Driver": {
+        "code": "HAM",
+        "familyName": "Ham"
+       },
+       "Constructor": {
+        "name": "Ferrari"
+       }
+      },
+      {
+       "position": "7",
+       "Driver": {
+        "code": "ANT",
+        "familyName": "Ant"
+       },
+       "Constructor": {
+        "name": "Mercedes"
+       }
+      },
+      {
+       "position": "8",
+       "Driver": {
+        "code": "ALO",
+        "familyName": "Alo"
+       },
+       "Constructor": {
+        "name": "Aston Martin"
+       }
+      },
+      {
+       "position": "9",
+       "Driver": {
+        "code": "GAS",
+        "familyName": "Gas"
+       },
+       "Constructor": {
+        "name": "Alpine F1 Team"
+       }
+      },
+      {
+       "position": "10",
+       "Driver": {
+        "code": "HUL",
+        "familyName": "Hul"
+       },
+       "Constructor": {
+        "name": "Audi"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "_note": "Made up, in the Jolpica (Ergast) format, for the tests."
+}

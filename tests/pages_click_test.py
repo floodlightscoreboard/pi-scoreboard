@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+"""The control page in a real (headless) browser: every main page loads without a script error, and
+the main buttons do something. Health's Check for updates was dead for four days (18-22 Nov 2026)
+because two parts of the page shared one name, and no test pressed it.
+
+    python3 tests/pages_click_test.py
+
+Needs Playwright and Chrome or Chromium; without them it says so and passes (the Pi has neither).
+"""
+import json
+import os
+import shutil
+import socket
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    print("skipped: Playwright isn't installed (pip install playwright)")
+    sys.exit(0)
+CHROME = next((p for p in (os.environ.get("CHROME"), shutil.which("google-chrome"), shutil.which("chromium"),
+                           shutil.which("chromium-browser")) if p), None)
+if not CHROME:
+    print("skipped: no Chrome or Chromium on this computer")
+    sys.exit(0)
+
+import logging  # noqa: E402
+logging.disable(logging.CRITICAL)
+from scoreboard import release, web  # noqa: E402
+from scoreboard.app import App  # noqa: E402
+
+good = True
+
+
+def check(label, ok):
+    global good
+    print(("ok   " if ok else "FAIL ") + label)
+    good &= bool(ok)
+
+
+tmp = tempfile.mkdtemp(prefix="sbclick_")
+cfg = os.path.join(tmp, "config.yaml")
+with open(cfg, "w") as f:
+    f.write("""timezone: Europe/London
+display: {rows: 32, cols: 128, chainLength: 1}
+dataDir: %s
+webUI: {enabled: false}
+watchdog: false
+almanac: {catchUpDays: 0}
+boards:
+  - {type: clock}
+  - {type: text, text: "Hello|there", style: static}
+""" % os.path.join(tmp, "data"))
+app = App(cfg, preview=True)
+app.ctx.http.override = lambda key: None                # offline
+app.ctx.recorder.enabled = False
+CHECKED = []
+
+
+def fake_check(cfg=None, want=None, pack=False, board_version=None, **k):
+    CHECKED.append(pack)
+    v = "2026.1.1.1"
+    return {"repo": "example/board", "channel": "stable", "installed": v, "latest": v, "newer": False,
+            "beta": False, "notes": "", "page": None, "release": None, "pack": pack}
+
+
+release.check = fake_check
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+port = s.getsockname()[1]
+s.close()
+threading.Thread(target=web.serve, args=(app, port), daemon=True).start()
+for _ in range(50):
+    try:
+        socket.create_connection(("127.0.0.1", port), 0.2).close()
+        break
+    except OSError:
+        time.sleep(0.1)
+BASE = "http://127.0.0.1:%d" % port
+
+
+def status():
+    with urllib.request.urlopen(BASE + "/api/status", timeout=5) as r:
+        return json.load(r)
+
+
+PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours"]
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
+    for path in PAGES:
+        pg = browser.new_page(viewport={"width": 390, "height": 844})
+        errs = []
+        pg.on("pageerror", lambda e, errs=errs: errs.append(str(e)))
+        pg.goto(BASE + path)
+        pg.wait_for_timeout(1500)
+        wide = pg.evaluate("document.documentElement.scrollWidth")
+        check("%-9s loads with no script error%s, no sideways scroll on a phone (%d px)"
+              % (path, "" if not errs else " - " + "; ".join(errs)[:200], wide), not errs and wide <= 390)
+        pg.close()
+
+    # Health: Check for updates answers
+    pg = browser.new_page(viewport={"width": 390, "height": 844})
+    pg.goto(BASE + "/health")
+    pg.wait_for_timeout(1000)
+    pg.click("button#chk")
+    pg.wait_for_function("document.getElementById('chks').textContent.length > 0", timeout=5000)
+    pg.wait_for_function("!document.getElementById('chks').textContent.startsWith('Checking')", timeout=10000)
+    text = pg.inner_text("#chks")
+    check("Health: Check for updates asks the board and shows the answer (%r)" % text[:60],
+          CHECKED and "latest" in text.lower())
+    pg.close()
+
+    # Home: Next, Spoiler mode and Screen off reach the board
+    pg = browser.new_page(viewport={"width": 390, "height": 844})
+    pg.goto(BASE + "/")
+    pg.wait_for_timeout(2500)
+    app.skip = False
+    pg.click("#knext")
+    pg.wait_for_timeout(800)
+    check("Home: Next moves the board on", app.skip)
+    pg.click("#kspoil")
+    pg.wait_for_timeout(1200)
+    check("Home: Spoiler mode switches on", app.ctx.spoiler())
+    pg.click("#kpower")
+    pg.wait_for_timeout(1200)
+    check("Home: Screen off turns the panel off", not status().get("screen", True))
+    pg.close()
+    browser.close()
+
+app.stopping = True
+print("\nAll good." if good else "\nSOMETHING FAILED.")
+sys.exit(0 if good else 1)

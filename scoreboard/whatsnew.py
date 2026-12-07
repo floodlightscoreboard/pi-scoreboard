@@ -1,0 +1,727 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+"""What's new (review W10): a few lines in plain English for each version, shown once
+on Home after an update and kept under Health › Updates. A new install starts
+with nothing unseen, so it doesn't greet a new owner with a history lesson."""
+from __future__ import annotations
+
+import json
+import os
+from typing import List, Tuple
+
+from .version import version as installed
+
+# Newest first. Keep each line short enough to read on a phone; no internal names.
+NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.08.1", "Premium is here", [
+        "**Premium is now on Patreon** (\u00a34 a month): the build-up and the story after the game, full "
+        "celebrations, As It Stands, TV Sync, the Director, the Almanac, the watch party and more, with new "
+        "Premium features and members-only help on Discord. Unlock it from **Health \u203a Premium**. One "
+        "membership covers up to 3 boards, and if you cancel your board keeps what it has.",
+        "**Everything on the free board stays free.** Premium only adds extras.",
+        "A Premium page you don't have yet now says how to get it, with a link.",
+    ]),
+    ("2026.12.01.2", "The photo card's football and rugby scores add up", [
+        "**Test cards P and 4 now tell one consistent story.** The winning goal is at 52', not 67' with the clock "
+        "on 52', and the GOAL and TRY banners list the teams in the same order as the score above them, lit on "
+        "the side that scored.",
+    ]),
+    ("2026.12.01.1", "A new board says SET ME UP", [
+        "**Until Setup is finished, a new board shows a set-up card instead of the starter boards:** a QR code "
+        "that opens Setup on your phone, and the board's address in big type for anyone who'd rather type it "
+        "(CONNECTING TO WI-FI until it has one). It goes as soon as you finish Setup. Boards that are already "
+        "set up never see it.",
+    ]),
+    ("2026.11.30.2", "Health stays calm about things you haven't set up yet", [
+        "**A board that's switched on but not set up yet (Spotify, say) no longer turns Health red.** The top line "
+        "still says *All good*, with a short note underneath (*Spotify: needs a one-off sign-in*) pointing to the "
+        "Guide, or to Settings to switch it off. Found on a brand-new install, 30 Nov.",
+    ]),
+    ("2026.11.30.1", "Big games aren't kept waiting, fewer repeats, and FPL rests between matches", [
+        "**A big game elsewhere is never out of sight for long.** With Premium's Director, a close, late game "
+        "rated 60 or more that hasn't been on screen for 3 minutes now gets a showing between boards, or "
+        "between the pages of a long board (the NHL and NBA boards' turns run 3-5 minutes), and then the board "
+        "carries on where it was. A month of your board's log found such games unseen for 5-15 minutes.",
+        "**Fewer repeats.** An extra showing of a minor game (rated under 40) with nothing new since it was last "
+        "on is left out; last month a third of extra showings were these.",
+        "**Fantasy Premier League reads its live points every minute only while a match is on** (from just before "
+        "kick-off to 4 hours after, for the bonus points), and every 30 minutes otherwise. Reading them every "
+        "minute all gameweek made the panel's scrolling stutter now and then, Sunday and Monday mornings included.",
+        "The 72-hour report's busy-parts column now lists five parts of the board, with the panel's own driver "
+        "(always about half a processor core) last as \"panel\".",
+    ]),
+    ("2026.11.27.3", "FPL: the live gameweek reads cleanly", [
+        "**Fantasy Premier League's mini-league card:** from gameweek 10, the word *LIVE* was drawn over "
+        "the end of the gameweek (\"GW12\"). While a gameweek is live, the gameweek now shows in green with "
+        "a small green live dot beside it, the board's usual sign for live.",
+    ]),
+    ("2026.11.27.2", "A photo card, and US score banners that say TD", [
+        "**Banners for other NFL, NHL and MLB games now use their own words.** A touchdown elsewhere in the "
+        "NFL says *TD* with the quarter's clock (\"TD GBP 17-24 RPC Q3 6:11\"), not *GOAL*; a field goal says "
+        "*FG*, and an extra point stays quiet. The NHL says *GOAL* with the period, MLB *RUN*. The NBA no "
+        "longer puts up a banner for every basket: the score cards keep up, and full time still gets one.",
+        "**New test card PH, the photo card** (Setup › Colours and tests): the board's main screens with "
+        "made-up clubs, 8 seconds each so you can take pictures. Football, then the NFL, then rugby. It's a "
+        "quick way to check a new board, too.",
+    ]),
+    ("2026.11.27.1", "Goal scorers by name, and a sharper 72-hour report", [
+        "**Football: the scorer's name, not the word GOAL.** When your live card's bottom line is full, it now "
+        "shows \"KANE 88'\" (with the scoring club's colour beside it) rather than \"GOAL 88'\" with the "
+        "name left off.",
+        "**The 72-hour report names the busy parts of the board:** each 10-minute reading now lists which "
+        "parts used the processor most, so slow moments can be pinned down rather than guessed.",
+        "`scoreboard premium status` without sudo now tells you to use sudo, and `sudo scoreboard update "
+        "--premium` says where the pack came from.",
+    ]),
+    ("2026.11.22.3", "The control page only answers to the board's own address, and fewer connection warnings", [
+        "**A safety fix for the control page.** A web page open on a phone or laptop in the house could, with "
+        "some effort, point its own web address at the board and then use the control page as if it were you. "
+        "The board now only answers to its own addresses: its IP address, raspberrypi.local and other "
+        "home-network names, and Tailscale names. If you reach it by a web address of your own, add that "
+        "address to `webUI: allowOrigins` in config.yaml (see the Guide).",
+        "**A new board no longer warns about Spotify** in Recent problems while the Spotify board is switched off.",
+        "**Far fewer \"Retrying ... Connection reset by peer\" lines in Recent problems.** Something on the way "
+        "to the sites was forgetting connections the board left idle between readings (one league read every "
+        "ten minutes), so the next reading was reset. The board now keeps them alive with a tiny signal every "
+        "30 seconds. When a retry is still needed and works, it's noted in the log, not shown as a problem. "
+        "Spotify's hourly sign-in is tried once more after a reset, too. And a site that's simply slow (the F1 "
+        "data, some days) now says *Timed out*, rather than telling you to check the Pi's internet connection.",
+    ]),
+    ("2026.11.22.2", "Check for updates works again", [
+        "**Health › Updates › Check for updates works again.** Since 2026.11.18.1 the button shared its "
+        "name with the \"Checked a few seconds ago\" line above it, so tapping it did nothing. "
+        "`sudo scoreboard update` was never affected.",
+        "**`scoreboard update --check` without sudo** now says to use sudo, rather than that GitHub has no "
+        "releases: only root can read the board's GitHub token.",
+    ]),
+    ("2026.11.22.1", "Fewer false alarms, and the half-time stats card back", [
+        "**Fewer \"Couldn't connect\" warnings.** Now and then a site quietly closes a connection the board was "
+        "keeping open, and the next request failed. The board now tries again at once, so these blips no longer "
+        "show in Recent problems. When a site really can't be reached, the warning says why (for example "
+        "*connection reset* or *address lookup failed*).",
+        "**Updates now clear out old files.** An update used to leave behind files the new version no longer has. "
+        "On a board updated across the change to Free and Premium, an old copy of the stats card was still being "
+        "used, so the half-time stats card and Coming up could fail to draw. Those old files are now taken out "
+        "when the board starts. Your settings, data, GIFs, logos and the premium pack are never touched.",
+    ]),
+    ("2026.11.19.1", "Weather from MET Norway, dates your way, support info and readable minutes", [
+        "**Weather now comes from MET Norway** (the Norwegian Meteorological Institute, free for any use). It "
+        "covers the weather board, the clock's weather line, the weather at the ground on match day and the "
+        "Programme's rain chance. Sunrise and sunset are worked out on the Pi itself. **Place search** in Setup now "
+        "uses OpenStreetMap. Your saved place doesn't change.",
+        "**Minutes and scores you can read from the sofa.** On your live card, the full-time card, the match "
+        "feed, the Pulse, the split screen and the prediction league, minutes and scores are now in the bigger "
+        "letters. A long name is shortened before the minute is.",
+        "**Get support info** (Health › Recent problems): one paste with the version, the Pi, the panel, the data "
+        "sources and the recent log for whoever is helping. Email and IP addresses, tokens, your location, FPL ID "
+        "and welcome message are taken out, and you can read it before you send it.",
+        "**A PIN in Setup.** The last step of Setup offers the control page's PIN, so visitors on your Wi-Fi "
+        "can't change the board.",
+        "**Dates your way.** Setup › Where you are (and Settings › Panel look) has *Dates*: automatic, UK "
+        "(SAT 24 OCT, 24/10) or US (SAT OCT 24, 10/24). Automatic goes by your place: the US way in the US, "
+        "the UK way anywhere else or with no place set.",
+        "**For the careful: run without root.** `sudo scoreboard run-as scoreboard` makes the board give up root "
+        "once the panel is set up. It's off unless you turn it on.",
+    ]),
+    ("2026.11.18.2", "Free and Premium", [
+        "**The board now comes in two parts.** The free board is a complete scoreboard: every league's scores, "
+        "fixtures, tables and news, your team's live card, countdowns, alerts, spoiler mode, Setup and Health. "
+        "The **Premium pack** adds the features that understand the match: the match-day show, the Director, "
+        "TV Sync, As It Stands and What it means, the Pulse and stats, Occasions and Rival watch, full "
+        "celebrations, the Six Nations and World Cup modes, the Almanac, the watch party, Modes and Recording, "
+        "FPL live banners and bigger-panel layouts.",
+        "**Nothing changes on a board with the pack.** Health › Updates says whether it's installed and which "
+        "version; Settings marks premium options when it isn't.",
+        "**Scores never step backwards.** On every board, free or Premium, an older reading of a game never "
+        "replaces a newer score.",
+    ]),
+    ("2026.11.18.1", "Updates from GitHub", [
+        "**Check for updates.** Health › Updates › *Check for updates* says whether there's a newer version and "
+        "what's in it; *Install* puts it on the board. No zip to download and send any more (that still works).",
+        "**On the Pi:** `sudo scoreboard update` does the same from a terminal, `sudo scoreboard rollback` goes back "
+        "a version, and `scoreboard status` says what's running.",
+        "**Checked before it's installed.** Every download must match its published checksum and its own version "
+        "number, and then goes through the usual test start and backup. If the new version can't start, the "
+        "previous one comes back by itself.",
+        "**Free software.** The board's code is now licensed under the GNU GPL (version 2 or later); see LICENSE.",
+    ]),
+    ("2026.11.16.6", "The visitor glance test", [
+        "**Test card V: the glance test.** Colours & tests › V runs a \"read it from the sofa\" test on the "
+        "panel: ten made-up live games with your own teams' crests, each on show for exactly two seconds, with time to "
+        "write down who's winning (left, right or level) and the clock. About two minutes; the answer sheet is the same "
+        "on every board.",
+    ]),
+    ("2026.11.16.5", "The display never waits, backups, shoot-outs", [
+        "**The panel never waits for ESPN.** When a board's turn comes it draws from what it already has and "
+        "fetches the new answer in the background, ready for the next frame. A slow ESPN used to hold the panel still "
+        "for up to ten seconds. Data that really is out of date still shows its age.",
+        "**Penalty shoot-outs, kick by kick.** In a shoot-out in your game, the live card's second page shows each "
+        "side's kicks as they're taken (green scored, red missed, grey still to come), the shoot-out score and "
+        "*SUDDEN DEATH* or *MUN WIN*. Shoot-out kicks no longer count as goals in the match feed and stats.",
+        "**Backup and restore.** Health › Backup › Download gives one file with your settings, the Almanac, your "
+        "crests and logos and TV Sync's calibration. Keep it on your phone or computer; if the SD card ever fails, "
+        "restore it on the new card from the same place.",
+        "**NO INTERNET.** When nothing has answered for five minutes, a plain card says so every ten minutes, with "
+        "the time of the last update. The boards carry on in between with what they have.",
+        "**ESPN early warning.** Health says *ESPN changed something* when the games ESPN sends start arriving "
+        "without what the board relies on (team codes, scores, the clock), before it shows up as odd boards.",
+        "**Tidier for long runs.** The small things the board remembers about each game are trimmed each hour, and "
+        "saving a setting no longer touches the running board until it reloads.",
+    ]),
+    ("2026.11.16.4", "The 72-hour run judges memory like with like", [
+        "**Memory is compared day against day.** The 72-hour run used to compare memory now with memory an hour "
+        "after the board started. A board started on a quiet morning always needs more on a busy evening, and what "
+        "it has once used the Pi doesn't take back, so a healthy board that levelled off was failing. It now "
+        "compares the busiest moment of each day with the busiest of the day before (within 5%), from two days "
+        "in. Memory that has doubled since the first hour still fails at once.",
+    ]),
+    ("2026.11.16.2", "Less memory, and a score that never steps back", [
+        "**Much less memory on a busy night.** ESPN's page for one live NFL game is about 600 KB, most of it "
+        "every play of every drive, and the board kept all of it, for every game it had looked at in the last six "
+        "hours. It now keeps only the parts it reads, and drops an answer nobody has asked for in 45 minutes. "
+        "Replayed from Sunday's US recording, the answers held fell by about two thirds. Recordings still keep "
+        "everything.",
+        "**A score never steps back.** ESPN has two lists of NFL scores and one runs minutes behind the other. In "
+        "Bills @ Jets a board reading the slower one was handed 9-10 after the board had shown 9-17, three times, "
+        "and the quarter flickered between 3rd and 4th. An older reading of a game no longer replaces a newer one; "
+        "a score really taken off after a review still shows.",
+    ]),
+    ("2026.11.16.1", "Harder to stop: fixes from a full code review", [
+        "**Nothing the board reads can stop it now.** A code review fed the board thousands of damaged files and "
+        "odd answers. Before, one value it couldn't draw (the weather service leaving out a temperature, say) ended "
+        "the whole board, and it restarted into the same answer. Now that one scene is left out, the rest carries "
+        "on, and Health says *Part of the board couldn't be drawn*.",
+        "**Your live game can't freeze the board.** If ESPN sent something the live card couldn't use while your "
+        "team was playing, the board went round on the spot showing nothing until the watchdog restarted it. Now it "
+        "shows the rotation (the league's score card has the score) and tries your game again every half minute.",
+        "**A power cut can't leave a board that won't start.** Every saved file is checked as it's read: a damaged "
+        "one is started afresh instead of stopping the board. A damaged Almanac is kept beside the new one, and "
+        "Health tells you to import your last CSV backup. An update cut off half-way is put back at the next start. "
+        "And if config.yaml itself can't be read when the board starts (a slip while editing it by hand, say), the "
+        "board starts with the last settings that worked and Health shows what's wrong.",
+        "**One odd game doesn't take the rest with it.** A game in ESPN's list that can't be read is left out and "
+        "the others, yours among them, still show. One competition failing no longer holds up the others' live "
+        "scores, and the part that watches for goals and tries is restarted if it ever stops.",
+        "**A missing page isn't an outage.** When ESPN said *not found* for one address, the board treated the whole "
+        "site as down for 20 seconds, which could delay your live score. Now only that address is left alone.",
+        "**A win on penalties is a win.** A cup tie your team won in a shootout (the score stays 1-1) now gets the "
+        "full-time celebration.",
+        "**Only the control page can change the board.** Changes sent by any other website open on a phone or "
+        "laptop in the house are ignored. Shortcuts work as before.",
+    ]),
+    ("2026.11.15.1", "The NHL, season reels, Weekday mode, England in each sport", [
+        "**A team in each sport.** A team can now carry its sport, so England's football team and its rugby team are "
+        "two teams: follow either or both, each with its own switches and its own countdown. Searching *England* in "
+        "**Setup › Teams › Add** asks *England (football)*, *England (rugby)* or both. Your England so far was your "
+        "Six Nations team, so the update marks it England (rugby).",
+        "**Health tidies up after one-off pictures.** A picture address pasted on the Crests page that a site turned "
+        "down (Wikimedia refuses programs like the board) no longer stays red on Health for ever: an hour after the "
+        "board last asked, it's shown grey as *not needed since*, and the site isn't eased off any more.",
+        "**Replacing a crest no longer stutters the scroll.** Replace on the Crests page used to throw away every "
+        "crest the board had drawn, so it redrew them all from full size mid-scroll (frames up to 0.8 s late in the "
+        "72-hour run). Now only that club's crest is redrawn.",
+        "**The 72-hour run says what it found.** When a run has finished and failed, Health says *Didn't pass* and "
+        "which checks, instead of *Not passed yet*. It goes on checking the latest 72 hours. Each reading in the "
+        "CSV now also notes where the memory is (the answers and crests held, Python's own count) after the board "
+        "asks the system to take back memory it has freed.",
+        "**The NHL.** Pick an NHL team in **Setup › Teams**: every goal gets the puck, the net and the red goal light "
+        "(*PP GOAL!* on a power play), the live card counts down power plays (*PP PIT 1:42*) and shows the shootout "
+        "shot by shot, the stats card comes up at each intermission, and places go by points. Try it from the NHL "
+        "buttons under Celebrations and alerts.",
+        "**Season reels.** The morning after your team's last game of the season (England's after each tournament), "
+        "the board plays the season back: one beat a game with the result and its biggest moment, then the final "
+        "record and place. **Play the reel** and **Download GIF** are on the Almanac page, for every season it has.",
+        "**Weekday mode.** A short loop for working days: the clock, Coming up, your countdowns, your clubs' home "
+        "leagues, weather, FPL, your message and stocks. Every other league shows its results until 10:00, then only "
+        "while a game is live; goal banners and celebrations stay on. Schedule it in **Setup › Modes** (e.g. Mon-Fri "
+        "08:00-17:30).",
+        "**US games on every panel.** One 64x32 panel shows *Q3 6:11*, the ball and the down and distance; a 128x64 "
+        "panel adds the line score, quarter by quarter. After the game, *What it means* adds the NFL playoff seed "
+        "or the NBA conference place (*8TH EAST · PLAY-IN*) once a third of the season is played.",
+    ]),
+    ("2026.11.11.2", "Smoother scrolling", [
+        "**Smoother scrolling.** Once a second the board checked how your live games stand, for the glance "
+        "colours on the edges, in the middle of drawing the scroll, and sometimes waited for ESPN while it did. "
+        "On the Pi that made about 3 frames in 100 late, and the odd one by up to a second. The check now runs "
+        "alongside, so the scroll never waits for it.",
+    ]),
+    ("2026.11.11.1", "The NFL and the NBA", [
+        "**US teams get a match day.** Pick an NFL or NBA team in **Setup › Teams** (the new *US sports* group) and it "
+        "gets a countdown, the show from two hours before (records, who's out, the weather at open-air NFL grounds), "
+        "its own live card, celebrations, the stats card and What it means after the game. NHL and MLB teams can be "
+        "picked too, with score cards and the basics for now.",
+        "**The NFL live card** shows the quarter and clock, the down and distance with the yard line (red in the red "
+        "zone), who has the ball and the timeouts left; between drives, the last score. **TOUCHDOWN!** with the scorer "
+        "and the yards, the ball through the posts for a field goal, a quiet extra point and *PAT NO GOOD* for a miss.",
+        "**The NBA live card** shows scoring runs and the top scorer. Celebrations are for runs of 8-0 or more, "
+        "buzzer-beaters (checked against ESPN's play-by-play first) and the win - not every basket.",
+        "**Big days:** the Super Bowl and a deciding Finals Game 7 get the gold Rail and the champions' finale; your "
+        "team's other playoff games get the gold Rail. Try every new celebration from the NFL and NBA buttons under "
+        "Celebrations and alerts.",
+        "**Fresher NFL scores everywhere.** The board now reads the NFL's week list for live scores; the list it read "
+        "before ran up to 7 minutes behind. **Record US sports** now carries on to the last final whistle.",
+        "**Steadier memory.** The 72-hour run found the board holding on to every day's fixtures and every match "
+        "page it had ever read (+27% in three days). Answers nobody has asked for in 6 hours are now let go. The "
+        "run's download also says why frames were late, reading by reading, ready for the next 72 hours.",
+    ]),
+    ("2026.11.08.5", "Recording US sports", [
+        "**Record US sports.** Health › Match recordings has a new button: for the next 4 hours the board reads "
+        "every live game on your NFL, NBA, NHL or MLB boards closely, match pages included, and keeps it all in a "
+        "recording. Send one from an NFL evening and one from an NBA night: they're what the US sports match "
+        "day will be built from.",
+    ]),
+    ("2026.11.08.4", "Smoother scrolling, one scheduler, badges for small crests", [
+        "**Smoother scrolling.** Each scrolling frame is now drawn while the one before is still up, and timed "
+        "from when it was due, so a moment's work elsewhere in the board no longer makes a frame late. Health › "
+        "Smooth and flicker-free says why any frame still was: Python tidying its memory, the drawing itself, or "
+        "the board busy elsewhere.",
+        "**One thing at a time between boards.** After each board at most one extra goes on: the watch party first, "
+        "then the Director's big game, unless the morning-after card, the Programme or an Almanac moment has "
+        "already waited, which then goes first. The live round skips a league whose live games were all shown in "
+        "the last 10 minutes with nothing new.",
+        "**Badges for small crests.** At 16 dots and under (the split screen, one-panel boards) a club is now a "
+        "shield in its crest's colours with its initial, instead of a shrunk crest. A crest you've drawn by hand at "
+        "that size still wins; Setup › Panel look › Small crests puts the shrunk crests back.",
+    ]),
+    ("2026.11.08.3", "The 72-hour run", [
+        "**The board keeps an eye on itself.** Every 10 minutes it notes its memory, temperature, frame pacing "
+        "and restarts. Health has a new 72-hour run section: leave the board on for three days and it checks "
+        "memory grows less than 10%, 97% of frames are on time, the watchdog never had to restart it and the Pi "
+        "stayed under 80°C. Download the readings from the same section.",
+        "**Real matches checked before every release.** The derby, United v Roma and England v Australia are "
+        "now replayed through the board before each update, along with the audit's 12 match-day situations, so "
+        "a change that alters what the board does on a match day is caught before it reaches you.",
+    ]),
+    ("2026.11.08.2", "Season so far", [
+        "**How the season's going.** The morning after each of your teams' league games, the Almanac shows "
+        "SAINTS SO FAR: the record and the place in the table, then the best win, the longest run of wins, home "
+        "and away, and - once the Almanac has last season's games - how it compares with this time last year.",
+        "**Every celebration kept for the season reel.** From now on, each celebration the board plays for your "
+        "teams is noted, so at the end of the season it can play them all back in a minute. The Almanac page "
+        "shows how many it has.",
+    ]),
+    ("2026.11.08.1", "Fixes from England v Australia and United v Villa", [
+        "**Big moments are big again.** Every score of your teams' was getting the biggest celebration. Now the "
+        "fireworks finale is for a late lead or equaliser, a derby, a final or a big day; the rest play as normal.",
+        "**The Pulse tells a late fight-back.** A team that comes back twice gets the later comeback (UNITED "
+        "COMEBACK 90+2'-90+6'), a late equaliser gets its own caption (LEVELLED IT LATE), and stoppage time reads "
+        "90+6', not 91'.",
+        "**No false age on the F1 board.** When the F1 timetable service is slow to answer, the board no longer "
+        "marks the F1 board as out of date; Health still says if it stops answering.",
+    ]),
+    ("2026.11.04.2", "Pulse captions and the prediction league", [
+        "**The Pulse says what it shows.** Under the half-time and full-time chart, the top line now pages through "
+        "up to three captions between the scorers: who was ahead and when, a comeback, a scoring run, a late "
+        "winner, level at half time (SAINTS AHEAD 7'-44', LEICESTER 28-0 RUN 19'-72'). Your team in yellow. Switch "
+        "them off under **Setup › Match day and alerts**.",
+        "**A prediction league for the house.** Switch it on under **Setup › Match day and alerts › Prediction "
+        "league**. Before each of your teams' games the match-day show has **PREDICT: SCAN**, and Home has a "
+        "**Predict** button; everyone puts in a score on their phone until kick-off. Points at full time (football: "
+        "3 exact, 1 result; rugby: 3 for the result within 5 points, 1 result), and a season table on the board, "
+        "on Home and on Friday's THIS WEEKEND card.",
+    ]),
+    ("2026.11.03.1", "Glance colours, the walk-out, big moments and the F1 weekend", [
+        "**How your game is going, from across the room.** While your team plays, the board's two edges glow "
+        "green when you're winning, red when you're losing and grey when level, over everything it shows, with "
+        "gold dots on a big day. Two of your games at once: one edge each. Never in Spoiler mode or for a game "
+        "you're recording. Test card **G** shows every state.",
+        "**The walk-out.** As your game kicks off (on your stream, with TV Sync), 8 seconds of both clubs' colours "
+        "and crests and KICK-OFF, then the live card. Not at night.",
+        "**Big moments look big.** A late leveller or winner, a derby or a final gets a longer celebration with "
+        "fireworks and a pulsing flare; a consolation gets a quick one. Other games' banners flash more for a big "
+        "moment and not at all for a dead game. Switch it off under **Setup › Celebrations**.",
+        "**The F1 weekend card.** From the day before practice to the day after the race, the F1 board starts with "
+        "every session in your time, the grid after qualifying and the standings after the race. The race also "
+        "gets a line on THIS WEEKEND.",
+        "**Fixes from Tuesday's United game.** A mode you pick by hand now lasts until the schedule changes or your "
+        "next game starts (a Normal picked last week had kept Night and Match day off). TONIGHT never shows a game "
+        "that has already kicked off; the break from your game only shows games worth seeing; and a Programme card "
+        "with nothing new waits an hour. MacroDroid's HTTP Request is under **Web Interactions**.",
+    ]),
+    ("2026.11.02.3", "While You Were Out", [
+        "**What you missed, when you walk in.** Your phone tells the board when it joins your Wi-Fi, and the board "
+        "shows your results, big days, rivals' bad news and your FPL points since you left. Set it up in **Setup › "
+        "Phones**: Android with MacroDroid, iPhone with Shortcuts, one name per phone, and **Test arrival** to see it.",
+        "**The morning after.** After a big win the board shows it again the next morning, once Night is over.",
+    ]),
+    ("2026.11.02.2", "The Programme", [
+        "**TODAY, TONIGHT and THIS WEEKEND.** Between boards, the board now shows the fixtures that matter, best "
+        "first: today's games each morning, the evening's games from 16:00, and the weekend's from Friday at 18:00. "
+        "Kick-off times, the channel when you've set one, what's at stake, big days in gold, and the chance of rain "
+        "at the ground for your games. Never in Night or Work, and never a score.",
+        "**Match day starts itself.** Two hours before your game the board switches to Match day, and back 20 "
+        "minutes after full time. It never overrides Night or a mode you picked. Switch it off under **Setup › "
+        "Match day and alerts**.",
+        "**Two big days at once.** A derby on cup final day now gets its card and the Director's attention, and so "
+        "does the final.",
+    ]),
+    ("2026.11.02.1", "The Director, after its two-week trial", [
+        "**Your game keeps the screen.** The break from your live game is now the best two or three other games for "
+        "a minute at most (it used to run through every live game in every league: 8 minutes at a time on derby "
+        "day). When nothing has changed elsewhere, there's no break at all.",
+        "**Big games get seen before your kick-off too.** During the match-day show, games in your teams' "
+        "competitions and the biggest games elsewhere get an extra showing, and a board kept in the show with "
+        "nothing live and nothing new comes round once every half hour.",
+        "**Sharper choices.** Your teams' competitions count for more and US sports for less; a game is only "
+        "*close* late on; a rival only counts while level or behind; table stakes wait until a third of the season "
+        "is played (Europe uses its real lines, 8th and 24th); and a game with nothing new since it was shown waits "
+        "10 minutes for another showing. Boards you've switched off no longer get extra showings.",
+        "**Health shows the decisions.** The Director card lists its latest choices with the quiet boards it "
+        "skipped counted, *What the board showed* lists the live games with the most time, and the download has a "
+        "row for every game shown.",
+    ]),
+    ("2026.10.28.8", "Your team's real colours on the title page", [
+        "The title page's player now wears your team's colours the way the league tables show them, so Northampton "
+        "Saints are a green shirt with gold hoops (it had read the mostly gold crest the other way round). Colours "
+        "you set on the **Colours** page come first.",
+    ]),
+    ("2026.10.28.7", "A player for your sport", [
+        "The title page after setup now draws a player from your **first team's sport**: a rugby player, a "
+        "footballer, a quarterback, a basketball player, an ice hockey player, a batter, a golfer or a racing "
+        "driver, in your team's colours.",
+    ]),
+    ("2026.10.28.6", "This week fills in", [
+        "Home's **This week** was empty: it asked ESPN for the whole week in one request, which didn't come back "
+        "with fixtures. It now reads each day the way the league boards do (most of those are already on the Pi), "
+        "a little apart so ESPN isn't rushed.",
+        "If ESPN hasn't answered yet, the strip says so and tries again in a couple of minutes, instead of saying "
+        "there's nothing you follow.",
+    ]),
+    ("2026.10.28.5", "You're all set, and this week at a glance", [
+        "Finishing setup now ends on a **title page**: *You're all set.*, a footballer drawn in LED dots in your "
+        "club's colours, and what the board now knows. The panel shows your welcome message once, then starts the "
+        "rotation. Watch it again from **Setup › Replay the title page**.",
+        "Home has **This week**: the next seven days in the competitions you follow, your teams' games marked in "
+        "yellow. Tap a day for its fixtures and **Show board** to put that competition up now. Fixtures only, so it "
+        "never spoils a score.",
+        "Your teams in **Setup › Teams** show their crests, and on a phone Setup reopens the group you were in if "
+        "you come back within half an hour.",
+    ]),
+    ("2026.10.28.4", "Health, real crests and the gallery in LEDs", [
+        "**Health** leads with what matters: its title is the board's status (*All good*, or what's wrong now), with "
+        "a line saying why and what the board does meanwhile. The light beside search at the top of every page shows "
+        "the same status; tap it to open Health.",
+        "**Updates** now live in Health: choose the zip and tap Install, and each step shows as it happens. Go back "
+        "to the previous version is there too, after a confirm, and so is What's new. You can download the log "
+        "under Recent problems.",
+        "Home's game cards show each club's **real crest**, and the **Gallery** draws every board in LED dots, the "
+        "way Home and Setup show the panel.",
+    ]),
+    ("2026.10.28.3", "Setup in eight groups, and Search", [
+        "Setup is one page of eight groups: **Teams**, **Boards and rotation**, **Modes**, **TV Sync**, **Panel look**, "
+        "**Match day and alerts**, **Night and power** and **Advanced**. Each says what it's set to now, every "
+        "setting has a line saying what it does, and the line under the group's name says *Saved* once the Pi has "
+        "it (or that it didn't answer, and nothing changed). The **?** beside a group explains it.",
+        "Profiles are now **Modes**, edited in Setup › Modes; every change saves by itself. TV Sync's settings moved "
+        "from Home to Setup › TV Sync. Calibration is in Panel look, with a preview that changes as you drag; on a "
+        "computer the preview sits beside every group.",
+        "**Search** replaces the Guide's **?** at the top of every page (or press **/**): boards to show now, modes "
+        "and things to do now, any setting (switches flip right there), and the Guide's answers to read.",
+    ]),
+    ("2026.10.28.2", "A new Home page", [
+        "Home starts with one line saying what matters now (*Saints lead Bath*, *Saints host Bath on Saturday*) "
+        "and the panel as it looks right now, dot for dot. Under it, the boards coming up: tap one to show it now.",
+        "When your team is live, your game comes first, with **Just saw it on TV**, Pause and Back 30 s, then Next, "
+        "Hold and Spoilers. Your next game has **I'm recording this** and **Watch party** on it.",
+        "Every button now waits for the Pi to say it's done before its light comes on. If the Pi doesn't answer, "
+        "it says so and nothing changes, instead of looking as if it worked.",
+        "Home never gives away a score the board is holding back: Spoiler mode, a recording or a competition's "
+        "hidden scores. The Guide has a new **Home** section.",
+    ]),
+    ("2026.10.28.1", "A new look for the control page: Home, Setup and Health", [
+        "The control page has a new look: a black background like the panel, one clear typeface "
+        "(Plus Jakarta Sans, kept on the Pi so it works without the internet) and bigger buttons that are easy to hit "
+        "with a thumb.",
+        "Five tabs became three places: **Home** (was Board), **Setup** (Settings, Profiles, the setup steps, and "
+        "the old Look pages: Colours and tests, Crests, Gallery) and **Health** (with Update). On a phone they sit "
+        "along the bottom, in reach of your thumb; on a computer, along the top. The Guide is the **?** at the top "
+        "right. Every page kept its address, so bookmarks and Shortcuts still work.",
+        "Nothing the board does has changed: this is the first step of the redesign. Home, Setup and Health get "
+        "their new layouts next.",
+    ]),
+    ("2026.10.25.8", "F1 team colours are back", [
+        "The F1 timing tower's bars are in team colours again (they had all gone grey). ESPN's F1 data names "
+        "the drivers but not their teams, so the 2026 grid is now built in, with each driver's proper code "
+        "(HUL, not HÜL).",
+        "If a driver changes team, set it on the F1 board in Settings › Boards › **F1: drivers' teams**, "
+        "e.g. `Herta = Cadillac`.",
+    ]),
+    ("2026.10.25.7", "The full-time card remembers the table", [
+        "The full-time card shows how your team moved in the table (DOWN TO 16TH, UP TO 1ST, STAYS 2ND) on its "
+        "own, in the result's colour; the score already says who won, so the result word only shows when there's "
+        "no table to talk about (a cup game, or ESPN's table not caught up yet).",
+        "Where your team stood before kick-off is now kept through a restart (installing an update restarts the "
+        "board, which is why MAN 0-3 BOU just said LOST), and it's noted whatever the panel is showing at the "
+        "time. If it's still not known, the card says where you are now, e.g. NOW 16TH.",
+    ]),
+    ("2026.10.25.6", "The board eases off if ESPN says \"too many requests\"", [
+        "If ESPN ever asks the board to slow down (an HTTP 429 reply), it now backs off by itself: nothing is "
+        "asked of ESPN for a minute (longer if ESPN says how long), then 2, 4, 8 and at most 10 minutes if it keeps "
+        "refusing. Your live game's competition keeps being asked for, a little less often; other leagues, tables and "
+        "the Almanac's backfill wait. It comes back to the normal pace a step at a time once ESPN answers well.",
+        "Health says so: *ESPN: asked us to slow down - easing off until 21:40*, and the ESPN source shows how many "
+        "times it happened in the last 24 hours. This is a safety net for leaving the board on 24/7; nothing "
+        "changes while ESPN answers normally.",
+    ]),
+    ("2026.10.25.5", "Celebration tests with your teams again", [
+        "The celebration tests on the Look page list your teams again (since the one Your teams list they "
+        "offered only \"Any team\", so rugby tests played a blue stand-in). A rugby test with a football team "
+        "picked now uses your rugby team, and the other way round.",
+    ]),
+    ("2026.10.25.4", "The full-time card's table move", [
+        "The full-time card no longer cuts the table move short (LOST  DOWN TO): when the result and the move "
+        "don't both fit, it shows the move on its own, e.g. DOWN TO 12TH, in the result's colour.",
+    ]),
+    ("2026.10.25.3", "Banners during your game, and a clearer clock", [
+        "New setting: Settings › Goal and try alerts › **Other games while yours is on**. Keep the corner badge "
+        "for big moments, or choose **Every banner, as usual** to see every goal and try from your alert leagues "
+        "over your own game. Set **From these leagues** to `all` for every league.",
+        "The clock's NEXT line keeps a clear gap between the teams and the kick-off (MAN V BOU no longer runs "
+        "into TODAY 14:00); when both don't fit, it shows the time today, or the day for later games.",
+    ]),
+    ("2026.10.25.2", "NO TRY over your own game", [
+        "A goal or try of your own game that's ruled out now shows its NO GOAL / NO TRY banner while the board "
+        "is on your live game too (other games' goals still show as the small corner badge there).",
+    ]),
+    ("2026.10.25.1", "Goals and tries ruled out", [
+        "When VAR or the TMO takes a goal or try off, the board says so: **NO GOAL** or **NO TRY** with the "
+        "score as it now stands, in red, for your games and the leagues you get alerts from. A celebration "
+        "still waiting is taken back, the match feed and the Pulse drop the score, and the next real goal is "
+        "celebrated as normal.",
+    ]),
+    ("2026.10.24.8", "Pause and rewind with your stream", [
+        "Paused the stream? Press **Pause** under TV Sync on the Board page and your games wait on the board "
+        "too (the minute stops); **Resume** carries on from there. **Back 30 s** keeps the board in step after "
+        "a rewind, and **Catch up** goes back to normal. Shortcuts can press them too.",
+    ]),
+    ("2026.10.24.7", "Your teams, in one list", [
+        "Your clubs, your national team, your rivals and your golfers are now one list (Settings › Your teams). "
+        "Your settings were moved into it: Saints and United as clubs, England as your national team, your "
+        "rivals and golfers as before.",
+        "England is now one of your teams, like Saints and United: tries are celebrated, the board locks onto "
+        "the live game, Spoiler mode hides the score, and England have a countdown and match-day show (Six "
+        "Nations, Nations Championship, tests and the World Cup).",
+        "Each club or national team has five switches (Live game, Celebrations, TV Sync, Spoiler mode, Match "
+        "day): tap one off in Settings to change that team alone.",
+    ]),
+    ("2026.10.24.6", "A quicker Crests page", [
+        "The Crests page loads far quicker: each crest picture is drawn once and kept (on the board and in "
+        "your browser), pictures load as you scroll or search, and picking a style no longer reloads every "
+        "crest.",
+        "The page lists the clubs the board has shown in the last 30 days. Older ones (Brive, from ESPN's "
+        "out-of-date Top 14 table) are behind **Show clubs not on the board**, and go after 120 days unless "
+        "you've touched them up or replaced them.",
+    ]),
+    ("2026.10.24.5", "Crests: once each, and named", [
+        "The Crests page listed every club with a league table twice; the extra copies are gone. Each card "
+        "now names the club, so the three Top 14 clubs ESPN calls STA (Stade Français, Stade Toulousain, "
+        "La Rochelle) can be told apart, and table colours come from the right one.",
+        "ESPN gives Perpignan (USA) the US flag as its crest. A country's flag is no longer used for a club: "
+        "the card says ESPN has no crest for it, and **Replace** adds one, as you did for Vannes.",
+    ]),
+    ("2026.10.24.4", "Dundee and Dundee United told apart", [
+        "ESPN gives Dundee and Dundee United the same code (DUN), and the live SPFL table gave Dundee United's "
+        "win on Saturday to Dundee. Teams are now matched by ESPN's team number, so each result goes to the "
+        "right club (the same fix helps anywhere two teams share a code).",
+    ]),
+    ("2026.10.24.3", "A fairer live-table check", [
+        "Health › Live tables now compares each team's points with ESPN's, rather than row by row, so one "
+        "team out of place no longer makes every row below it look wrong, and football no longer mentions "
+        "bonus points. Tap **Which teams** under a check that differed to see each team on both tables.",
+        "In Serie A and La Liga, teams level on points stay in ESPN's order (those leagues use head-to-head "
+        "results next). Saturday's checks are worked out again with these rules.",
+    ]),
+    ("2026.10.24.2", "TV Sync when ESPN is behind your TV", [
+        "At Leicester v Saints, ESPN sent each score a minute or more after the stream showed it, and TV Sync "
+        "added a delay on top. Now **Just saw it** matches your tap to the nearest score either side of it, so "
+        "it can tell when ESPN is behind, and then the delay is 0: scores show as soon as ESPN has them.",
+        "Each competition has its own delay (ESPN is quicker with football than rugby). Your old taps were "
+        "cleared, as some were matched to the wrong score: tap once during your next game to set it again. "
+        "Tap for tries, penalties and goals, not conversions.",
+    ]),
+    ("2026.10.24.1", "What you need, on one card", [
+        "The What you need card now has one smaller heading (SAINTS 2ND) with its lines underneath, two at a "
+        "time, instead of the big heading again on every page. On a 64-wide panel the lines use the small "
+        "letters rather than being cut short.",
+    ]),
+    ("2026.10.23.1", "Your game, without the scrolling", [
+        "During your teams' games, the scrolling ticker is replaced by a still page of the last three events, "
+        "newest first (TRY FREEMAN 51'), so you see what's happened at a glance. At full time, every event in "
+        "order, three a page. Prefer the ticker? Settings › Ticker, line-ups and TV › **Show the events as**.",
+        "No more words cut part-way: long names are shortened with a full stop (FLEETWO.), event names lose "
+        "their sponsor first (BERMUDA CHAMP., US GRAND PRIX), and the out-of-date tag no longer covers the "
+        "clock's date or a crest.",
+        "Fewer empty and repeated lines: no stats rows where both sides have nothing, What it means no longer "
+        "repeats the full-time card, and the Ladder's lower row means one thing per page.",
+    ]),
+    ("2026.10.22.2", "A darker sin-bin timer", [
+        "The sin-bin countdown on your live card is now a darker amber (option 3 from test card NA), so it no "
+        "longer looks like your team's yellow score at night. Yellow-card marks stay bright yellow.",
+    ]),
+    ("2026.10.22.1", "Pick the sin-bin timer colour", [
+        "New test card **NA** (Colours page): four possible colours for the sin-bin countdown under your "
+        "score, at night brightness and at the Ember clock's, so the one that stands apart from your team's "
+        "yellow can be chosen on the panel.",
+    ]),
+    ("2026.10.21.9", "Panel checks", [
+        "Health now times the sweeps between boards as well as scrolling, and has a **Transition test** "
+        "button (20 sweeps in a row).",
+        "New test card **N** (Colours page): the colour pairs that sit side by side on real boards, at night "
+        "brightness and then at the Ember clock's, for a check in a dark room.",
+    ]),
+    ("2026.10.21.8", "A bad update undoes itself", [
+        "If ESPN goes quiet during your game, the match minute now stops too, beside the score's age, instead "
+        "of running on next to a frozen score.",
+        "From the next update on, a new version that can't start three times in a row is replaced by the "
+        "previous one automatically, with your settings as they were. The Health page says when that happens.",
+    ]),
+    ("2026.10.21.7", "A frozen score never looks live", [
+        "If ESPN stops answering during your game, your live card now shows how old the score is (small grey "
+        "letters top right, and a grey line along the bottom) after a minute. So do the live round and the "
+        "Director's extra showings.",
+        "The Health page starts with one line: **All good**, or what's wrong now, e.g. *ESPN: no answer for "
+        "3 min*. *Live events* shows when ESPN last answered for each competition, not when the board last asked.",
+    ]),
+    ("2026.10.21.6", "TV Sync v2: never before your TV", [
+        "TV Sync now holds back every game you're watching: your teams, your Six Nations and World Cup teams, "
+        "the watch-party game, and any game you add under **Also delay** on the Board page.",
+        "**Just saw it** keeps your last five taps and uses the longest plus 3 s, so scores land just after your "
+        "TV. Each tap shows how the board did (+ after your TV, - before); the Board page lists the last five.",
+        "A restart mid-match no longer shows the latest score early.",
+    ]),
+    ("2026.10.21.5", "Show now shows the whole board", [
+        "**Show now** on a league board now shows its table and news every time, instead of only on the turns "
+        "they get in the rotation.",
+        "Last season's table is no longer counted as wrong before the new season starts (the Six Nations in "
+        "the autumn), so it isn't re-read.",
+    ]),
+    ("2026.10.21.4", "ESPN's edition for your country", [
+        "The board now asks ESPN for your country's edition (from your timezone: UK, US or Australia), which "
+        "also avoids old copies ESPN sometimes serves. Health shows it under The Pi; `espnRegion` in config.yaml "
+        "changes it.",
+    ]),
+    ("2026.10.21.3", "The Top 14 table, worked out", [
+        "ESPN's Top 14 table is still the 2022-23 season, so the board now works this season's table out from the "
+        "results, with Top 14 bonus points. It appears a few minutes after the update, once the season is read.",
+    ]),
+    ("2026.10.21.2", "Results and tables you can trust", [
+        "When ESPN's fixture list is stuck on \"Scheduled\" after kick-off, the board reads the match page "
+        "instead, so your game still goes live, with TV Sync, celebrations and alerts.",
+        "Every table is checked against the results before it's shown. ESPN's broken rugby tables (everyone on "
+        "0 games, or the Top 14 from 2022-23) are replaced by tables the board works out from the results, with "
+        "bonus points. Health, **Results and tables** says which table each competition uses and why.",
+    ]),
+    ("2026.10.21.1", "What the board showed, and match recordings", [
+        "Health, **What the board showed**: everything the panel shows is logged - where the time went, the "
+        "boards with the most time, anything shown again within 10 minutes, banners and the Director's decisions. "
+        "Download the log as a spreadsheet.",
+        "Health, **Match recordings**: while your teams play, the board keeps ESPN's live data so real matches "
+        "can be replayed to test it. Download one to send it over.",
+    ]),
+    ("2026.10.19.8", "The watch-party predictor", [
+        "Board page, **Watch party predictor**: pick a game and Start. Guests scan the code on the panel and "
+        "predict the score on their phones; the leaderboard shows at half time and the winner gets fireworks "
+        "at full time.",
+        "Test **Q** on Colours and tests checks that phones can read a code from your panel.",
+    ]),
+    ("2026.10.19.7", "Full height on 128x64", [
+        "On a 2x2 square (or two 64x64 panels) the table, each match, your live game, the half-time Pulse, "
+        "the clock and the countdown now use the whole panel: full club names, the last scorers, sin-bin "
+        "timers, seven table rows a page. Settings: Bigger panels: full-height designs.",
+    ]),
+    ("2026.10.19.6", "Rivals in Setup", [
+        "Setup step 2 now asks for your rivals too: switch to **Add to rivals** and pick them from the same "
+        "lists. Playing one is a derby, Rival watch gives you a blue banner when one falls behind or loses, "
+        "and the Director gives their games a little more time.",
+    ]),
+    ("2026.10.19.5", "One-panel boards", [
+        "On a single 64x32 panel (or the top of a 64x64) the boards get compact Floodlight designs: one game a "
+        "frame, the table four rows a frame, the countdown, clock, Coming up, full time, FPL, golf and racing.",
+        "Celebrations and goal banners fit the smaller panel. Your 128x32 board is unchanged.",
+    ]),
+    ("2026.10.19.4", "Boards from Settings, and an optional PIN", [
+        "Settings, Boards: **+ Add a board** - a league or cup, a countdown for another team, golf or racing, "
+        "weather for somewhere else, a message, stocks, FPL and more. Open any board to **Duplicate** or "
+        "**Remove** it; a removal can be undone for ten minutes.",
+        "This note: after each update the Board page says what's new, once.",
+        "An optional PIN for the control page (Settings, Control page PIN). Off unless you set one.",
+    ]),
+    ("2026.10.19.3", "Bigger panels", [
+        "On a 2x2 square, 64x64 or three or four panels wide, the boards keep a 128x32 area and the rest "
+        "shows live scores, the clock or your next games.",
+        "Celebrations and the panel test fill the whole panel. Your 128x32 board is unchanged.",
+    ]),
+    ("2026.10.19.2", "Your panel", [
+        "Setup starts with your panel: the layout, adapter, Pi and pitch, with a panel test that numbers each "
+        "panel and shows which way is up.",
+    ]),
+    ("2026.10.19.1", "A tidier control page", [
+        "Five tabs (Board, Settings, Look, Health, Guide); the Board page in order of use; Settings grouped, "
+        "folded and searchable; the Almanac has its own page.",
+    ]),
+    ("2026.10.18.11", "Profiles you can edit", [
+        "A Profiles page to edit Match day, Work, Watch party and Night, add your own and schedule them.",
+        "A switch for the What it means card, and new boards dim at sunset.",
+    ]),
+    ("2026.10.18.10", "Rugby World Cup 2027", [
+        "From 2 August 2027: countdown, pools, the best third places, your path, the bracket and the "
+        "overnight results each morning.",
+    ]),
+    ("2026.10.18.8", "The Almanac", [
+        "The board remembers every result it sees and picks out moments: runs, milestones, the last "
+        "meeting, On this day. Add your own memories on the Almanac page.",
+    ]),
+]
+
+
+def _key(v: str) -> tuple:
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return ()
+
+
+def _path(data_dir: str) -> str:
+    return os.path.join(data_dir, "whatsnew.json")
+
+
+def _seen(data_dir: str) -> str:
+    try:
+        with open(_path(data_dir), encoding="utf-8") as f:
+            return str(json.load(f).get("seen") or "")
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError):
+        return ""
+
+
+def mark_seen(data_dir: str, v: str = "") -> None:
+    try:
+        os.makedirs(data_dir, exist_ok=True)
+        tmp = _path(data_dir) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"seen": v or installed()}, f)
+        os.replace(tmp, _path(data_dir))
+    except OSError:
+        pass
+
+
+def _ran_before() -> bool:
+    """Has this board run before? (The Health page's state file is written as it runs.)"""
+    from .health import STATE_FILE
+    return os.path.exists(STATE_FILE)
+
+
+def state(data_dir: str, ran_before=None) -> dict:
+    """{'version', 'unseen': [entries newer than the last one you saw], 'notes': recent entries}."""
+    now = installed()
+    seen = _seen(data_dir)
+    if not seen:                          # a new install (or the first version with this note)
+        if ran_before is None:
+            ran_before = _ran_before()
+        if not ran_before:
+            mark_seen(data_dir, now)
+            seen = now
+        else:                             # updated from before What's new existed: show this one
+            seen = NOTES[1][0] if len(NOTES) > 1 else ""
+    out = [{"version": v, "title": t, "lines": ls, "new": _key(v) > _key(seen) and _key(v) <= _key(now)}
+           for v, t, ls in NOTES if _key(v) <= _key(now)]
+    return {"version": now, "unseen": [n for n in out if n["new"]], "notes": out[:6]}

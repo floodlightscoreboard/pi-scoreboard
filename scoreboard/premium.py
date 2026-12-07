@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+"""The premium pack: what it adds, whether it's here, and how the free board asks for it.
+
+The free board is complete without the pack. The pack is a folder next to scoreboard/:
+
+    premium/
+      PACK.json           {"name": "pi-scoreboard-premium", "version": "2026.11.18.2",
+                           "requires": "2026.11.18.2"}   # the oldest free version it works with
+      scoreboard/         more modules for the scoreboard package (tvsync.py, director.py...)
+      tests/              its own checks and golden pictures
+
+When the pack is here and fits the installed version, its modules join the `scoreboard` package
+(scoreboard/__init__.py), after the free ones: a pack can add modules but never replace a free one.
+Free code asks for a premium module with `module("tvsync")`, which is None without the pack, and the
+board's shared services fall back to stand-ins (absent.py) that do nothing.
+
+`SCOREBOARD_NO_PREMIUM=1` runs the free board even with the pack installed (the free tests use it).
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import os
+from typing import Optional
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PACK_DIR = os.path.join(ROOT, "premium")
+MANIFEST = "PACK.json"
+
+# What the pack adds (roadmap 45, agreed 26 Oct 2026; tiers of later features decided 18 Nov).
+# key: feature id; modules: its code in the pack; settings: config keys (and the Settings fields)
+# that belong to it; boards: board types or board options only the pack has.
+FEATURES = [
+    {"key": "matchday", "label": "The match-day show and What it means", "modules": ["matchshow", "whatitmeans"],
+     "settings": ["matchDay.startBefore", "matchDay.keepAfter", "matchDay.autoMode", "matchDay.cardTime",
+                  "matchDay.groundWeather", "matchDay.otherBoards"],
+     "about": "before kick-off: the kick-off clock, the match card, form, the last meetings, the weather at the "
+              "ground and the line-ups; after the final whistle, the full-time report and the table"},
+    {"key": "director", "label": "The Director", "modules": ["director"], "settings": ["director"],
+     "about": "decides what deserves the screen: split screen for two big games, corner scores"},
+    {"key": "tvsync", "label": "TV Sync", "modules": ["tvsync"], "settings": ["tvSync"],
+     "about": "your games' scores shown when your TV shows them, never before"},
+    {"key": "livetable", "label": "As It Stands and What You Need", "modules": ["livetable"],
+     "settings": ["liveTables"], "about": "the table as it stands during a round, and what your team needs"},
+    {"key": "pulse", "label": "The Pulse and match stats", "modules": ["pulse", "stats"], "settings": ["pulse"],
+     "about": "the story of a match on a chart, and the half-time and full-time stats cards"},
+    {"key": "occasion", "label": "Occasions and Rival watch", "modules": ["occasion", "rivalwatch"], "settings": ["occasions"],
+     "about": "finals, title deciders and derbies feel like big days"},
+    {"key": "sixnations", "label": "Six Nations and World Cup modes", "modules": ["sixnations", "rwc"],
+     "settings": ["sixNations", "worldCup"], "about": "the title race, the permutations, the pools and the bracket"},
+    {"key": "golf", "label": "Golf extras", "modules": ["golf"], "settings": ["golfPlayers"],
+     "about": "majors, your players picked out, and the Ryder Cup's match play"},
+    {"key": "almanac", "label": "The Almanac", "modules": ["almanac", "almanac_page", "season", "reel"],
+     "settings": ["almanac", "seasonReel"], "about": "a board with a memory: on this day, records and the season reel"},
+    {"key": "party", "label": "Watch party and predictions", "modules": ["party", "party_page", "predictions"],
+     "settings": ["party", "predictions"], "about": "guests predict the score on their phones; a household league"},
+    {"key": "profiles", "label": "Profiles, schedules and Recording mode", "modules": ["profiles", "recording"],
+     "settings": ["profiles", "profileSchedule"], "about": "Match day, Work, Night...; and \"I'm recording the 3pm\""},
+    {"key": "programme", "label": "The Programme and While You Were Out", "modules": ["programme", "whileout", "walkout"],
+     "settings": ["programme", "whileOut", "walkout"], "about": "Today, Tonight, This weekend; what you missed while out"},
+    {"key": "celebrations", "label": "Full celebrations", "modules": ["fullcelebrate"], "settings": ["celebrations.replayBanner",
+                                                                                   "celebrations.scale"],
+     "about": "tries, goals and wins animated in your club's style, scorer banners and big finales"},
+    {"key": "fplextras", "label": "FPL live banners", "modules": ["fplextras"], "settings": ["fpl.liveAlerts"],
+     "about": "a banner when your FPL points go up during a gameweek"},
+    {"key": "panels", "label": "Bigger panels", "modules": ["zones", "tall"], "settings": [],
+     "about": "2x2 and 128x64 layouts with companions or full-height designs"},
+]
+
+STATE = {"installed": False, "version": None, "problem": None, "off": False}
+
+
+def _vkey(v) -> tuple:
+    v = str(v or "").strip().lstrip("vV").split("-")[0]
+    try:
+        return tuple(int(p) for p in v.split(".") if p)
+    except ValueError:
+        return ()
+
+
+def read_manifest(folder: str = PACK_DIR) -> Optional[dict]:
+    try:
+        with open(os.path.join(folder, MANIFEST), encoding="utf-8") as f:
+            m = json.load(f)
+        return m if isinstance(m, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def attach() -> Optional[str]:
+    """Called once by scoreboard/__init__.py: the folder to add to the package, or None."""
+    STATE.update(installed=False, version=None, problem=None, off=False)
+    if os.environ.get("SCOREBOARD_NO_PREMIUM"):
+        STATE["off"] = True
+        return None
+    code = os.path.join(PACK_DIR, "scoreboard")
+    if not os.path.isdir(code):
+        return None
+    m = read_manifest()
+    if m is None:
+        STATE["problem"] = "The premium pack's PACK.json is missing or damaged; reinstall the pack."
+        return None
+    STATE["version"] = str(m.get("version") or "?")
+    from .version import version
+    need, have = _vkey(m.get("requires")), _vkey(version())
+    if need and have and have < need:
+        STATE["problem"] = ("Premium pack %s needs board version %s or later (this is %s): update the board."
+                            % (STATE["version"], m.get("requires"), version()))
+        return None
+    STATE["installed"] = True
+    return code
+
+
+def installed() -> bool:
+    return bool(STATE["installed"])
+
+
+def module(name: str):
+    """scoreboard.<name> from the pack, or None without it."""
+    if not STATE["installed"]:
+        return None
+    full = "scoreboard." + name
+    try:
+        return importlib.import_module(full)
+    except ModuleNotFoundError as e:
+        if e.name == full:
+            return None
+        raise
+
+
+def attr(name: str, what: str):
+    m = module(name)
+    return getattr(m, what, None) if m is not None else None
+
+
+def feature_of(module_name: str) -> Optional[dict]:
+    return next((f for f in FEATURES if module_name in f["modules"]), None)
+
+
+def info() -> dict:
+    """For Health, the control pages and `scoreboard status`."""
+    return {"installed": installed(), "version": STATE["version"], "problem": STATE["problem"],
+            "off": STATE["off"],
+            "features": [{"key": f["key"], "label": f["label"], "about": f["about"], "settings": f["settings"]}
+                         for f in FEATURES]}

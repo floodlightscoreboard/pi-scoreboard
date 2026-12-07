@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# A version tag makes a GitHub release that boards install with `sudo scoreboard update`:
+#
+#   git tag v2026.11.18.1 && git push origin v2026.11.18.1          # a release
+#   git tag v2026.11.18.1-beta && git push origin v2026.11.18.1-beta  # a pre-release (beta channel only)
+#
+# Or, with no tag: Actions › release › Run workflow (on main). It releases the version in VERSION and
+# makes the tag itself. A release someone already started on the website gets its files added.
+#
+# The tag must match VERSION. Every check runs first; the release carries pi-scoreboard-<version>.zip
+# and SHA256SUMS, with notes from What's new.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      beta:
+        description: "A pre-release (beta channel only)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+  release:
+    needs: checks
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - run: python -m pip install -r tests/pi_stack.txt
+      - name: The tag matches VERSION
+        run: |
+          VER="$(cat VERSION | tr -d '[:space:]')"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="v$VER"; if [ "${{ inputs.beta }}" = "true" ]; then TAG="$TAG-beta"; fi
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          BASE="${TAG#v}"; BASE="${BASE%-beta}"
+          if [ "$BASE" != "$VER" ]; then echo "Tag $TAG doesn't match VERSION $VER"; exit 1; fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          case "$TAG" in *-beta) echo "PRE=--prerelease" >> "$GITHUB_ENV";; *) echo "PRE=" >> "$GITHUB_ENV";; esac
+      - name: Build the package and its checksum
+        run: python tools/make_package.py --release dist
+      - name: Release notes from What's new
+        run: |
+          PREV="$(gh release list --limit 20 --json tagName,isPrerelease,isDraft \
+                  --jq '[.[] | select(.isDraft | not) | select(.isPrerelease | not)][0].tagName // ""')"
+          python tools/release_notes.py "$VER" "${PREV#v}" > notes.md
+          cat notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Publish
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/pi-scoreboard-$VER.zip dist/SHA256SUMS --clobber
+            gh release edit "$TAG" --title "Pi Floodlight Scoreboard $VER" --notes-file notes.md $PRE
+          else
+            gh release create "$TAG" dist/pi-scoreboard-$VER.zip dist/SHA256SUMS \
+              --title "Pi Floodlight Scoreboard $VER" --notes-file notes.md $PRE --target "$GITHUB_SHA"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

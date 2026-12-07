@@ -1,0 +1,393 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+"""Floodlight: the scoreboard's design system (strategy review, Oct 2026).
+
+One meaning per colour, five type roles and a handful of shared components, so
+every board speaks the same language. Boards move onto it one at a time; until
+then `style.py` keeps working as before.
+
+Colour tokens
+    INK      data                         QUIET  labels and context
+    YOU      your team, nothing else      LIVE   in progress
+    AGAINST  conceded / falling / changed HONOUR trophies, majors, Grand Slams
+    RULE     dividers and the Rail track
+    CARD     a referee's yellow card      HIDDEN spoiler mode
+    RIVAL    rival watch banners          WET    rain chance
+    DRAW     a draw in form pips          CHIP_* the alert banner's kind chip (goal, try, kick, FT)
+Team colours appear only as identity marks: touchlines, 2px chips, colour bars.
+
+Type roles (fonts that already exist)
+    display_xl  pix5x7x2  14px  scores, clock, countdown number
+    display     7x13B     ~9px  ladder points, big single values
+    data_bold   pix5x7b   7px   team codes and names - anything read from the sofa
+    data        pix5x7    7px   secondary values that still matter
+    label       pix3x5    5px   labels and context only (desk distance)
+
+Grid (128x32): touchlines x=0 / x=127, content x 1-126, label line y 0-6,
+body y 8-29, the Rail on y 31 (event ticks on y 30).
+"""
+from __future__ import annotations
+
+from typing import Iterable, Optional, Sequence, Tuple
+
+from PIL import Image
+
+from . import fonts
+
+RGB = Tuple[int, int, int]
+
+# YOU and HONOUR were pulled apart after test card T2 on the real panel (Oct 2026):
+# the first values (255,230,60) and (255,190,40) both read as the same orange.
+# YOU is now a lemon yellow and HONOUR a deeper amber.
+# CARD_TIME (P0.6, 22 Oct, test card NA): the sin-bin countdown's digits at 65% of CARD, same hue. Full
+# CARD sat too close to YOU at night (worst at 10%); a more orange amber merged with HONOUR. The solid
+# yellow-card marks stay CARD, so a yellow card still looks like one.
+TOKENS = {
+    "day": {"INK": (255, 255, 255), "QUIET": (170, 170, 176), "YOU": (245, 240, 30), "LIVE": (40, 220, 90),
+            "AGAINST": (255, 50, 40), "HONOUR": (255, 160, 20), "RULE": (34, 34, 40),
+            "CARD": (255, 200, 0), "CARD_TIME": (166, 130, 0), "HIDDEN": (150, 120, 255),
+            "RIVAL": (110, 190, 255), "WET": (110, 170, 255), "DRAW": (110, 110, 116),
+            "CHIP_GOAL": (0, 125, 45), "CHIP_TRY": (150, 80, 25), "CHIP_KICK": (95, 60, 160), "CHIP_FT": (70, 70, 76)},
+    # night: secondary text and rules lifted so they don't sink out of sight at low brightness
+    "night": {"INK": (235, 235, 235), "QUIET": (205, 205, 212), "YOU": (245, 240, 40), "LIVE": (60, 230, 110),
+              "AGAINST": (255, 70, 60), "HONOUR": (255, 165, 40), "RULE": (60, 60, 66),
+              "CARD": (255, 205, 30), "CARD_TIME": (166, 133, 20), "HIDDEN": (165, 140, 255),
+              "RIVAL": (135, 205, 255), "WET": (135, 185, 255), "DRAW": (145, 145, 150),
+              "CHIP_GOAL": (20, 150, 65), "CHIP_TRY": (175, 100, 40), "CHIP_KICK": (120, 85, 190),
+              "CHIP_FT": (95, 95, 100)},
+}
+ROLES = {"display_xl": "pix5x7x2", "display": "7x13B", "data_bold": "pix5x7b", "data": "pix5x7", "label": "pix3x5"}
+CAP_PX = {"display_xl": 14, "display": 9, "data_bold": 7, "data": 7, "label": 5}
+
+_mode = "day"
+_pitch_mm = 4.0
+_style = "floodlight"
+STYLES = ("floodlight", "classic")
+
+
+def set_style(name) -> None:
+    """'floodlight' (the new look) or 'classic' (the 2026 boards). Boards move
+    across one at a time; the ones not yet moved look the same either way.
+    SCOREBOARD_STYLE in the environment wins (used by the tests)."""
+    global _style
+    import os
+    name = str(os.environ.get("SCOREBOARD_STYLE") or name or "floodlight").lower()
+    _style = name if name in STYLES else "floodlight"
+
+
+def style() -> str:
+    return _style
+
+
+def floodlight() -> bool:
+    return _style == "floodlight"
+
+
+def set_mode(mode: str):
+    """'day' or 'night' (Ember uses the night tokens)."""
+    global _mode
+    _mode = "night" if mode in ("night", "ember") else "day"
+
+
+def mode() -> str:
+    return _mode
+
+
+def set_pitch(mm) -> None:
+    global _pitch_mm
+    try:
+        _pitch_mm = max(1.5, min(10.0, float(mm)))
+    except (TypeError, ValueError):
+        _pitch_mm = 4.0
+
+
+# Identity colours: not meanings, so not tokens, and the same day and night. A brand (F1, FPL,
+# Spotify), a sport's own convention (card colours, golf's green, a trophy's gold), a kit, an
+# icon's own colours, a QR code's lit background. They live here so this file stays the one
+# place the board's colours come from (tests/colour_lint_test.py fails on a colour anywhere else).
+IDENTITY = {
+    "WHITE": (255, 255, 255),             # pure white: text on a dark team colour, icon highlights
+    "CARD_YELLOW": (255, 210, 0), "CARD_RED": (235, 30, 30), "CARD_RED_ICON": (230, 20, 20),
+    "TROPHY_GOLD": (255, 196, 40),        # golf majors, the Six Nations trophy
+    "SIX_BLUE": (40, 90, 210),
+    "RYDER_RED": (232, 32, 46), "RYDER_BLUE": (42, 71, 255), "RYDER_GOLD": (255, 210, 0),
+    "F1_RED": (225, 6, 0), "GOLF_GREEN": (31, 174, 91), "GOLF_TILE": (20, 60, 30),
+    "SPOTIFY_GREEN": (30, 215, 96),
+    "FPL_GREEN": (0, 255, 135), "FPL_PINK": (233, 0, 82), "FPL_PITCH": (6, 34, 16),
+    "KIT_RED": (255, 32, 32), "KIT_WHITE": (235, 235, 235), "KIT_BLUE": (43, 86, 255), "KIT_SKY": (108, 192, 255),
+    "KIT_CLARET": (196, 58, 110), "KIT_STRIPE_DARK": (60, 60, 66), "KIT_LIV": (232, 32, 46), "KIT_TOT_NAVY": (42, 63, 154),
+    "KIT_WOL": (255, 176, 0), "KIT_PLAIN": (150, 150, 160),
+    "KEEPER": (198, 255, 0), "KEEPER_SLEEVE": (122, 138, 0),
+    "BALL_BROWN": (150, 85, 35),          # the NFL live card's ball, by the team that has it
+    "TEAM_FALLBACK": (150, 150, 150),     # a black kit's bar when the second colour is dark too
+    "QR_LIT": (190, 190, 190), "QR_LIT_DEFAULT": (200, 200, 200),
+    "QR_PAGE": (255, 255, 255),         # a QR code on a web page (Health › Premium)
+    "BRUSH_SHADOW": (60, 40, 0),          # the watch-party winner's name, its shadow
+    "POOL_ROW": (200, 200, 200),          # the made-up World Cup pool on test card T9
+    "PLAYER_RED": (218, 41, 28), "PLAYER_WHITE": (238, 238, 238), "PLAYER_TRIM": (60, 60, 68),   # the title page's player
+    # weather icons (still and animated) and the temperature scale
+    "WX_SUN": (255, 200, 0), "WX_CLOUD": (170, 170, 180), "WX_RAIN": (60, 140, 255), "WX_MOON": (220, 220, 170),
+    "WX_CLOUD_DARK": (140, 140, 150),
+    "WX_SUN_A": (255, 210, 58), "WX_RAY_A": (255, 176, 0), "WX_CLOUD_A": (201, 205, 214), "WX_DARK_A": (154, 162, 176),
+    "WX_RAIN_A": (74, 141, 255), "WX_MOON_A": (239, 230, 176), "WX_CLOUD_BACK": (110, 116, 128),
+    "TEMP_COLD": (79, 140, 255), "TEMP_COOL": (85, 208, 255), "TEMP_MILD": (244, 241, 230), "TEMP_WARM": (255, 176, 0),
+    "TEMP_HOT": (255, 74, 42),
+}
+
+
+def ident(name: str) -> RGB:
+    """An identity colour (see IDENTITY), e.g. ident('F1_RED')."""
+    return IDENTITY[name]
+
+
+def pitch() -> float:
+    return _pitch_mm
+
+
+def c(name: str) -> RGB:
+    """A colour token in the current mode, e.g. c('QUIET')."""
+    return TOKENS[_mode][name]
+
+
+def font(role: str):
+    return fonts.font(ROLES[role])
+
+
+def cap_mm(role: str, pitch_mm: Optional[float] = None) -> float:
+    """How tall a role's capitals are on this panel, in millimetres."""
+    return CAP_PX[role] * (pitch_mm or _pitch_mm)
+
+
+# ------------------------------------------------------------------ drawing helpers
+def box(img: Image.Image, x0: int, y0: int, x1: int, y1: int, col: RGB):
+    """Filled rectangle, inclusive corners."""
+    if x1 >= x0 and y1 >= y0:
+        img.paste(col, (x0, y0, x1 + 1, y1 + 1))
+
+
+def text(img, x: int, y: int, s: str, role: str, col: RGB, spacing: int = 0) -> int:
+    return font(role).draw(img, (x, y), s, col, spacing=spacing)
+
+
+def text_right(img, xr: int, y: int, s: str, role: str, col: RGB) -> int:
+    f = font(role)
+    return f.draw(img, (xr - f.width(s) + 1, y), s, col)
+
+
+def text_centre(img, x0: int, x1: int, y: int, s: str, role: str, col: RGB) -> int:
+    f = font(role)
+    return f.draw(img, (x0 + (x1 - x0 + 1 - f.width(s)) // 2, y), s, col)
+
+
+def fit(s: str, role: str, width: int) -> str:
+    """Text that fits a width, never cut part-way through a word without saying so (audit P1.2):
+    whole words if the last one doesn't fit ("HAALAND GLOBETROTTERS" -> "HAALAND"), or the last
+    word shortened with a full stop when enough of it is left to read ("SAKA POTATOES" ->
+    "SAKA POT.", "FLEETWOOD" -> "FLEETWO.")."""
+    f = font(role)
+    s = s.strip()
+    if f.width(s) <= width:
+        return s
+    out = _fit_cut(s, f, width)
+    words = s.split()
+    if out and len(words) > 1 and all(w in PARTICLES for w in out.rstrip(".").split()):
+        # "VAN DER MERWE" mustn't become "VAN DER": the particles as initials, else the surname alone
+        for cand in (" ".join(w[0] for w in words[:-1]) + " " + words[-1], words[-1]):
+            if f.width(cand) <= width:
+                return cand
+        return fit(words[-1], role, width)
+    return out
+
+
+def _fit_cut(s: str, f, width: int) -> str:
+    cut = s
+    while cut and f.width(cut) > width:
+        cut = cut[:-1]
+    if not cut:
+        return ""
+    if not (cut[-1].isalnum() and s[len(cut)].isalnum()):
+        return cut.rstrip(" .-·,")                      # it ended between words anyway
+    sp = cut.rfind(" ")
+    head, part = (cut[:sp].rstrip(" .-·,"), cut[sp + 1:]) if sp >= 0 else ("", cut)
+    word = s[sp + 1:].split(" ")[0] if sp >= 0 else s.split(" ")[0]
+    if word.isalpha() and len(part) >= 4:              # enough of the word to read: abbreviate it
+        ab = part
+        while len(ab) >= 3 and f.width((head + " " if head else "") + ab + ".") > width:
+            ab = ab[:-1]
+        if len(ab) >= 3:
+            return (head + " " if head else "") + ab + "."
+    if head:
+        return head
+    return cut.rstrip(" .-")
+
+
+PARTICLES = {"VAN", "DER", "DEN", "DE", "DI", "DA", "DU", "LA", "LE", "VON", "DOS", "DAS", "DEL", "EL", "AL", "BEN",
+             "MAC", "ST", "TEN", "TER", "VAN'T"}
+
+
+# Sponsors that come off an event's name when it doesn't fit (never off people's names: there are
+# footballers called Gallagher) - only when what's left still says which event it is
+SPONSORS = ("PRESENTED BY", "PIRELLI", "ARAMCO", "HEINEKEN", "ROLEX", "BUTTERFIELD", "QATAR AIRWAYS", "MSC CRUISES",
+            "LENOVO", "CRYPTO.COM", "ETIHAD AIRWAYS", "GULF AIR", "STC", "AWS", "LOUIS VUITTON", "DP WORLD",
+            "BMW", "GENESIS", "TRAVELERS", "RBC", "ZURICH", "WYNDHAM", "SANDERSON FARMS",
+            "WORLD WIDE TECHNOLOGY", "BANK OF UTAH", "AT&T", "MASTERCARD", "FEDEX", "PROCORE", "THE CJ CUP")
+GENERIC = {"THE", "CHAMPIONSHIP", "CHAMPIONSHIPS", "OPEN", "CLASSIC", "INVITATIONAL", "TOURNAMENT", "GRAND", "PRIX",
+           "CUP", "MASTERS", "CHAMPIONS", "TOUR", "FINAL", "SERIES", "PRO-AM", "GP", "&", "OF", "AT"}
+SHORT_FORMS = (("UNITED STATES", "US"), ("GRAND PRIX", "GP"), ("CHAMPIONSHIPS", "CHAMPS"),
+               ("CHAMPIONSHIP", "CHAMP."), ("INTERNATIONAL", "INTL"), ("INVITATIONAL", "INVIT."),
+               ("TOURNAMENT", "TOURN."), ("SAUDI ARABIAN", "SAUDI"), ("EMILIA-ROMAGNA", "IMOLA"))
+
+
+def fit_title(s: str, role: str, width: int) -> str:
+    """An event's name made to fit (audit P1.2): sponsors off first ("PIRELLI UNITED STATES GRAND
+    PRIX"), then the usual short forms ("US GRAND PRIX"), then `fit`."""
+    import re
+    f = font(role)
+    s = " ".join((s or "").upper().split())
+    if f.width(s) <= width:
+        return s
+    for sp in SPONSORS:
+        pat = r"\bPRESENTED BY .*$" if sp == "PRESENTED BY" else r"(^|\s)" + re.escape(sp) + r"(?=\s|$)"
+        trimmed = " ".join(re.sub(pat, " ", s).split())
+        if trimmed != s and any(w not in GENERIC for w in trimmed.split()):
+            s = trimmed
+            if f.width(s) <= width:
+                return s
+    for long, short in SHORT_FORMS:
+        if long in s:
+            s = s.replace(long, short)
+            if f.width(s) <= width:
+                return s
+    return fit(s, role, width)
+
+
+# ------------------------------------------------------------------ components
+def label(img, left: str, right: str = "", right_col: Optional[RGB] = None, right_role: str = "label"):
+    """The unlit label line (y 0-6): 3x5 QUIET text, no band. A reading on the right (a minute, a
+    score) can be in 5x7 with right_role="data", so it reads from the sofa."""
+    if left:
+        text(img, 1, 0, left, "label", c("QUIET"))
+    if right:
+        text_right(img, img.width - 2, 0, right, right_role, right_col or c("QUIET"))
+
+
+_occasion = False
+
+
+def set_occasion(on: bool) -> None:
+    """An occasion day (occasion.py): the Rail's track and page marks turn gold."""
+    global _occasion
+    _occasion = bool(on)
+
+
+def occasion() -> bool:
+    return _occasion
+
+
+def _track() -> RGB:
+    return tuple(int(v * 0.4) for v in c("HONOUR")) if _occasion else c("RULE")
+
+
+def rail(img, frac: float = 0.0, col: Optional[RGB] = None, ticks: Iterable[Tuple[float, RGB]] = ()):
+    """The Rail on row 31: a track, a fill to `frac` (0-1), and event ticks at
+    fractions along it (drawn on rows 30-31). Gold track on an occasion day."""
+    W = img.width                         # 128 on the usual board; any width works
+    box(img, 1, 31, W - 2, 31, _track())
+    if frac > 0:
+        col = col or c("LIVE")
+        box(img, 1, 31, 1 + int(round((W - 3) * min(1.0, frac))), 31, tuple(int(v * 0.85) for v in col))
+    for f, tc in ticks:
+        x = 1 + int(round((W - 3) * max(0.0, min(1.0, f))))
+        box(img, x, 30, x, 31, tc)
+
+
+def rail_pages(img, n: int, i: int):
+    """The Rail as a page counter: n segments, the current one lit."""
+    n = max(1, n)
+    w = max(1, (img.width - 2 - 2 * (n - 1)) // n)
+    for k in range(n):
+        x0 = 1 + k * (w + 2)
+        box(img, x0, 31, x0 + w - 1, 31, (c("HONOUR") if _occasion else c("QUIET")) if k == i else _track())
+
+
+def occasion_rail(img):
+    """On an occasion day, boards with nothing on row 31 get a faint gold track."""
+    if not _occasion or img.height < 32:
+        return img
+    if img.convert("RGB").crop((0, 31, img.width, 32)).getbbox() is not None:
+        return img
+    img = img.copy()
+    box(img, 1, 31, img.width - 2, 31, _track())
+    return img
+
+
+def touchlines(img, left: RGB, right: RGB):
+    """Club colours on the outer columns of a match board."""
+    box(img, 0, 0, 0, 30, left)
+    box(img, img.width - 1, 0, img.width - 1, 30, right)
+
+
+def sweep_frames(old: Image.Image, new: Image.Image, n: int = 8, band: int = 12, glow: Optional[RGB] = None) -> list:
+    """The floodlight sweep between boards (strategy step 2.5): a band of light
+    crosses left to right; behind it the next board, ahead of it the old one.
+    The band lifts the new board's lit dots towards white (dark stays dark, so
+    it never floods the room)."""
+    from PIL import ImageChops
+    W, H = new.width, new.height
+    new = new.convert("RGB")
+    old = old.convert("RGB").resize((W, H)) if old.size != new.size else old.convert("RGB")
+    lit = ImageChops.add(new, new.point(lambda v: min(255, v // 2 + (60 if v else 0))))
+    out = []
+    for k in range(1, n + 1):
+        p = int(round(k / n * (W + band))) - band // 2          # band centre
+        img = old.copy()
+        if p - band // 2 > 0:
+            img.paste(new.crop((0, 0, min(W, p - band // 2), H)), (0, 0))
+        a, b = max(0, p - band // 2), min(W, p + band // 2)
+        if b > a:
+            part = lit.crop((a, 0, b, H))
+            if glow is not None:                                  # a coloured band of light (the finale)
+                part = ImageChops.lighter(part, Image.new("RGB", part.size, glow))
+            img.paste(part, (a, 0))
+        out.append(img)
+    out.append(new)
+    return out
+
+
+def chip(img, x: int, y: int, col: RGB, h: int = 7, w: int = 2):
+    """A small club-colour bar beside a team code."""
+    box(img, x, y, x + w - 1, y + h - 1, col)
+
+
+def colour_bar(img, x: int, y: int, cols: Sequence[RGB], h: int = 7, w: int = 2):
+    """Up to three club colours stacked top to bottom."""
+    cols = list(cols)[:3] or [c("QUIET")]
+    yy = y
+    for k, col in enumerate(cols):
+        hh = h // len(cols) + (1 if k < h % len(cols) else 0)
+        box(img, x, yy, x + w - 1, yy + hh - 1, col)
+        yy += hh
+
+
+def pips(img, x: int, y: int, results: str, size: int = 4, gap: int = 1):
+    """Form pips: W green, L red, anything else grey."""
+    for k, r in enumerate(results):
+        col = {"W": c("LIVE"), "L": c("AGAINST")}.get(r.upper(), c("DRAW"))
+        box(img, x + k * (size + gap), y, x + k * (size + gap) + size - 1, y + size - 1, col)
+
+
+def progress_pips(img, x: int, y: int, done: int, total: int):
+    """'2 of 3' as pips: lit LIVE for done, RULE for still to come."""
+    for k in range(total):
+        box(img, x + k * 5, y, x + k * 5 + 2, y + 2, c("LIVE") if k < done else (45, 45, 50))
+
+
+def score(img, x0: int, x1: int, y: int, left: str, right: str, you: str = ""):
+    """Score in the 10x14 face, centred between x0 and x1; `you` = 'left'/'right'
+    colours that side's digits YOU."""
+    f = font("display_xl")
+    sw = f.width(left) + 10 + f.width(right)
+    x = x0 + (x1 - x0 + 1 - sw) // 2
+    x = f.draw(img, (x, y), left, c("YOU") if you == "left" else c("INK"))
+    box(img, x + 2, y + 6, x + 5, y + 7, c("QUIET"))
+    f.draw(img, (x + 9, y), right, c("YOU") if you == "right" else c("INK"))

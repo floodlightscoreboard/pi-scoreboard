@@ -1,0 +1,94 @@
+{
+ "MRData": {
+  "StandingsTable": {
+   "season": "2026",
+   "round": "19",
+   "StandingsLists": [
+    {
+     "round": "19",
+     "DriverStandings": [
+      {
+       "position": "1",
+       "points": "382",
+       "wins": "0",
+       "Driver": {
+        "code": "NOR"
+       },
+       "Constructors": [
+        {
+         "name": "McLaren"
+        }
+       ]
+      },
+      {
+       "position": "2",
+       "points": "356",
+       "wins": "0",
+       "Driver": {
+        "code": "PIA"
+       },
+       "Constructors": [
+        {
+         "name": "McLaren"
+        }
+       ]
+      },
+      {
+       "position": "3",
+       "points": "341",
+       "wins": "0",
+       "Driver": {
+        "code": "VER"
+       },
+       "Constructors": [
+        {
+         "name": "Red Bull"
+        }
+       ]
+      },
+      {
+       "position": "4",
+       "points": "262",
+       "wins": "0",
+       "Driver": {
+        "code": "RUS"
+       },
+       "Constructors": [
+        {
+         "name": "Mercedes"
+        }
+       ]
+      },
+      {
+       "position": "5",
+       "points": "214",
+       "wins": "0",
+       "Driver": {
+        "code": "LEC"
+       },
+       "Constructors": [
+        {
+         "name": "Ferrari"
+        }
+       ]
+      },
+      {
+       "position": "6",
+       "points": "158",
+       "wins": "0",
+       "Driver": {
+        "code": "HAM"
+       },
+       "Constructors": [
+        {
+         "name": "Ferrari"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "_note": "Made up, in the Jolpica (Ergast) format, for the tests."
+}

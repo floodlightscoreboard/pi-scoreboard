@@ -1,0 +1,20 @@
+__pycache__/
+.private-words
+dist/
+tests/out_golden/
+*.db
+*.db-wal
+*.db-shm
+data/*.json
+tests/out_runall/
+tests/recordings/
+data/*.yaml
+data/*.tmp
+
+# never committed: secrets and local builds
+data/github_token
+data/*.lock
+/dist/
+
+# the premium pack: its own repository (pi-scoreboard-premium), cloned here when you have it
+/premium/

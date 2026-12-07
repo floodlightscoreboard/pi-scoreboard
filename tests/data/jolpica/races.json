@@ -1,0 +1,62 @@
+{
+ "_note": "Sample answers in the Jolpica (Ergast) format, for the tests and the golden pictures. The Sao Paulo session times are 2026's from formula1.com (6-8 Nov); the Las Vegas times, the grid and the standings are made up.",
+ "MRData": {
+  "RaceTable": {
+   "season": "2026",
+   "Races": [
+    {
+     "season": "2026",
+     "round": "19",
+     "raceName": "São Paulo Grand Prix",
+     "Circuit": {
+      "circuitName": "Autódromo José Carlos Pace"
+     },
+     "date": "2026-11-08",
+     "time": "17:00:00Z",
+     "FirstPractice": {
+      "date": "2026-11-06",
+      "time": "15:30:00Z"
+     },
+     "SecondPractice": {
+      "date": "2026-11-06",
+      "time": "19:00:00Z"
+     },
+     "ThirdPractice": {
+      "date": "2026-11-07",
+      "time": "14:30:00Z"
+     },
+     "Qualifying": {
+      "date": "2026-11-07",
+      "time": "18:00:00Z"
+     }
+    },
+    {
+     "season": "2026",
+     "round": "20",
+     "raceName": "Las Vegas Grand Prix",
+     "Circuit": {
+      "circuitName": "Las Vegas Strip Circuit"
+     },
+     "date": "2026-11-22",
+     "time": "04:00:00Z",
+     "FirstPractice": {
+      "date": "2026-11-20",
+      "time": "00:30:00Z"
+     },
+     "SecondPractice": {
+      "date": "2026-11-20",
+      "time": "04:00:00Z"
+     },
+     "ThirdPractice": {
+      "date": "2026-11-21",
+      "time": "00:30:00Z"
+     },
+     "Qualifying": {
+      "date": "2026-11-21",
+      "time": "04:00:00Z"
+     }
+    }
+   ]
+  }
+ }
+}

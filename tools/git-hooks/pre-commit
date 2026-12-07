@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+# Stops a commit that would put anything from .private-words (your FPL ID, town, surname...) into the
+# repository. Turn it on once per clone:  git config core.hooksPath tools/git-hooks
+root="$(git rev-parse --show-toplevel)"
+[ -f "$root/.private-words" ] || exit 0
+out="$(mktemp -d)"
+trap 'rm -rf "$out"' EXIT
+if ! python3 "$root/tools/make_package.py" "$out" >/dev/null 2>"$out/err"; then
+  cat "$out/err" >&2
+  echo "Commit stopped: take those out first (or fix .private-words)." >&2
+  exit 1
+fi

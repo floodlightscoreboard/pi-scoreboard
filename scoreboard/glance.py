@@ -1,0 +1,229 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+"""The glance language (audit P3, #18): how your game is going, from across the room.
+
+While one of your teams is playing, the panel's two edge columns (x 0 and the last
+one, full height) glow in one colour with one meaning, over every scene - the
+break, the Programme, a celebration, anything:
+
+    green (LIVE)      your team is winning
+    red (AGAINST)     losing
+    dim grey (QUIET)  level
+    gold dots (HONOUR) top and bottom of the edge: a big day (derby, final, decider)
+
+Two of your games at once: the left edge is the earlier kick-off, the right edge
+the other. It follows the score as the board shows it - after TV Sync's delay,
+never ESPN's live one - so it can't give a goal away before your TV. Off in Spoiler
+mode and for a game you're recording, and when a score isn't known yet ("?" after a
+restart). After full time it holds the result's colour through the full-time show
+(`matchDay: keepAfter`, 20 minutes), then goes.
+
+By day the edges are drawn at 60% of the colour so they glow rather than shout; at
+night the night palette's lifted colours are used in full, so they don't vanish at
+the Ember clock's 10%. `glance: enabled` (on). Test card G shows every state at day,
+night and Ember brightness. Floodlight style only.
+"""
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from typing import List, Optional, Tuple
+
+from . import design
+from .design import c
+
+log = logging.getLogger(__name__)
+
+DAY_LEVEL = 0.6
+EVERY = 1.0                 # the state is worked out at most once a second
+RGB = Tuple[int, int, int]
+
+
+def _int(v) -> Optional[int]:
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def colour_for(state: str) -> RGB:
+    col = c({"win": "LIVE", "lose": "AGAINST", "level": "QUIET"}[state])
+    if design.mode() == "night":
+        return col
+    return tuple(int(round(v * DAY_LEVEL)) for v in col)
+
+
+def draw(img, left: Optional[Tuple[str, bool]], right: Optional[Tuple[str, bool]]):
+    """The edges on a copy of the frame: each side (state, big day) or None."""
+    if left is None and right is None:
+        return img
+    img = img.convert("RGB").copy()
+    W, H = img.size
+    px = img.load()
+    for x, side in ((0, left), (W - 1, right)):
+        if side is None:
+            continue
+        state, big = side
+        col = colour_for(state)
+        for y in range(H):
+            px[x, y] = col
+        if big:
+            gold = c("HONOUR")
+            for y in (0, 1, H - 2, H - 1):
+                px[x, y] = gold
+    return img
+
+
+class Glance:
+    def __init__(self, app):
+        self.app = app
+        self.enabled = True
+        self._at = -1e9
+        self._state: Tuple[Optional[tuple], Optional[tuple]] = (None, None)
+        self._want: Optional[threading.Event] = None     # the worker that keeps it fresh (overlay)
+
+    def configure(self, cfg: Optional[dict]):
+        self.enabled = (cfg or {}).get("enabled", True) is not False
+        self._at = -1e9
+
+    # ------------------------------------------------------------- the state
+    def games(self) -> List[tuple]:
+        """Your games to show: (game, team) live now, else the one whose full-time show is on."""
+        app = self.app
+        ctx = app.ctx
+        favs = list(getattr(ctx.director, "favs", []) or [])
+        out, seen = [], set()
+        for b in app._sticky_boards():
+            if not (getattr(b, "live_favs", None) and b.active()):
+                continue
+            try:
+                sb = b._scoreboard()
+            except Exception:
+                continue
+            for g in sb.games:
+                if g.live and g.involves(b.live_favs) and g.id not in seen:
+                    seen.add(g.id)
+                    out.append((g, next((f for f in favs if g.home.matches(f) or g.away.matches(f)), "")))
+        if not out:
+            try:
+                hit = ctx.matchday.current()
+            except Exception:
+                hit = None
+            if hit and hit[0] == "post":
+                out.append((hit[1].game, hit[1].team))
+        out.sort(key=lambda x: (x[0].start.timestamp() if x[0].start else 0, x[0].id))
+        return out[:2]
+
+    def side(self, g, team: str) -> Optional[tuple]:
+        if getattr(g, "hidden", False) or not team:
+            return None
+        mine = g.home if g.home.matches(team) else (g.away if g.away.matches(team) else None)
+        if mine is None:
+            return None
+        other = g.away if mine is g.home else g.home
+        ms, os_ = _int(mine.score), _int(other.score)
+        if ms is None or os_ is None or (mine.score in ("", "?") or other.score in ("", "?")):
+            return None
+        state = "win" if ms > os_ else ("lose" if ms < os_ else "level")
+        big = False
+        occ = getattr(self.app.ctx, "occasions", None)
+        try:
+            big = occ is not None and any(g.id in {x.id for x in o.games} for o in occ.active_all(cached=True))
+        except Exception:
+            big = False
+        return state, big
+
+    def state(self, wait: bool = True) -> Tuple[Optional[tuple], Optional[tuple]]:
+        """The edges' state, worked out at most once a second. wait=False (the display, every
+        frame): the last one at once, with a fresh one worked out on the glance thread. Working
+        it out reads every league board's scores, and fetches any that are due from ESPN; on the
+        display thread that made 3% of scrolling frames late on the Pi, and some by up to a
+        second (the 72-hour run, 8-11 Nov)."""
+        now = time.monotonic()
+        if now - self._at < EVERY:
+            return self._state
+        self._at = now
+        if not wait:
+            if self._want is None:
+                self._want = threading.Event()
+                threading.Thread(target=self._keep_fresh, daemon=True, name="glance").start()
+            self._want.set()
+            return self._state
+        return self._work_out()
+
+    def _keep_fresh(self):
+        while True:
+            self._want.wait()
+            self._want.clear()
+            try:
+                self._work_out()
+            except Exception as e:
+                log.debug("glance: %s", e)
+
+    def _work_out(self) -> Tuple[Optional[tuple], Optional[tuple]]:
+        st: Tuple[Optional[tuple], Optional[tuple]] = (None, None)
+        try:
+            if self.enabled and design.floodlight() and not self.app.ctx.spoiler():
+                sides = [self.side(g, t) for g, t in self.games()]
+                sides = [s for s in sides if s is not None]
+                if len(sides) == 1:
+                    st = (sides[0], sides[0])
+                elif len(sides) >= 2:
+                    st = (sides[0], sides[1])
+        except Exception as e:
+            log.debug("glance: %s", e)
+        self._state = st
+        return st
+
+    def overlay(self, img):
+        left, right = self.state(wait=False)
+        return draw(img, left, right)
+
+
+# ------------------------------------------------------------- test card G
+def card_g(app, each: float = 20.0):
+    """G: the edges in every state around a normal board, at day brightness, then night, then
+    the Ember clock's 10% - the night test and the visitor glance test (audit P3)."""
+    from . import render
+    from .design import text_centre
+    from .scenes import Live, Scene
+    W, H = app.display.width, app.display.height
+    hw = app.cfg.get("display") or {}
+    night = int(hw.get("nightBrightness") or 35)
+    ember = int((app.cfg.get("ember") or {}).get("brightness", 10))
+    try:
+        lift = float(hw.get("nightLift", 0.85))
+    except (TypeError, ValueError):
+        lift = 0.85
+    states = [("WINNING", ("win", False), ("win", False)), ("LOSING", ("lose", False), ("lose", False)),
+              ("LEVEL", ("level", False), ("level", False)), ("DERBY, WINNING", ("win", True), ("win", True)),
+              ("TWO GAMES", ("win", False), ("lose", False))]
+
+    def frame(level: str, i: int):
+        name, left, right = states[i % len(states)]
+        img = render.canvas(W, H)
+        text_centre(img, 0, W - 1, 0, "G · GLANCE · " + level, "label", c("QUIET"))
+        text_centre(img, 0, W - 1, 10, "COMING UP", "data_bold", c("INK"))
+        text_centre(img, 0, W - 1, 24, name, "label", c("QUIET"))
+        return draw(img, left, right)
+
+    class _G(Scene):
+        def frames(self, w, h):
+            keep = design.mode()
+            try:
+                for mode, bright, label in (("day", None, "DAY"), ("night", night, "%d%%" % night),
+                                            ("night", ember, "%d%%" % ember)):
+                    design.set_mode(mode)
+                    if bright is not None:
+                        app.display.set_night(True, lift)
+                        app.display.set_brightness(bright)
+                    start = time.monotonic()
+                    yield from Live(lambda t, lb=label, s=start: frame(lb, int((time.monotonic() - s) // 4)),
+                                    each, 1.0).frames(w, h)
+            finally:
+                design.set_mode(keep)
+                app._auto_bright = None
+                app._auto_period = None
+                app._apply_brightness()
+    return _G()

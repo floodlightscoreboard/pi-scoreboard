@@ -1,0 +1,358 @@
+# =====================================================================
+#  Pi Scoreboard settings  -  YAML, so indentation matters (2 spaces).
+#
+#  The easy way: open the control page (http://raspberrypi.local/) and use
+#  Setup (your teams, where you are, what to show), then Settings for the rest.
+#  Every setting is explained on the control page's Guide tab.
+#
+#  Changes are picked up automatically after the current board.
+#  Durations: "50ms", "10s", "5m", "1h", "14d".  Schedules: cron "min hour day month weekday".
+# =====================================================================
+
+timezone: Europe/London       # set from your town on the Setup page
+
+# ---------------------------------------------------------------------
+# LED panels: two 64x32 panels side by side on an Adafruit RGB Matrix HAT/Bonnet
+# ---------------------------------------------------------------------
+display:
+  rows: 32
+  cols: 128              # two 64x32 panels side by side
+  chainLength: 1         # (cols: 64 + chainLength: 2 if the halves come out swapped)
+  hardwareMapping: adafruit-hat
+  gpioSlowdown: 4        # Pi 4 = 4. Try 3 or 5 if the picture is glitchy or blank
+  brightness: 70         # 1-100
+  nightBrightness: 35    # dimmer overnight...
+  nightMode: sunset      # ...from 30 minutes after sunset until sunrise (uses your town from Setup)
+  nightFrom: "22:00"     # with nightMode: fixed, from this time
+  nightTo: "07:00"       # ...until this time (also used if the town isn't known)
+  panelMode: standard    # standard, steady, photo or custom (see the Guide)
+  gamma: 1.0             # colour calibration: easiest on the Colours page
+  redLevel: 100
+  greenLevel: 100
+  blueLevel: 100
+
+# Whole-screen on/off times. None set = always on. Example:
+#screenOnTimes:
+#  - "0 17 * * *"        # on at 17:00
+#screenOffTimes:
+#  - "0 0 * * *"         # off at midnight
+
+# Web control page
+webUI:
+  enabled: true
+  port: 80               # http://<pi address>/   (use 8080 if port 80 is taken)
+
+fontSet: brochure          # lettering: brochure, arcade, silkscreen or classic
+transitions: true          # quick slide between boards
+smartRotation: true        # skip leagues with nothing on; live games come round more often
+liveEvery: 4               # ...a pass over live scores after every 4 boards
+messageTime: "30s"         # how long a message from the control page stays up
+crestStyle: smooth         # club crests: smooth, sharp or crisp (pixel art); per club on the Logos page
+holdTime: "1h"             # "Hold this board" lasts this long ("0" = until you release it)
+spoilerTime: "3h"          # the Spoiler mode button lasts this long
+
+# Club colours in league tables, top to bottom of the little bar. Many clubs are
+# built in; set or fix any club on the Colours page (saved here by full name).
+teamColours: {}
+
+# Logos: ESPN's "dark background" versions look better on LEDs when they exist
+preferDarkLogos: true
+
+# ---------------------------------------------------------------------
+# Your teams: every team the board follows, in one list (Setup and Settings).
+#   role: club, national (your country), rival or golfer
+#   without: switches turned off for that team - live (lock onto its live game),
+#            celebrate, tvSync, spoiler (hidden by Spoiler mode) or matchDay
+# ---------------------------------------------------------------------
+yourTeams: []
+
+# ---------------------------------------------------------------------
+# Defaults for every league board. Any of these can be set differently on one
+# league's board below (or on the Settings page).
+# ---------------------------------------------------------------------
+sportsDefaults:
+  showLeagueLogo: true      # league card before its games
+  leagueCard: auto          # auto = logo if there is one, else the name. Or: logo, text, both
+  layout: pinned            # league tag fixed on the left, each game stops in the middle (or: classic)
+  scrollPause: "2.5s"       # how long each game / table page / card holds still
+  scrollMode: true
+  tightScroll: true
+  tightScrollPadding: 10
+  scrollDelay: "50ms"       # lower = faster scrolling
+  boardDelay: "10s"         # time per game when not scrolling
+  watchTeams: [ALL]         # ALL, TOP25 (US college), or team names to only show their games
+  favoriteSticky: true      # stay on your team's live game...
+  stickyDelay: "2m"         # ...for 2 minutes at a time...
+  stickyBreak: live         # ...then the other live scores (or: all)
+  hideFavoriteScore: false  # always hide your teams' scores (or use Spoiler mode for one game)
+  showRecord: true          # recent form (W D L) before kick-off
+  showNotScheduled: false   # a "NO GAMES" card when a league has nothing on
+  scoreHighlightRepeat: 3   # a changed score shows in red for this many showings
+  useGradient: true
+  enable24Hour: true
+  previousDays: 1           # results from yesterday
+  advanceDays: 3            # fixtures for the next 3 days
+  liveOnly: false
+  headlines:
+    enabled: true
+    max: 3
+    useLogos: true
+    scrollDelay: "30ms"
+    font: 7x13B
+  standings:
+    enabled: false
+    limitPlayers: 25
+    headerText: true
+    scrollDelay: "50ms"
+    boardDelay: "10s"
+
+# ---------------------------------------------------------------------
+# Boards, shown in this order. Turn them on and off and reorder them on the
+# Settings page. Countdown boards for your teams are added by the Setup page.
+# ---------------------------------------------------------------------
+boards:
+
+  - type: clock
+    style: nextUp              # time + date, with your next fixtures ticking underneath (or: classic)
+    rainWarning: true          # "RAIN FROM 18:45" in the ticker when rain is due
+    scrollDelay: "40ms"
+    enable24Hour: true
+    boardDelay: "10s"
+
+  # Your teams: today's results and every fixture coming up
+  - type: fixtures
+    name: Coming up
+    days: 7
+    pageDelay: "4s"
+    reportDelay: "6s"
+
+  # ---------------- RUGBY ----------------
+  - type: league
+    league: prem               # Premiership Rugby
+    previousDays: 4
+    standings: {enabled: true}
+  - type: league
+    league: urc                # United Rugby Championship
+    standings: {enabled: true}
+  - type: league
+    league: championscup       # Champions Cup
+  - type: league
+    league: challengecup
+    enabled: false
+  - type: league
+    league: top14
+    enabled: false
+  - type: league
+    league: superrugby
+    enabled: false
+  - type: league
+    league: sixnations         # only shown around the tournament (late Jan - mid Mar)
+    advanceDays: 7
+    standings: {enabled: true}
+
+  # Rugby World Cup 2027 in Australia (1 October - 13 November). Shows from 60 days
+  # before: a countdown and the draw, then the pools as they stand, the race for the
+  # best third places, the bracket, and each morning the overnight results.
+  - type: league
+    league: rwc
+    showNotScheduled: false
+    previousDays: 1
+    advanceDays: 1
+    standings: {enabled: true}
+
+  - type: league
+    league: nationschamp       # Nations Championship (July / November test windows)
+    advanceDays: 7
+  - type: league
+    league: tests              # other internationals
+    advanceDays: 7
+
+  # ---------------- FOOTBALL ----------------
+  - type: league
+    league: epl                # Premier League
+    standings: {enabled: true}
+  - type: league
+    league: efl                # Championship
+  - type: league
+    league: league1
+    enabled: false
+  - type: league
+    league: league2
+    enabled: false
+  - type: league
+    league: spfl
+    enabled: false
+  - type: league
+    league: ucl                # Champions League
+    previousDays: 2
+  - type: league
+    league: europa
+    enabled: false
+  - type: league
+    league: facup
+    previousDays: 1
+    advanceDays: 2
+    headlines: {enabled: false}
+  - type: league
+    league: eflcup             # Carabao Cup
+    previousDays: 1
+    advanceDays: 2
+    headlines: {enabled: false}
+  - type: league
+    league: laliga
+    enabled: false
+  - type: league
+    league: seriea
+    enabled: false
+  - type: league
+    league: bundesliga
+    enabled: false
+  - type: league
+    league: ligue1
+    enabled: false
+  - type: league
+    league: worldcup           # only appears while it's on
+    previousDays: 1
+    advanceDays: 1
+
+  # ---------------- US SPORTS ----------------
+  - type: league
+    league: nfl
+    enabled: false
+    previousDays: 0            # 0/0 = ESPN's current NFL week
+    advanceDays: 0
+  - type: league
+    league: nba
+    enabled: false
+    previousDays: 1
+    advanceDays: 1
+
+  # ---------------- GOLF & RACING ----------------
+  - type: leaderboard
+    league: pga
+    layout: table              # logo + tournament card, then the leaderboard 4 players a page
+    scrollDelay: "30ms"
+    horizontal: true
+    onTimes:  ["0 7 * * 4"]    # Thursday 07:00 on
+    offTimes: ["0 23 * * 0"]   # Sunday 23:00 off
+  - type: leaderboard
+    league: liv
+    enabled: false
+    layout: table
+    scrollDelay: "30ms"
+    onTimes:  ["0 7 * * 5"]
+    offTimes: ["0 23 * * 0"]
+  - type: leaderboard
+    league: f1
+    layout: tower              # logo + race card, then the timing tower
+    scrollDelay: "30ms"
+    horizontal: true
+    showLogo: true
+
+  # ---------------- OTHER ----------------
+  - type: weather
+    enabled: false             # switched on by the Setup page once you pick your town
+    location: ""
+    label: ""
+    currentStyle: big          # big moving icon + temperature (or: classic)
+    animatedIcons: true
+    metricUnits: true
+    currentForecast: true
+    dailyForecast: true
+    dailyNumber: 3
+    scrollMode: false
+    boardDelay: "8s"
+  - type: stocks
+    enabled: false
+    symbols: [FTSE, S&P500, NASDAQ]   # or any Yahoo Finance symbol e.g. AAPL, BARC.L
+    layout: cards
+    scrollPause: "3s"
+    scrollMode: true
+    scrollDelay: "50ms"
+    boardDelay: "10s"
+    updateInterval: "5m"
+  - type: text
+    text: "Welcome to|the Clubhouse"   # | starts the second line
+    style: static              # two still lines with sparkles (or: classic to scroll)
+    boardDelay: "8s"
+    textColor: {red: 0, green: 172, blue: 240}
+    scrollMode: true
+    scrollDelay: "50ms"
+    font: 9x18B
+  # Your own animated GIFs between boards - put them in the pi-scoreboard/gifs folder
+  - type: gifs
+    folder: gifs
+    showBetween: true
+    every: 1
+    minLength: "4s"
+    maxLength: "10s"
+  - type: spotify
+    enabled: false             # run tools/spotify_auth.py once first (see the Guide)
+    layout: art
+    showBetween: true
+    boardDelay: "5s"
+    trackPause: "2s"
+    scrollDelay: "50ms"
+  - type: fpl
+    enabled: false             # add your team ID on the Setup page
+    teamId: 0
+    layout: split
+    pitchLines: true
+    leagues: []                # empty = all your private mini-leagues
+    gameweek: latest
+    limitRows: 0
+    scrollDelay: "40ms"
+    tableScrollDelay: "80ms"
+    boardDelay: "10s"
+
+# ---------------------------------------------------------------------
+# Celebrations when one of your teams scores. Test them on the Board page.
+# ---------------------------------------------------------------------
+celebrations:
+  enabled: true
+  opposition: true          # sad ball when the other side scores
+  wins: true                # fireworks at full time when you win
+  replayBanner: true        # scorer and minute after each score
+  missedConversions: true
+
+# Your teams' match events during their games, and the line-ups
+matchDetail:
+  enabled: true
+  feed: pages               # pages = still pages, newest first; scroll = the scrolling ticker
+  lineups: true
+  lineupSubs: false
+  tickerDelay: "30ms"       # the scrolling ticker's speed
+  # TV channel per competition, shown on match cards (ESPN only lists US channels)
+  tv: {}
+
+# Match day for your teams (the ones with a countdown board)
+matchDay:
+  enabled: true
+  startBefore: "2h"
+  keepAfter: "20m"
+  otherBoards: []
+  cardTime: "6s"
+  groundWeather: true
+  liveCard: true
+  liveCardTime: "10s"
+  statsCard: true
+  sinBin: true
+  sinBinTime: "10m"
+  redCardTime: "0"
+
+# Goal and try alerts from other games: a slim banner over whatever is showing
+alerts:
+  enabled: true
+  leagues: [epl, prem]      # or [all] for every league board
+  time: "6s"
+  position: bottom
+  rugbyKicks: true
+  rugbyConversions: false
+  fullTime: false
+
+
+# Shows the welcome banner on the control page until Setup has been saved
+setupDone: false
+
+# Config format version, used by updates. Leave it as it is.
+configVersion: 4

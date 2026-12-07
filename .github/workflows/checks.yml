@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Every push and pull request: all the test scripts, the page checks, the package check and the
+# golden pictures, on the Pi's own software versions (Python 3.9, Pillow 8.1.2, PyYAML 5.3.1,
+# requests 2.25.1).
+name: checks
+# (Branches are checked through their pull request, so a push to one doesn't run everything twice.
+# Run them by hand from the Actions tab: "Run workflow".)
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: The Pi's libraries
+        run: python -m pip install -r tests/pi_stack.txt
+      - name: Every check
+        run: python tests/run_all.py
+      - name: Logs of anything that failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            tests/out_runall/
+            tests/out_golden/

@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later. Copyright (C) 2026 The Pi Floodlight Scoreboard authors.
+     Built by tools/make_demo_page.py: edit this template, not docs/index.html.
+     Font: Plus Jakarta Sans, SIL Open Font License 1.1 (scoreboard/static/fonts/OFL-PlusJakartaSans.txt). -->
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Floodlight Scoreboard: try it in your browser</title>
+<meta name="description" content="A sports scoreboard for two LED panels and a Raspberry Pi. Watch the real software run on a made-up league.">
+<meta name="theme-color" content="#000000">
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:200 800;font-display:swap;
+ src:url(data:font/woff2;base64,__FONT__) format('woff2')}
+:root{color-scheme:dark;--bg:#000;--s1:#0C0C0E;--s2:#16161A;--rule:#232327;--rule2:#3A3A41;--ink:#F4F4F2;--t2:#A3A3AB;--t3:#8B8B94;
+ --you:#F5F01E;--live:#28DC5A;--ui:'Plus Jakarta Sans',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.5;margin:0 auto;max-width:880px;
+ padding:24px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(28px,6vw,40px);font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:8px 0 6px}
+.lede{color:var(--t2);font-size:clamp(16px,3.6vw,19px);margin:0 0 24px;max-width:36em}
+.frame{background:#050506;border:1px solid var(--rule);border-radius:14px;padding:clamp(8px,2.4vw,18px)}
+canvas{display:block;width:100%;aspect-ratio:4/1;border-radius:4px;background:#000}
+.tabs{margin:16px 0 10px}.group{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.group .lab{font-size:13px;font-weight:700;color:var(--t3);width:100%;margin:2px 0 0}
+.group.prem .lab{color:var(--you)}.group.prem button[aria-pressed=true]{background:var(--you);border-color:var(--you)}
+.tabs button{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--s1);border:1px solid var(--rule2);
+ border-radius:999px;padding:10px 16px;cursor:pointer;min-height:44px;transition:background .15s,color .15s,border-color .15s}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink)}
+.tabs button:focus-visible,.pause:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.under{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.caption{color:var(--t2);margin:0;min-height:3em}
+.pause{font:inherit;font-size:14px;font-weight:600;color:var(--t2);background:none;border:1px solid var(--rule2);border-radius:999px;
+ padding:8px 14px;cursor:pointer;flex:none;min-height:40px}
+.made{color:var(--t3);font-size:14px;margin:12px 0 0}
+h2{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:40px 0 10px}
+ul{padding-left:20px;margin:0;color:var(--t2)}li{margin:6px 0}li b{color:var(--ink)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 0}
+.cta a{display:inline-flex;align-items:center;min-height:48px;padding:12px 20px;border-radius:12px;font-weight:700;text-decoration:none}
+.cta .main{background:var(--live);color:#000}.cta .alt{background:var(--s2);color:var(--ink);border:1px solid var(--rule2)}
+footer{color:var(--t3);font-size:13px;margin-top:48px;border-top:1px solid var(--rule);padding-top:16px}
+footer a{color:var(--t2)}
+</style></head><body>
+<h1>Floodlight Scoreboard</h1>
+<p class="lede">Not a ticker. A scoreboard that understands the match. Free software for two LED panels and a Raspberry Pi.</p>
+
+<div class="frame"><canvas id="led" role="img" aria-label="The LED panel"></canvas></div>
+<div class="tabs" id="tabs"></div>
+<div class="under"><p class="caption" id="caption" aria-live="polite"></p><button class="pause" id="pause" type="button">Pause</button></div>
+<p class="made">This is the real scoreboard software, recorded running on a made-up league, so every team, badge and score here is invented. On your own board you'll see your real teams, with their own names and logos.</p>
+
+<h2>What it does</h2>
+<ul>
+<li><b>Your game comes first.</b> When your team is playing, its score takes the screen: the clock, the down and distance, who has the ball and who scored.</li>
+<li><b>It celebrates with you.</b> Touchdowns, field goals, big runs, buzzer-beaters, goals, tries and wins get their moment as they happen.</li>
+<li><b>The sports you follow.</b> The NFL, the NBA, the NHL and college games, soccer, rugby, F1 and golf, on one board.</li>
+<li><b>No spoilers.</b> Watching later? Spoiler mode hides your team's scores until you're ready.</li>
+<li><b>The rest of the day.</b> Other scores, tables, fixtures, countdowns, weather and the time, without you touching it.</li>
+<li><b>Set up from your phone.</b> Pick your teams and your town, and you're done. Updates are one tap on the control page.</li>
+</ul>
+
+<h2>Premium</h2>
+<p class="made" style="margin-top:0">An optional membership on Patreon (&pound;4 a month) adds the parts that understand the match:</p>
+<ul>
+<li><b>The build-up and the story after.</b> The countdown, the matchup, both records and who's out before kickoff; the stats and what the result meant after.</li>
+<li><b>Full celebrations,</b> scaled to the moment: a late go-ahead touchdown or a last-minute winner gets the lot.</li>
+<li><b>As It Stands.</b> For soccer and rugby, the table moving with the live scores.</li>
+<li><b>TV Sync.</b> Scores land when your TV shows them, never before.</li>
+<li><b>The Director, the Almanac, the watch party</b> and more.</li>
+<li><b>Updates and support.</b> New Premium features and fixes as they're made, installed with one tap from the control page, and members-only help on Discord.</li>
+<li><b>Cancel any time.</b> Your board keeps everything it already has; only new Premium updates stop.</li>
+</ul>
+
+<h2>What you need</h2>
+<ul>
+<li>A Raspberry Pi 4</li>
+<li>An Adafruit RGB Matrix HAT or Bonnet</li>
+<li>Two 64&times;32 RGB LED panels, side by side</li>
+<li>A 5&nbsp;V power supply of 4&nbsp;A or more</li>
+</ul>
+
+<div class="cta">
+<a class="main" href="https://github.com/FloodlightScoreboard/pi-scoreboard#install">Install it free</a>
+<a class="alt" href="https://www.patreon.com/FloodlightScoreboard">Premium on Patreon</a>
+</div>
+
+<footer>Floodlight Scoreboard is open-source software under the GPL.
+<a href="https://github.com/FloodlightScoreboard/pi-scoreboard">Source on GitHub</a>.</footer>
+
+<script>
+const DATA=__DATA__;
+const SHEETS=__SHEETS__;
+const FW=DATA.size[0],FH=DATA.size[1];
+const LED=document.getElementById('led'),off=document.createElement('canvas');
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let clip=null,pix=null,step=0,timer=0,paused=REDUCE,frame=null;
+const cache={};
+function load(c){
+ if(cache[c.id])return Promise.resolve(cache[c.id]);
+ return new Promise((ok,bad)=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
+  const x=cv.getContext('2d');x.drawImage(im,0,0);cache[c.id]={w:im.width,d:x.getImageData(0,0,im.width,im.height).data};ok(cache[c.id])};
+  im.onerror=bad;im.src='data:image/png;base64,'+SHEETS[c.id]})}
+function draw(n){
+ frame=n;const r=LED.getBoundingClientRect();if(!r.width||!pix)return;
+ const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(r.width*dpr),Hh=Math.round(W*FH/FW);
+ if(LED.width!==W||LED.height!==Hh){LED.width=W;LED.height=Hh}
+ if(off.width!==W||off.height!==Hh){off.width=W;off.height=Hh}
+ const x=off.getContext('2d');x.clearRect(0,0,W,Hh);const p=W/FW,rad=p*.4;
+ x.fillStyle='rgba(255,255,255,0.05)';x.beginPath();
+ for(let yy=0;yy<FH;yy++)for(let xx=0;xx<FW;xx++){const cx=(xx+.5)*p,cy=(yy+.5)*p;x.moveTo(cx+rad*.8,cy);x.arc(cx,cy,rad*.8,0,6.2832)}x.fill();
+ const k=Math.pow(clip.dim||.7,.6),ox=(n%clip.cols)*FW,oy=Math.floor(n/clip.cols)*FH;
+ for(let yy=0;yy<FH;yy++)for(let xx=0;xx<FW;xx++){const j=((oy+yy)*pix.w+ox+xx)*4,R=pix.d[j],G=pix.d[j+1],B=pix.d[j+2];
+  if(R+G+B<24)continue;x.fillStyle='rgb('+(R*k|0)+','+(G*k|0)+','+(B*k|0)+')';x.beginPath();x.arc((xx+.5)*p,(yy+.5)*p,rad,0,6.2832);x.fill()}
+ const g=LED.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,Hh);g.drawImage(off,0,0);
+ if(!REDUCE){g.globalCompositeOperation='lighter';g.globalAlpha=.26;g.filter='blur('+(p*1.1).toFixed(2)+'px)';g.drawImage(off,0,0);
+  g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
+function tick(){clearTimeout(timer);if(!clip)return;const [n,ms]=clip.timeline[step];draw(n);
+ if(paused||document.hidden)return;timer=setTimeout(()=>{step=(step+1)%clip.timeline.length;tick()},ms)}
+async function show(id){
+ const c=DATA.clips.find(c=>c.id===id);if(!c)return;
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+ document.getElementById('caption').textContent=c.caption;
+ LED.setAttribute('aria-label','The LED panel: '+c.title);
+ pix=await load(c);clip=c;step=0;tick()}
+const tabs=document.getElementById('tabs');
+[['Free',DATA.clips.filter(c=>!c.premium),''],['Premium',DATA.clips.filter(c=>c.premium),'prem']].forEach(([name,list,cls])=>{
+ if(!list.length)return;const g=document.createElement('div');g.className='group '+cls;g.setAttribute('role','group');g.setAttribute('aria-label',name);
+ const l=document.createElement('span');l.className='lab';l.textContent=name;g.appendChild(l);
+ list.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c.title;b.dataset.id=c.id;
+  b.onclick=()=>show(c.id);g.appendChild(b)});tabs.appendChild(g)});
+const pb=document.getElementById('pause');
+function label(){pb.textContent=paused?'Play':'Pause';pb.setAttribute('aria-pressed',paused)}
+pb.onclick=()=>{paused=!paused;label();tick()};label();
+addEventListener('resize',()=>{if(frame!==null)draw(frame)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+show(DATA.clips[0].id);
+</script></body></html>

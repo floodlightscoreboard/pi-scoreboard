@@ -1,0 +1,48 @@
+{
+ "MRData": {
+  "StandingsTable": {
+   "season": "2026",
+   "round": "19",
+   "StandingsLists": [
+    {
+     "round": "19",
+     "ConstructorStandings": [
+      {
+       "position": "1",
+       "points": "738",
+       "wins": "0",
+       "Constructor": {
+        "name": "McLaren"
+       }
+      },
+      {
+       "position": "2",
+       "points": "380",
+       "wins": "0",
+       "Constructor": {
+        "name": "Red Bull Racing"
+       }
+      },
+      {
+       "position": "3",
+       "points": "372",
+       "wins": "0",
+       "Constructor": {
+        "name": "Ferrari"
+       }
+      },
+      {
+       "position": "4",
+       "points": "361",
+       "wins": "0",
+       "Constructor": {
+        "name": "Mercedes"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "_note": "Made up, in the Jolpica (Ergast) format, for the tests."
+}

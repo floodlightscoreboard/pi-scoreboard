@@ -26,6 +26,7 @@ import logging
 import os
 import threading
 import time
+from collections import OrderedDict
 from typing import Dict, Optional, Tuple
 
 from PIL import Image
@@ -48,6 +49,7 @@ def flag_for_club(url: Optional[str], league: str) -> bool:
 
 
 RECENT_DAYS = 30          # the Crests page lists clubs the board drew in the last 30 days...
+MEM_MAX = 700             # drawn crests kept in memory (6 Dec 2026: 466 after a quiet spell, 809 after a busy week)
 FORGET_DAYS = 120         # ...and forgets a club not drawn for 120 (unless you touched it up or replaced it)
 
 
@@ -109,7 +111,9 @@ class LogoStore:
         else:
             self.seen = {}
         self._seen_dirty = 0.0
-        self._mem: Dict[Tuple, Optional[Image.Image]] = {}
+        # drawn crests in memory, the least recently used dropped past MEM_MAX (6 Dec 2026: with no
+        # limit they grew all week, 466 to 809, stepping up each weekend as new clubs were drawn)
+        self._mem: "OrderedDict[Tuple, Optional[Image.Image]]" = OrderedDict()
         self._lock = threading.Lock()
         self._override_stamp = None
         self._checked = 0.0
@@ -373,6 +377,7 @@ class LogoStore:
         self._watch_overrides()
         with self._lock:
             if key in self._mem:
+                self._mem.move_to_end(key)
                 return self._mem[key]
         out = None
         if crest:
@@ -393,4 +398,6 @@ class LogoStore:
                     out = crispmod.smooth(src, size[0], size[1])
         with self._lock:
             self._mem[key] = out
+            while len(self._mem) > MEM_MAX:
+                self._mem.popitem(last=False)          # the one drawn longest ago
         return out

@@ -283,6 +283,10 @@ SECTIONS = [
          {'options': [['auto', 'Automatic (from where you are)'], ['uk', 'UK: Sat 24 Oct, 24/10'], ['us', 'US: Sat Oct 24, 10/24']], 'default': 'auto', 'help': 'Automatic is US-style for a place in the US, UK-style anywhere else or with no place set'}),
         (('smallCrests',), 'Small crests (16 dots and under)', 'select',
          {'options': [['badge', 'Badges in club colours'], ['crest', 'The crest, shrunk']], 'default': 'badge', 'help': 'Split screen, corner badge and one-panel boards'}),
+        (('seasonal', 'snow'), 'Snow in December', 'bool',
+         {'default': True, 'help': 'On the clock, the weather and Coming up, 1 December to 6 January'}),
+        (('seasonal', 'newYear'), "New Year's Eve countdown and fireworks", 'bool',
+         {'default': True, 'help': 'From 30 seconds before midnight on 31 December'}),
     ]),
     ('Panel refresh', [
         (('display', 'panelMode'), 'Panel refresh', 'select',

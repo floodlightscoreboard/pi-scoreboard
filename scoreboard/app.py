@@ -28,6 +28,7 @@ log = logging.getLogger(__name__)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AHEAD = 0.1        # frames this short (scrolling, rolls) have the next one drawn during their wait
+SNOW_TICK = 0.08   # December: a new frame of the snow loop under a held quiet board this often
 
 
 class Context:
@@ -364,6 +365,10 @@ class App:
             from .glance import Glance
             self.glance = Glance(self)                   # how your game is going, from across the room (P3)
         self.glance.configure(self.cfg.get("glance"))
+        if getattr(self, "seasonal", None) is None:
+            from .seasonal import Seasonal
+            self.seasonal = Seasonal(self.ctx.clock)     # snow in December, New Year's Eve (W49)
+        self.seasonal.configure(self.cfg.get("seasonal"))
         WalkOut = premium.attr("walkout", "WalkOut")
         if getattr(self, "walkout", None) is None and WalkOut is not None:
             self.walkout = WalkOut(self)                 # 8 seconds as your stream kicks off (P3)
@@ -876,6 +881,7 @@ class App:
             last = time.monotonic()
         noted = False
         ahead = None
+        snow = self._snow_for_scene(W, H)            # December: snow under the quiet boards (W49)
         while True:
             t0 = time.monotonic()
             if ahead is not None:
@@ -898,7 +904,8 @@ class App:
                 noted = True
                 self._note_gallery(i, img)
             banner = self._banner()
-            img = self._dress(img)
+            base = img
+            img = self._dress(snow.under(base, self._snow_tick()) if snow else base)
             out = self._with_banner(img) if banner else img
             drawn = time.monotonic() - t0            # this frame's drawing, if not drawn ahead
             self.display.show(out)
@@ -914,11 +921,14 @@ class App:
                 left = end - time.monotonic()
                 if left <= 0:
                     break
-                if self.wake.wait(min(left, 0.04 if banner else 0.25)):
+                if self.wake.wait(min(left, 0.04 if banner else (SNOW_TICK if snow else 0.25))):
                     return True
                 self.heartbeat = time.monotonic()
                 on = self._banner()
-                if on or banner:          # another league's goal sliding over this frame
+                falling = snow is not None and not quick
+                if falling:               # the next frame of the snow loop under the held frame
+                    img = self._dress(snow.under(base, self._snow_tick()))
+                if on or banner or falling:   # (and another league's goal sliding over this frame)
                     self.display.show(self._with_banner(img) if on else img)
                     banner = on
                 if not self._celebrating and self.ctx.celebrations.pending():
@@ -932,6 +942,35 @@ class App:
             # its own length starts afresh rather than rushing to catch up
             last = end if quick and now - end < delay else now
         return False
+
+    def _snow_for_scene(self, W: int, H: int):
+        """The snow loop when a quiet board (clock, weather, Coming up) is up in December, else None."""
+        sea = getattr(self, "seasonal", None)
+        now = getattr(self, "_now", None)
+        if sea is None or getattr(self, "_messaging", False) or getattr(self, "_celebrating", False) \
+                or not now or now[0] != "board":
+            return None
+        try:
+            return sea.snow(W, H) if sea.snowing(now[1]) else None
+        except Exception:
+            self._problem("the snow")
+            return None
+
+    @staticmethod
+    def _snow_tick() -> int:
+        return int(time.monotonic() / SNOW_TICK)
+
+    def _new_year(self):
+        """From 30 seconds before midnight on 31 December: the countdown, then fireworks (W49)."""
+        sea = getattr(self, "seasonal", None)
+        if sea is None or (self._now and self._now[0] == "live"):
+            return
+        midnight = sea.new_year_due()
+        if midnight is None:
+            return
+        from .seasonal import NewYear
+        scene = NewYear(self.ctx.clock, midnight, self.display.width, self.display.height)
+        self.show_scene(scene, "new year", "seasonal")
 
     # -- what goes on top of every frame: each layer on its own, so one that fails is left off
     #    (and said once) and the frame still goes up
@@ -1550,6 +1589,10 @@ class App:
     def _watch_once(self, last_forget: float, last_fpl: float):
         """One round of the poller's work."""
         if self.screen_on():
+            try:
+                self._new_year()
+            except Exception as e:
+                log.debug("new year: %s", e)
             try:
                 self.ctx.events.poll()
             except Exception as e:

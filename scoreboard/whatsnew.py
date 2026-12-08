@@ -13,6 +13,13 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.09.1", "Snow, New Year's Eve, and a lighter load on the Pi", [
+        "**Snow in December.** Until 6 January, snow falls on the clock, the weather and Coming up, with a bank "
+        "of snow along the bottom. Never on live scores or celebrations. Switch it off in **Settings \u203a Look**.",
+        "**New Year's Eve:** a countdown from 30 seconds before midnight, then HAPPY NEW YEAR and fireworks.",
+        "**The glance edges now rest when none of your games is on**, instead of checking every second all day, "
+        "and the club crests kept in memory are capped. Both leave more of the Pi for smooth scrolling.",
+    ]),
     ("2026.12.08.1", "Premium is here", [
         "**Premium is now on Patreon** (\u00a34 a month): the build-up and the story after the game, full "
         "celebrations, As It Stands, TV Sync, the Director, the Almanac, the watch party and more, with new "

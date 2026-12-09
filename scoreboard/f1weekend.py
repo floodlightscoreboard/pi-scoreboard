@@ -11,6 +11,10 @@ F1 board leads with the weekend:
 3. the standings after the race: drivers' top 6 and constructors' top 4, the leader's
    points and everyone else's gap;
 
+4. the tyres after the race (Dec 2026, wishlist W32): the winner's strategy with the laps they
+   pitted on, then every driver's stints as a strip, three a frame in finishing order - red
+   soft, yellow medium, white hard, green intermediate, blue wet, a gap at each stop;
+
 then the live timing tower as before. The race also gets a line on Friday evening's
 THIS WEEKEND card (the Programme).
 
@@ -21,6 +25,11 @@ every 10 minutes from the end of qualifying, standings hourly after the race - a
 dozen requests a weekend, far inside its 500-an-hour limit. If Jolpica doesn't answer,
 the card shows what it has, and the tower carries on from ESPN. `weekendCard: true` on
 the F1 board (on by default).
+
+The tyres come from OpenF1 (api.openf1.org), whose race data is free once the session is over:
+the season's races once (to find the race's session), then its stints, from two and a half
+hours after the start, hourly - three requests a race with Jolpica's finishing order, which
+gives each car's number and laps. `tyreStints: false` on the F1 board leaves them out.
 """
 from __future__ import annotations
 
@@ -35,6 +44,10 @@ from .design import box, c, text, text_right
 log = logging.getLogger(__name__)
 
 BASE = "https://api.jolpi.ca/ergast/f1"
+OPENF1 = "https://api.openf1.org/v1"
+TYRES = {"SOFT": ("S", "TYRE_SOFT"), "MEDIUM": ("M", "TYRE_MEDIUM"), "HARD": ("H", "TYRE_HARD"),
+         "INTERMEDIATE": ("I", "TYRE_INTER"), "WET": ("W", "TYRE_WET")}
+AFTER_RACE = timedelta(hours=2, minutes=30)
 SESSIONS = [("FirstPractice", "FP1"), ("SecondPractice", "FP2"), ("ThirdPractice", "FP3"),
             ("SprintQualifying", "SPRINT QUALI"), ("SprintShootout", "SPRINT QUALI"), ("Sprint", "SPRINT"),
             ("Qualifying", "QUALI")]
@@ -89,8 +102,9 @@ def team_colour(name: str):
 
 
 class F1Weekend:
-    def __init__(self, ctx):
+    def __init__(self, ctx, tyres: bool = True):
         self.ctx = ctx
+        self.tyres = tyres
 
     def _get(self, path: str, ttl: float) -> dict:
         """Jolpica's answer, kept out of the F1 board's age tag: a timetable fetched 12 hours ago
@@ -103,6 +117,16 @@ class F1Weekend:
         except Exception as e:
             log.debug("jolpica %s: %s", path, e)
             return {}
+
+    def _openf1(self, path: str, params: dict, ttl: float) -> List[dict]:
+        http = self.ctx.http
+        try:
+            with (http.aside() if hasattr(http, "aside") else contextlib.nullcontext()):
+                d = http.get_json(OPENF1 + path, ttl=ttl, params=params)
+            return d if isinstance(d, list) else []
+        except Exception as e:
+            log.debug("openf1 %s: %s", path, e)
+            return []
 
     # ------------------------------------------------------------- data
     def races(self) -> List[dict]:
@@ -142,6 +166,46 @@ class F1Weekend:
         cl = ((co.get("MRData") or {}).get("StandingsTable") or {}).get("StandingsLists") or []
         return ((dl[0].get("DriverStandings") or [])[:6] if dl else [],
                 (cl[0].get("ConstructorStandings") or [])[:4] if cl else [])
+
+    def _race_over(self, race: dict) -> Optional[datetime]:
+        t = _dt({"date": race.get("date"), "time": race.get("time")})
+        return t if t is not None and self.ctx.clock.now() >= t + AFTER_RACE else None
+
+    def results(self, race: dict) -> List[dict]:
+        """The finishing order (Jolpica): each car's number, code, team and laps."""
+        rnd = race.get("round")
+        if not rnd or self._race_over(race) is None:
+            return []
+        d = self._get("/current/%s/results.json" % rnd, 3600.0)
+        races = ((d.get("MRData") or {}).get("RaceTable") or {}).get("Races") or []
+        return (races[0].get("Results") or []) if races else []
+
+    def stints(self, race: dict) -> dict:
+        """{car number: [(compound, first lap, last lap)...]} from OpenF1, after the race."""
+        t = self._race_over(race)
+        if t is None:
+            return {}
+        races = self._openf1("/sessions", {"session_name": "Race", "year": t.year}, 12 * 3600.0)
+        key = None
+        for s in races:
+            try:
+                start = datetime.fromisoformat(str(s.get("date_start")))
+            except ValueError:
+                continue
+            if abs((start - t).total_seconds()) < 3 * 3600:
+                key = s.get("session_key")
+        if key is None:
+            return {}
+        out: dict = {}
+        for s in sorted(self._openf1("/stints", {"session_key": key}, 3600.0),
+                        key=lambda s: (s.get("driver_number") or 0, s.get("stint_number") or 0)):
+            try:
+                n, a = int(s["driver_number"]), int(s["lap_start"])
+                b = int(s["lap_end"]) if s.get("lap_end") is not None else None
+            except (KeyError, TypeError, ValueError):
+                continue
+            out.setdefault(n, []).append((str(s.get("compound") or "").upper(), a, b))
+        return out
 
     # ------------------------------------------------------------- frames
     def _head(self, img, left: str, right: str = ""):
@@ -235,6 +299,77 @@ class F1Weekend:
             out.append(self._grid4("CONSTRUCTORS", items, W, H, ""))
         return out
 
+    @staticmethod
+    def _strip(img, x0: int, x1: int, y: int, h: int, stints, laps: int, letters: bool = True):
+        """One car's tyres: a block of colour per stint, a dark gap at each stop."""
+        span = x1 - x0 + 1
+        for k, (cmp_, a, b) in enumerate(stints):
+            letter, tok = TYRES.get(cmp_, ("?", None))
+            col = design.ident(tok) if tok else c("QUIET")
+            sx = x0 + round((a - 1) * span / laps)
+            ex = min(x1, x0 + round(b * span / laps) - 1) - (1 if k < len(stints) - 1 else 0)
+            if ex < sx:
+                continue
+            box(img, sx, y, ex, y + h - 1, col)
+            if letters and ex - sx >= 5:
+                text(img, sx + 1, y + (h - 5) // 2, letter, "label", (0, 0, 0))
+
+    def _cars(self, results: List[dict], stints: dict) -> Tuple[List[tuple], int]:
+        """[(position, code, team colour, stints)] in finishing order, and the race's laps."""
+        try:
+            laps = max(int(r.get("laps") or 0) for r in results) if results else 0
+        except ValueError:
+            laps = 0
+        cars = []
+        for r in results:
+            try:
+                n = int(r.get("number"))
+            except (TypeError, ValueError):
+                continue
+            st = stints.get(n)
+            if not st:
+                continue
+            last = int(r.get("laps") or 0) or laps
+            st = [(cmp_, a, b if b is not None else last) for cmp_, a, b in st]
+            d = r.get("Driver") or {}
+            pos = str(r.get("positionText") or r.get("position") or "")
+            pos = pos if pos.isdigit() else "R"
+            cars.append((pos, (d.get("code") or str(d.get("familyName") or "?")[:3]).upper(),
+                         team_colour((r.get("Constructor") or {}).get("name")), st, str(d.get("familyName") or "")))
+        return cars, laps
+
+    def tyre_frames(self, race: dict, results: List[dict], stints: dict, W: int = 128, H: int = 32) -> List:
+        cars, laps = self._cars(results, stints)
+        if not cars or laps <= 0:
+            return []
+        out = []
+        pos, code, col, st, family = cars[0]
+        img = render.canvas(W, H)
+        stops = len(st) - 1
+        from .boards.leaderboard import _plain
+        self._head(img, "%s · WINNER · %d STOP%s" % (_plain(family) or code, stops, "" if stops == 1 else "S"))
+        self._strip(img, 1, W - 2, 9, 9, st, laps)
+        text(img, 1, 22, "PIT", "label", c("QUIET"))
+        span = W - 2
+        for _, a, _b in st[1:]:
+            gx = 1 + round((a - 1) * span / laps) - 1
+            box(img, gx, 18, gx, 19, c("QUIET"))
+            text(img, max(14, min(W - 14, gx - 6)), 21, str(a - 1), "data", c("INK"))
+        out.append(img)
+        pages = [cars[i:i + 3] for i in range(0, len(cars), 3)]
+        for k, page in enumerate(pages):
+            img = render.canvas(W, H)
+            self._head(img, "TYRES · " + short_name(race), "%d/%d" % (k + 1, len(pages)))
+            for j, (pos, code, col, st, _f) in enumerate(page):
+                y = 8 + j * 8
+                text_right(img, 6, y, pos, "data", c("QUIET"))
+                box(img, 8, y, 9, y + 6, col)
+                text(img, 11, y, code, "data_bold", c("INK"))
+                self._strip(img, 34, W - 3, y, 7, st, laps)
+            design.rail_pages(img, len(pages), k)
+            out.append(img)
+        return out
+
     def scenes(self, W: int = 128, H: int = 32) -> List:
         """The weekend card, or [] outside a race weekend (or when Jolpica has nothing)."""
         from .scenes import Static
@@ -249,6 +384,11 @@ class F1Weekend:
             frames += self.standings_frames(*self.standings(race), W=W, H=H)
         except Exception as e:
             log.debug("f1 weekend: %s", e)
+        if self.tyres:
+            try:
+                frames += self.tyre_frames(race, self.results(race), self.stints(race), W, H)
+            except Exception as e:
+                log.debug("f1 tyres: %s", e)
         return [Static(f, FRAME) for f in frames]
 
     def programme_line(self, days) -> Optional[Tuple[str, str]]:

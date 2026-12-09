@@ -32,6 +32,10 @@ TYPES = [
      "note": "Also starts the match-day show for that team", "ask": ["team"]},
     {"kind": "leaderboard", "group": "Sport", "label": "Golf or racing",
      "note": "The leaderboard or timing tower while an event is on", "ask": ["leaderboard"]},
+    {"kind": "fights", "group": "Sport", "label": "Fight night (UFC)",
+     "note": "In fight week: the main event, live rounds and the results", "ask": []},
+    {"kind": "tennis", "group": "Sport", "label": "Tennis",
+     "note": "Live set scores and results from the Grand Slams (or every tournament)", "ask": []},
     {"kind": "fixtures", "group": "Sport", "label": "Coming up",
      "note": "Your teams' results today and every fixture this week", "ask": []},
     {"kind": "clock", "group": "Everyday", "label": "Clock",
@@ -105,6 +109,10 @@ def _template(kind: str, league: str = "") -> dict:
         base.update({"layout": "table" if golf else "tower", "scrollDelay": "30ms", "horizontal": True})
     if kind == "clock":
         base.update({"style": "nextUp", "rainWarning": True})
+    if kind == "fights":
+        base.update({"league": "ufc", "daysAhead": 5})
+    if kind == "tennis":
+        base.update({"tours": ["atp", "wta"], "majorsOnly": True})
     if kind == "countdown":
         base.update({"style": "crests", "lookAheadDays": 14, "boardDelay": "8s"})
     return base

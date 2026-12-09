@@ -1262,6 +1262,6 @@ class ESPN:
                 log.warning("table check %s: %s", lg.short, e)
         return groups
 
-    def leaderboard(self, lg: League) -> dict:
+    def leaderboard(self, lg: League, ttl: float = 120) -> dict:
         url = SITE.format(sport=lg.sport, league=lg.espn, resource="scoreboard")
-        return self.http.get_json(url, ttl=120, params=self.q()) or {}
+        return self.http.get_json(url, ttl=ttl, params=self.q()) or {}

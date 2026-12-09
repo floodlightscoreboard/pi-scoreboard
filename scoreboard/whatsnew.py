@@ -13,6 +13,22 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.11.1", "Fight night, F1 tyres, top scorers and tennis", [
+        "**Fight night (UFC).** A new board for fight week: the main event with the red and blue corners, then "
+        "the running order in your time. On the night, the fight on now with the round and the round clock, "
+        "each result as it comes in (OLIVEIRA WINS · KO/TKO · R2 3:41) and what's up next.",
+        "Add it in **Setup \u203a Boards and rotation \u203a + Add a board \u203a Fight night (UFC)**. To stay on "
+        "the fights all night, **Hold this board** on Home. Results are hidden in spoiler mode.",
+        "**F1 tyres after the race.** The weekend card now ends with the winner's strategy and the lap they "
+        "pitted on, then every driver's tyre stints as a strip: red soft, yellow medium, white hard, a gap at "
+        "each stop. Switch it off on the F1 board: **F1: tyres after the race**.",
+        "**Top scorers.** Football boards now bring the Golden Boot race round with the table: the leader and "
+        "the gap, then the top six with their club's colours and your team's players in yellow. Switch it off "
+        "on the league board: **Football: top scorers**.",
+        "**Tennis.** A new board for the Grand Slams (or every tournament): live set scores with the set in play "
+        "in green, tiebreaks, the day's results, and CHAMPION at the final. Add it in **+ Add a board \u203a "
+        "Tennis**, and list your players to see them first.",
+    ]),
     ("2026.12.10.1", "On the touchline", [
         "**Substitutions on the board.** When your team makes a change, a substitution board like the fourth "
         "official's: the number coming off in red, the number going on in green, and their names.",

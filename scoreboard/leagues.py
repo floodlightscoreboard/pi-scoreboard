@@ -85,6 +85,19 @@ LEADERBOARDS: Dict[str, League] = {
 }
 
 
+# Fight night (Dec 2026, W33): the cards ESPN carries, one event at a time.
+FIGHTS: Dict[str, League] = {
+    "ufc":    League("mma", "ufc", "UFC", "UFC", False),
+}
+
+
+# Tennis (Dec 2026, W28): the tours' scoreboards (the Grand Slams are on both).
+TENNIS: Dict[str, League] = {
+    "atp":    League("tennis", "atp", "ATP Tour", "ATP", False),
+    "wta":    League("tennis", "wta", "WTA Tour", "WTA", False),
+}
+
+
 def resolve(cfg: dict, table: Dict[str, League]) -> League:
     key = str(cfg.get("league", "")).lower()
     if key in table:

@@ -254,6 +254,15 @@ boards:
     horizontal: true
     showLogo: true
 
+  - type: tennis               # tennis: the Grand Slams' live set scores and results
+    enabled: false
+    tours: [atp, wta]
+    majorsOnly: true
+  - type: fights               # fight night: a UFC card in fight week (Settings: Fight night)
+    league: ufc
+    enabled: false
+    daysAhead: 5
+
   # ---------------- OTHER ----------------
   - type: weather
     enabled: false             # switched on by the Setup page once you pick your town

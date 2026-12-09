@@ -495,6 +495,8 @@ BOARD_FIELDS: Dict[str, list] = {
          {"default": True, "help": "The table moves live during a round"}),
         (("standings", "whatYouNeed"), "What You Need card", "bool",
          {"default": True, "help": "Your team's place and gaps, e.g. 1 PT OFF TOP"}),
+        ("topScorers", "Football: top scorers", "bool",
+         {"default": True, "help": "With the table: the Golden Boot race and the top six, your team's players in yellow"}),
         ("seasonOnly", "Only around the tournament", "bool",
          {"help": "Shown from shortly before the first match until a week after the last"}),
         ("seasonBefore", "...starting this long before", "duration", {"default": "14d", "help": "e.g. 14d"}),
@@ -516,6 +518,23 @@ BOARD_FIELDS: Dict[str, list] = {
          {"help": "Only for a driver who has changed team, e.g. Herta = Cadillac (the 2026 grid is built in)"}),
     ("weekendCard", "F1: weekend card", "bool",
      {"default": True, "help": "Race weekends: session times, the grid and the standings before the tower"}),
+    ("tyreStints", "F1: tyres after the race", "bool",
+     {"default": True, "help": "On the weekend card: the winner's strategy and every driver's tyre stints"}),
+    ],
+    "tennis": [
+        ("tours", "Tours", "list", {"help": "atp, wta (the Grand Slams are on both)"}),
+        ("majorsOnly", "Grand Slams only", "bool",
+         {"default": True, "help": "Off: every tournament on the tours (your players are always shown)"}),
+        ("players", "Your players", "list", {"help": "Surnames, e.g. Draper, Raducanu: shown first, at any tournament"}),
+        ("liveMatches", "Live matches", "int", {"min": 1, "max": 8, "default": 4}),
+        ("results", "Results", "int", {"min": 0, "max": 8, "default": 4, "help": "The day's results after the live ones"}),
+        ("pageDelay", "Time on each match", "duration", {"default": "5s"}),
+    ],
+    "fights": [
+        ("daysAhead", "Show from ... days before", "int", {"min": 1, "max": 14, "default": 5,
+                                                          "help": "The card shows this many days before fight night"}),
+        ("pageDelay", "Time on each card", "duration", {"default": "5s"}),
+        ("liveTime", "Time on the live round", "duration", {"default": "15s"}),
     ],
     "clock": [
         ("style", "Style", "select", {"options": [["nextUp", "Clock + next fixtures"], ["classic", "Big clock"]],
@@ -599,6 +618,10 @@ def board_title(b: dict) -> str:
         return named.get(key) or (LEADERBOARDS[key].name if key in LEADERBOARDS else str(b.get("league")))
     if kind == "countdown":
         return "%s countdown" % (b.get("team") or "Match")
+    if kind == "fights":
+        return "Fight night (UFC)"
+    if kind == "tennis":
+        return "Tennis"
     return {"fpl": "Fantasy Premier League", "gifs": "Your GIFs", "text": "Message", "spotify": "Spotify",
             "weather": "Weather", "stocks": "Stocks", "clock": "Clock",
             "fixtures": "Coming up"}.get(kind, kind.title())

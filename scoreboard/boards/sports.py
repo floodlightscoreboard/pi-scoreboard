@@ -59,6 +59,8 @@ class LeagueBoard(Board):
         self.live_only = bool(cfg.get("liveOnly", False))
         self.dynamic = duration(cfg.get("dynamicEnable"), 0)
         self.headlines_cfg = cfg.get("headlines") or {}
+        # football: the Golden Boot race and the top scorers with the table (scorers.py, W24)
+        self.top_scorers = bool(cfg.get("topScorers", True)) and self.lg.sport == "soccer"
         self.standings_cfg = cfg.get("standings") or {}
         # League card: "auto" = logo if there is one, otherwise the name;
         # "logo", "text", or "both" (logo + name side by side)
@@ -135,6 +137,9 @@ class LeagueBoard(Board):
             self.ctx.espn.headlines(self.lg, int(self.headlines_cfg.get("max", 3)))
         if self.standings_cfg.get("enabled"):
             self.ctx.espn.standings(self.lg)
+        if self.top_scorers:
+            from ..scorers import scorers
+            scorers(self.ctx).refresh(self.lg)
 
     def _track_scores(self, games: List[Game]):
         """Highlight changed scores, and hand the reading to the live event engine
@@ -183,11 +188,13 @@ class LeagueBoard(Board):
                     s = make()
                     if s:
                         out.append(s)
+            out += self._scorer_scenes()
             return out
         rec = getattr(self.ctx, "recording", None)
         if any(self.spoils(g) and g.state != "pre" for g in sb.games) or \
                 (rec is not None and rec.hides_league(self.key)):
             news, table = False, False        # spoiler / recording: the news and table could give it away
+            top = False
         else:
             news, table = self.headlines_cfg.get("enabled"), self.standings_cfg.get("enabled")
             from .base import rotation_opt
@@ -195,6 +202,7 @@ class LeagueBoard(Board):
             ne, te = int(rotation_opt(self.ctx, "newsEvery") or 1), int(rotation_opt(self.ctx, "tablesEvery") or 1)
             news = news and rot % max(1, ne) == 0
             table = table and rot % max(1, te) == (1 % max(1, te))      # tables and news take turns
+            top = rot % max(1, te) == (1 % max(1, te)) or asked           # the top scorers come with the table
             if asked:
                 news, table = self.headlines_cfg.get("enabled"), self.standings_cfg.get("enabled")
         live = self.live_table() if table is not False and self.standings_cfg.get("enabled") and not (
@@ -231,7 +239,19 @@ class LeagueBoard(Board):
             s = self._standings_scene(live)
             if s:
                 out.append(s)
+        if top:
+            out += self._scorer_scenes()
         return out
+
+    def _scorer_scenes(self) -> List[Scene]:
+        if not self.top_scorers:
+            return []
+        try:
+            from ..scorers import FRAME, scorers
+            return [Static(f, FRAME) for f in scorers(self.ctx).frames(self.lg, self.favs, self.width, self.height)]
+        except Exception as e:
+            log.debug("top scorers %s: %s", self.key, e)
+            return []
 
     def _six_scenes(self) -> List[Scene]:
         """Six Nations: the games, then the title race and the bonus-point table

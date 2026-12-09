@@ -132,6 +132,8 @@ IDENTITY = {
     "WX_RAIN_A": (74, 141, 255), "WX_MOON_A": (239, 230, 176), "WX_CLOUD_BACK": (110, 116, 128),
     "TEMP_COLD": (79, 140, 255), "TEMP_COOL": (85, 208, 255), "TEMP_MILD": (244, 241, 230), "TEMP_WARM": (255, 176, 0),
     "TEMP_HOT": (255, 74, 42),
+    "TYRE_SOFT": (230, 30, 30), "TYRE_MEDIUM": (255, 200, 0), "TYRE_HARD": (230, 230, 230),   # F1 tyre strips
+    "TYRE_INTER": (40, 200, 60), "TYRE_WET": (40, 110, 255),
     "FIREWORK_RED": (230, 60, 60), "FIREWORK_BLUE": (90, 140, 255), "FIREWORK_PINK": (220, 90, 220),  # New Year's Eve
 }
 

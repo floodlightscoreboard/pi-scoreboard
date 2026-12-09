@@ -1,0 +1,21 @@
+[
+ {
+  "session_key": 11390,
+  "meeting_key": 1290,
+  "session_name": "Race",
+  "session_type": "Race",
+  "date_start": "2026-10-26T20:00:00+00:00",
+  "year": 2026,
+  "country_name": "Mexico"
+ },
+ {
+  "session_key": 11400,
+  "meeting_key": 1291,
+  "session_name": "Race",
+  "session_type": "Race",
+  "date_start": "2026-11-08T17:00:00+00:00",
+  "date_end": "2026-11-08T19:00:00+00:00",
+  "year": 2026,
+  "country_name": "Brazil"
+ }
+]

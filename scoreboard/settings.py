@@ -516,6 +516,8 @@ BOARD_FIELDS: Dict[str, list] = {
          {"help": "Only for a driver who has changed team, e.g. Herta = Cadillac (the 2026 grid is built in)"}),
     ("weekendCard", "F1: weekend card", "bool",
      {"default": True, "help": "Race weekends: session times, the grid and the standings before the tower"}),
+    ("tyreStints", "F1: tyres after the race", "bool",
+     {"default": True, "help": "On the weekend card: the winner's strategy and every driver's tyre stints"}),
     ],
     "fights": [
         ("daysAhead", "Show from ... days before", "int", {"min": 1, "max": 14, "default": 5,

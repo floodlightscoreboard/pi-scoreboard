@@ -41,6 +41,7 @@ class LeaderboardBoard(Board):
         self.logo_url = str(cfg.get("logo") or "")
         self.driver_teams = driver_teams(cfg.get("driverTeams"))   # F1: a driver who changed team
         self.weekend_card = cfg.get("weekendCard", True) is not False   # F1: the weekend card (f1weekend.py)
+        self.tyre_stints = cfg.get("tyreStints", True) is not False     # F1: the tyres after the race
         # your golfers: this board's favoritePlayers, else golfPlayers for every golf board
         self.players = [str(p) for p in (cfg.get("favoritePlayers") or getattr(ctx, "golf_players", None) or [])]
 
@@ -115,7 +116,7 @@ class LeaderboardBoard(Board):
             return []
         try:
             from ..f1weekend import F1Weekend
-            return F1Weekend(self.ctx).scenes(self.width, self.height)
+            return F1Weekend(self.ctx, tyres=self.tyre_stints).scenes(self.width, self.height)
         except Exception as e:
             import logging
             logging.getLogger(__name__).debug("f1 weekend: %s", e)

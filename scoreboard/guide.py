@@ -753,6 +753,12 @@ BOARD_HELP: Dict[str, str] = {
                         "hour.",
     "fights:pageDelay": "How long each card stays: the main event, the running order, a result, a page of results.",
     "fights:liveTime": "How long the live round stays each time round. To stay on it, **Hold this board** on Home.",
+    "leaderboard:tyreStints": "F1 only, on the weekend card after the race (until the day after): the winner's "
+                              "tyres with the laps they pitted on, then every driver's stints as a strip, three a "
+                              "page in finishing order: red soft, yellow medium, white hard, green intermediate, "
+                              "blue wet, a gap at each stop. From OpenF1 (api.openf1.org), whose race data is free "
+                              "once the race is over, from two and a half hours after the start: three requests a "
+                              "race.",
     "leaderboard:weekendCard": "F1 only. From the day before practice to the day after the race, the board "
                                "starts with the weekend: every session in your time (the next one bold), the grid "
                                "after qualifying and the standings after the race, then the timing tower. The race "

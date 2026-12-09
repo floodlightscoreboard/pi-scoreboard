@@ -635,6 +635,15 @@ countdown board also get the match-day show, the Coming up board and the line-up
 """, [
         ("leagues", "The competitions to look in, e.g. `[prem, championscup, challengecup]`."),
     ]),
+    "tennis": ("Tennis", """
+Singles scores from ESPN while a tournament is on: one match a frame, two rows, each with the player's
+country, name and set scores. The set in play is bold green, tiebreaks are in small figures. Live
+matches come first (your players first, then the latest rounds), then the day's results; at a final
+the winner turns gold and the top line says CHAMPION. ESPN gives sets and games only, so there are no
+points within a game (15-30-40) and no serving dot. Hidden in [spoiler mode](#set-spoilerTime). Add it in
+Setup › Boards and rotation, **+ Add a board**, *Tennis*.
+""", [("tours", "`atp`, `wta` or both (the Grand Slams are on both)."),
+      ("majorsOnly", "On: the Grand Slams only. Off: every tournament on the tours.")]),
     "fights": ("Fight night (UFC)", """
 A UFC card from ESPN, shown only in fight week. **Before:** the main event, with the red and blue corners,
 each fighter's record, the weight class and the rounds, then the running order in your time (early prelims,
@@ -704,6 +713,10 @@ BOARD_HELP: Dict[str, str] = {
     "league:advanceDays": "Days of fixtures for this league. Tournaments with weekly rounds suit 7.",
     "league:showNotScheduled": "Shows a *NO GAMES* card when there's nothing in the date window. Off = the league is "
                                "skipped instead (with Smart rotation, it's skipped either way).",
+    "league:topScorers": "Football only. When the table comes round: the **Golden Boot** card (the leader, their goals "
+                         "and the gap) and the top six scorers, three a page, each with their club's colour and your "
+                         "team's players in yellow. From ESPN's leaders, fetched in the background every six hours; a "
+                         "competition ESPN keeps no scorers for shows nothing.",
     "league:headlines.enabled": "ESPN news headlines for this league.",
     "league:standings.asItStands": "**As It Stands** (Floodlight style): while games are on, the table is worked out "
                                    "live from the scores - 3 points a win in football; 4 a win, 2 a draw plus try "
@@ -748,6 +761,13 @@ BOARD_HELP: Dict[str, str] = {
     "leaderboard:driverTeams": "F1 only. ESPN doesn't say which team each driver drives for, so the 2026 grid is "
                                "built in for the colour bars. If a driver changes team, add a line like "
                                "`Herta = Cadillac` (surname = team), separated by commas. Leave it empty otherwise.",
+    "tennis:tours": "Which tours: `atp` (men), `wta` (women) or both. The Grand Slams are on both.",
+    "tennis:majorsOnly": "On: the four Grand Slams only. Off: every tournament the tours play that ESPN carries. "
+                         "Your players are shown wherever they play.",
+    "tennis:players": "Surnames of players to show first, at any tournament: *Draper, Raducanu*.",
+    "tennis:liveMatches": "How many live matches each time round (your players and the latest rounds first).",
+    "tennis:results": "How many of the day's results after the live matches (0: none).",
+    "tennis:pageDelay": "How long each match stays.",
     "fights:daysAhead": "How many days before fight night the card starts showing (5: from the Monday of fight "
                         "week for a Saturday card). Outside that the board isn't shown and asks ESPN only twice an "
                         "hour.",

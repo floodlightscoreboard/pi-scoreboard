@@ -18,6 +18,7 @@ gets every answer whole (recordings are for building new features, too).
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 # a match page (…/summary?event=…)
@@ -36,7 +37,37 @@ def _drop(d: Any, names) -> None:
             d.pop(n, None)
 
 
+ADDED = re.compile(r"announced\s+(\d+)\s+minutes?\s+of\s+added\s+time", re.I)
+
+
+def added_time(data: dict) -> list:
+    """The fourth official's announcements, from the commentary ("Fourth official has announced 4
+    minutes of added time.", at 45' and 90'): [{'minutes', 'clock', 'period'}]. Kept as the
+    commentary itself is dropped (Dec 2026, the fourth official's board)."""
+    out = []
+    for c in data.get("commentary") or []:
+        if not isinstance(c, dict):
+            continue
+        m = ADDED.search(_s(c.get("text")))
+        if not m:
+            continue
+        clock = _s((c.get("time") or {}).get("displayValue")) if isinstance(c.get("time"), dict) else ""
+        play = c.get("play") if isinstance(c.get("play"), dict) else {}
+        period = (play.get("period") or {}).get("number") if isinstance(play.get("period"), dict) else None
+        mins = re.match(r"\s*(\d+)", clock)
+        if not period:
+            period = 1 if mins and int(mins.group(1)) <= 45 else 2
+        out.append({"minutes": int(m.group(1)), "clock": clock, "period": int(period)})
+    return out
+
+
+def _s(v) -> str:
+    return v if isinstance(v, str) else ""
+
+
 def _summary(data: dict) -> None:
+    if data.get("commentary") and "_addedTime" not in data:
+        data["_addedTime"] = added_time(data)
     _drop(data, SUMMARY_DROP)
     for r in data.get("rosters") or []:                  # line-ups: the name, number and place are all that's read
         if not isinstance(r, dict):

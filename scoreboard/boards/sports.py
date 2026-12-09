@@ -310,6 +310,12 @@ class LeagueBoard(Board):
             tv = getattr(self.ctx, "tvsync", None)
             if tv is not None:
                 plays = tv.filter_plays(g, plays)
+            tl = getattr(self.ctx, "touchline", None)
+            if tl is not None and new_card and not hide:       # the sub board, added time, the crowd (W01/W02/W04)
+                try:
+                    out.extend(tl.scenes(g, self.lg.sport, summ, self.live_favs, tv, hide, self.width))
+                except Exception as e:
+                    log.debug("touchline %s: %s", g.id, e)
             if new_card and (tall is not None and tall.on(self.ctx)):              # 128x64: your game full height
                 out.append(tall.live_scene(self, g, plays, mday, mday.live_time, hide))
             elif new_card:

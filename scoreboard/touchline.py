@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+"""The touchline boards during your game (Dec 2026, wishlist W01, W02, W04).
+
+- **The substitution board** (W02): when one of your team's subs comes on, the panel becomes the
+  fourth official's board for a few seconds - SUBSTITUTION and the minute on the label line, the
+  number going off in red with a down arrow, the number coming on in green with an up arrow,
+  both surnames underneath. The numbers flash on, as a real board does.
+- **The added-time board** (W01): when the fourth official announces the added time (at 45' and
+  90'), a framed board with ADDED TIME and "+4" in big green digits, flashing on.
+- **The crowd and the referee** (W04): at half time, once, TODAY'S CROWD with the attendance in
+  big digits and the referee underneath (either alone if ESPN has only one).
+
+All from the match page the live card already reads every 30 s (`espn.summary`: the line-ups say
+who came off for whom, and when; the commentary's added-time lines are kept when the rest of the
+commentary is dropped). No new requests. TV Sync holds back a sub or an announcement until the
+TV has reached its minute (`filter_plays`), and nothing shows in Spoiler or Recording mode. A sub
+or announcement already more than 3 minutes old when the board first sees the game (a restart,
+or switching on mid-game) isn't replayed. Settings: `matchDay: {subsBoard, addedTimeBoard,
+crowdCard}`, all on. Football only (ESPN's rugby line-ups don't mark replacements this way).
+"""
+from __future__ import annotations
+
+import re
+from typing import Dict, Iterator, List, Optional, Set, Tuple
+
+from PIL import Image
+
+from . import design, render
+from .cards import play_secs, surname
+
+STALE = 180.0          # a sub or announcement this old when first seen isn't shown
+SPORTS = ("soccer",)
+
+
+def _arrow(img, cx: int, y: int, up: bool, col):
+    """An arrow 5 dots wide and 8 high (a head of 3 rows on a shaft), pointing up or down."""
+    head = [(0, 0), (1, 1), (2, 2)]                     # half-widths, tip first
+    rows = [w for _, w in head] + [0] * 5
+    if not up:
+        rows = rows[::-1]
+    for i, half in enumerate(rows):
+        design.box(img, cx - half, y + i, cx + half, y + i, col)
+
+
+def _half(img, x0: int, x1: int, number: str, name: str, col, up: bool, lit: bool):
+    mid = (x0 + x1) // 2
+    if lit:
+        if number:
+            w = design.font("display_xl").width(number)
+            nx = mid - (w + 7) // 2
+            _arrow(img, nx + 2, 12, up, col)
+            design.text(img, nx + 7, 9, number, "display_xl", col)
+        else:
+            _arrow(img, mid - 12, 11, up, col)
+            design.text(img, mid - 7, 11, "ON" if up else "OFF", "data_bold", col)
+    nm = design.fit(surname(name), "data", x1 - x0 - 1)
+    design.text_centre(img, x0, x1, 25, nm, "data", design.c("INK"))
+
+
+def sub_frames(sub: dict, abbr: str, w: int = 128, h: int = 32) -> List[Tuple[Image.Image, float]]:
+    """One substitution as the fourth official's board, flashing on, then held."""
+    red, green = design.ident("CARD_RED"), design.c("LIVE")
+    minute = (sub.get("clock") or "").strip()
+
+    def frame(lit: bool) -> Image.Image:
+        img = render.canvas(w, h)
+        design.label(img, "SUBSTITUTION", ("%s %s" % (abbr, minute)).strip(), right_col=design.c("INK"),
+                     right_role="data")
+        _half(img, 0, w // 2 - 2, sub.get("off_no") or "", sub.get("off") or "", red, False, lit)
+        _half(img, w // 2 + 1, w - 1, sub.get("on_no") or "", sub.get("on") or "", green, True, lit)
+        return img
+
+    on, off = frame(True), frame(False)
+    return [(on, 0.35), (off, 0.15), (on, 0.35), (off, 0.15), (on, 4.0)]
+
+
+def added_frames(minutes: int, w: int = 128, h: int = 32) -> List[Tuple[Image.Image, float]]:
+    """The added-time board: framed, ADDED TIME, "+4" in big green digits, flashing on."""
+    def frame(lit: bool) -> Image.Image:
+        img = render.canvas(w, h)
+        x0, x1 = w // 2 - 34, w // 2 + 33
+        design.box(img, x0, 1, x1, h - 2, design.c("RULE"))
+        design.box(img, x0 + 1, 2, x1 - 1, h - 3, (0, 0, 0))
+        design.text_centre(img, x0, x1, 4, "ADDED TIME", "label", design.c("QUIET"))
+        if lit:
+            design.text_centre(img, x0, x1, 12, "+%d" % minutes, "display_xl", design.c("LIVE"))
+        return img
+
+    on, off = frame(True), frame(False)
+    return [(on, 0.45), (off, 0.2), (on, 0.45), (off, 0.2), (on, 0.45), (off, 0.2), (on, 2.5)]
+
+
+def crowd_frames(attendance: Optional[int], referee: str, w: int = 128, h: int = 32) -> List[Tuple[Image.Image, float]]:
+    """Half time: the attendance in big digits and the referee underneath."""
+    img = render.canvas(w, h)
+    if attendance:
+        design.label(img, "TODAY'S CROWD", "")
+        design.text_centre(img, 0, w - 1, 9, "{:,}".format(attendance), "display_xl", design.c("INK"))
+        if referee:
+            design.text_centre(img, 0, w - 1, 25, design.fit("REF " + _ref(referee), "data", w - 2), "data",
+                               design.c("QUIET"))
+    else:
+        design.label(img, "REFEREE", "")
+        design.text_centre(img, 0, w - 1, 13, design.fit(_ref(referee), "data_bold", w - 2), "data_bold",
+                           design.c("INK"))
+    return [(img, 6.0)]
+
+
+def _ref(name: str) -> str:
+    """'Anthony Taylor' -> 'A. TAYLOR'."""
+    parts = (name or "").strip().split()
+    if len(parts) >= 2:
+        return "%s. %s" % (parts[0][0].upper(), " ".join(parts[1:]).upper())
+    return (name or "").upper()
+
+
+class Frames:
+    """A scene of frames drawn beforehand."""
+
+    def __init__(self, frames: List[Tuple[Image.Image, float]], why: str):
+        self._frames, self.why = frames, why
+
+    def frames(self, W, H) -> Iterator[Tuple[Image.Image, float]]:
+        for img, d in self._frames:
+            yield img, d
+
+
+def _half_time(g) -> bool:
+    d = (getattr(g, "detail", "") or "").upper().replace(" ", "").replace("-", "")
+    return d in ("HT", "HALFTIME") or "HALFTIME" in d
+
+
+class Touchline:
+    """What's new on the touchline in your games, each shown once."""
+
+    def __init__(self):
+        self.subs_on = self.added_on = self.crowd_on = True
+        self._seen: Dict[str, Set] = {}
+        self._first: Dict[str, float] = {}
+
+    def configure(self, cfg: Optional[dict]):
+        cfg = cfg or {}
+        self.subs_on = cfg.get("subsBoard", True) is not False
+        self.added_on = cfg.get("addedTimeBoard", True) is not False
+        self.crowd_on = cfg.get("crowdCard", True) is not False
+
+    def scenes(self, g, sport: str, summ: dict, favs, tv=None, hide: bool = False, w: int = 128) -> list:
+        """The touchline boards due in this game now (each once), for the front of its live card."""
+        if hide or sport not in SPORTS or not summ or w < 128:
+            return []
+        gid = str(getattr(g, "id", ""))
+        seen = self._seen.setdefault(gid, set())
+        first = gid not in self._first
+        now = getattr(g, "clock_secs", None) or play_secs({"clock": getattr(g, "clock", "") or ""}) or 0.0
+        if first:
+            self._first[gid] = now
+        fresh = lambda p: (play_secs(p) or 0) >= now - STALE  # noqa: E731
+        out = []
+        mine = {}
+        for side in (g.home, g.away):
+            if any(side.matches(k) for k in favs):
+                mine[str(side.id)] = side.abbr
+        if self.subs_on and mine:
+            subs = [s for s in summ.get("subs") or [] if s.get("team") in mine]
+            if tv is not None:
+                subs = tv.filter_plays(g, subs)
+            for s in subs:
+                key = ("sub", s.get("team"), s.get("off"), s.get("on"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                if fresh(s):
+                    out.append(Frames(sub_frames(s, mine[s["team"]]), "substitution"))
+        if self.added_on:
+            ann = [dict(a, kind="added") for a in summ.get("added_time") or []]
+            if tv is not None:
+                ann = tv.filter_plays(g, ann)
+            for a in ann:
+                key = ("added", a.get("period"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                if fresh(a) and a.get("minutes"):
+                    out.append(Frames(added_frames(int(a["minutes"])), "added time"))
+        if self.crowd_on and _half_time(g) and ("crowd",) not in seen:
+            seen.add(("crowd",))
+            if summ.get("attendance") or summ.get("referee"):
+                out.append(Frames(crowd_frames(summ.get("attendance"), summ.get("referee") or ""), "the crowd"))
+        if len(self._seen) > 20:                 # games long over
+            for k in list(self._seen)[:-10]:
+                self._seen.pop(k, None)
+                self._first.pop(k, None)
+        return out

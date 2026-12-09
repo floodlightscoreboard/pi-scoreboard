@@ -66,6 +66,9 @@ class CountdownBoard(Board):
                         return g, key, lg
                     if g.state == "pre" and g.start:
                         found.append((g.start, g, key, lg))
+                        ko = getattr(self.ctx, "kickoffs", None)
+                        if ko is not None:
+                            ko.note(g, key)                  # a kick-off that's moved (W16)
             if found:
                 found.sort(key=lambda x: x[0])
                 return found[0][1:]

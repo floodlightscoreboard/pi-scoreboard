@@ -389,6 +389,10 @@ FIELD_HELP: Dict[str, str] = {
                              "A goal or try of your own game that's ruled out shows its banner either way.",
     "alerts.rugbyKicks": "Penalties and drop goals give a banner too, not just tries.",
     "alerts.rugbyConversions": "A separate banner for each conversion.",
+    "alerts.kickOffMoved": "**Kick-off moved**: when one of your teams' fixtures changes its kick-off time (a TV "
+                           "pick, a police request), a banner: *MOVED NOR V BAT  SUN 16:30*. Read from the fixtures "
+                           "your countdown and Coming up boards already show; the board has to have seen the old "
+                           "time first, and a time ESPN hadn't set yet (midnight) moving isn't called a move.",
     "alerts.fullTime": "A banner with every final score in those leagues.",
     # Match day
     "matchDay.enabled": "From shortly before your team's kick-off, the board runs a match-day show: kick-off clock, "
@@ -407,6 +411,10 @@ FIELD_HELP: Dict[str, str] = {
                         "in, the crests slide in from the edges, *KICK-OFF* with the competition and ground, then "
                         "the live card. It follows TV Sync, so it plays as your stream kicks off. Never after a "
                         "restart mid-game, in Spoiler mode, for a game you're recording, or at night.",
+    "matchDayColours": "**Your club's colours on match day**: on a day one of your teams plays, the Rail along the "
+                       "bottom of every board and its page marks take that team's colour, from the morning to "
+                       "midnight (Floodlight style). A final or another big day keeps its gold. With two of your "
+                       "teams playing, the one that's live, or next to kick off, sets the colour.",
     "seasonal.snow": "**Snow in December**: from 1 December to 6 January, snow falls on the quiet boards - the "
                      "clock, the weather and *Coming up* - with a bank of snow along the bottom edge. It never "
                      "falls on live scores, tables or celebrations, and it's drawn behind the board, so the time "
@@ -437,6 +445,18 @@ FIELD_HELP: Dict[str, str] = {
                             "Empty = only the show.",
     "matchDay.liveCard": "During the game, a card with both crests, the score, the minute and any cards.",
     "matchDay.liveCardTime": "Time on the live card each time round.",
+    "matchDay.subsBoard": "**The substitution board**: when one of your team's subs comes on, the panel becomes the "
+                          "fourth official's board for about 5 seconds: *SUBSTITUTION* and the minute, the number "
+                          "going off in red with a down arrow, the number coming on in green with an up arrow, and "
+                          "both surnames. Football only, from the line-ups on the match page. With TV Sync it waits "
+                          "for the TV, and it never shows in Spoiler or Recording mode.",
+    "matchDay.addedTimeBoard": "**The added-time board**: when the fourth official announces the added time at the "
+                               "end of each half, a framed board with *ADDED TIME* and *+4* in big green digits, "
+                               "for about 4 seconds. Football only, from the match commentary; with TV Sync it "
+                               "waits for the TV.",
+    "matchDay.crowdCard": "**The crowd and the referee**: once at half time of your game, *TODAY'S CROWD* with "
+                          "the attendance in big digits and the referee underneath. Football only; nothing shows "
+                          "when ESPN has neither.",
     "matchDay.pulse": "**The Pulse** (Floodlight style), after the stats card at half time and in the full-time "
                       "report: the whole panel becomes the match. Left to right is the match clock (a dotted line "
                       "at half time); above the centre line is the left-hand team, below it the right-hand team, "

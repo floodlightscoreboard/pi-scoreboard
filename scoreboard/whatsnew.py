@@ -13,6 +13,17 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.10.1", "On the touchline", [
+        "**Substitutions on the board.** When your team makes a change, a substitution board like the fourth "
+        "official's: the number coming off in red, the number going on in green, and their names.",
+        "**Added time.** When the board goes up at the end of each half, so does yours: +4 in big green figures.",
+        "**Today's crowd** and the referee, once at half time.",
+        "**Your club's colours on match day.** On days your team plays, the line along the bottom of the board "
+        "takes their colour. Switch it off in **Settings \u203a Look**.",
+        "**Kick-off moved.** If one of your fixtures changes its kick-off time, a banner tells you: "
+        "MOVED NOR V BAT  SUN 16:30.",
+        "Each can be switched off in **Settings \u203a Match day** and **Settings \u203a Alerts**.",
+    ]),
     ("2026.12.09.1", "Snow, New Year's Eve, and a lighter load on the Pi", [
         "**Snow in December.** Until 6 January, snow falls on the clock, the weather and Coming up, with a bank "
         "of snow along the bottom. Never on live scores or celebrations. Switch it off in **Settings \u203a Look**.",

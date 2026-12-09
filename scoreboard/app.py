@@ -365,6 +365,14 @@ class App:
             from .glance import Glance
             self.glance = Glance(self)                   # how your game is going, from across the room (P3)
         self.glance.configure(self.cfg.get("glance"))
+        if getattr(self.ctx, "kickoffs", None) is None:
+            from .kickoffs import Kickoffs
+            self.ctx.kickoffs = Kickoffs(self.ctx, os.path.join(self.ctx.data_dir, "kickoffs.json"))   # W16
+        self.ctx.kickoffs.configure(self.cfg.get("alerts"))
+        if getattr(self.ctx, "touchline", None) is None:
+            from .touchline import Touchline
+            self.ctx.touchline = Touchline()             # the sub board, added time, the crowd (W01/W02/W04)
+        self.ctx.touchline.configure(self.cfg.get("matchDay"))
         if getattr(self, "seasonal", None) is None:
             from .seasonal import Seasonal
             self.seasonal = Seasonal(self.ctx.clock)     # snow in December, New Year's Eve (W49)
@@ -942,6 +950,24 @@ class App:
             # its own length starts afresh rather than rushing to catch up
             last = end if quick and now - end < delay else now
         return False
+
+    def _team_theme(self):
+        """Your team plays today (W51): its colour for the Rail and page marks, all day. The game
+        that's live first, else the next to kick off, else the last; None when none of yours plays
+        today, the setting is off or the style is Classic."""
+        from . import design as _d
+        md = getattr(self.ctx, "matchday", None)
+        if not _d.floodlight() or self.cfg.get("matchDayColours", True) is False or md is None:
+            return None
+        today = self.ctx.clock.local(self.ctx.clock.now()).date()
+        mine = [fx for fx in md._candidates()
+                if fx.game.start is not None and self.ctx.clock.local(fx.game.start).date() == today]
+        if not mine:
+            return None
+        order = {"in": 0, "pre": 1, "post": 2}
+        fx = min(mine, key=lambda f: (order.get(f.game.state, 3), f.game.start))
+        from .cards import club_colour
+        return club_colour(fx.mine, fx.lg.sport)
 
     def _snow_for_scene(self, W: int, H: int):
         """The snow loop when a quiet board (clock, weather, Coming up) is up in December, else None."""
@@ -1593,6 +1619,10 @@ class App:
                 self._new_year()
             except Exception as e:
                 log.debug("new year: %s", e)
+        try:
+            self.ctx.kickoffs.save()
+        except Exception as e:
+            log.debug("kick-offs: %s", e)
             try:
                 self.ctx.events.poll()
             except Exception as e:
@@ -1973,6 +2003,11 @@ class App:
                             and self.ctx.occasions.active() is not None)
         except Exception as e:
             log.debug("occasions: %s", e)
+        try:
+            from . import design as _d
+            _d.set_team_theme(self._team_theme())
+        except Exception as e:
+            log.debug("team theme: %s", e)
         if not shown_anything:
             # nothing to show at all (e.g. network down on first boot)
             self.current = "(nothing to show)"

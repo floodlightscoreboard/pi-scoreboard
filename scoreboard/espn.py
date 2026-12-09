@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
+from . import slim
 from .leagues import LEAGUES, League
 
 log = logging.getLogger(__name__)
@@ -322,6 +323,62 @@ def _plays(comp: dict) -> List[dict]:
             "penalty": bool(d.get("penaltyKick")),
         })
     return out
+
+
+def _subs(data: dict) -> List[dict]:
+    """Substitutions, from the line-ups (each player taken off says who came on, and when):
+    [{'team', 'kind': 'sub', 'on', 'on_no', 'off', 'off_no', 'clock', 'secs', 'period'}], in
+    match order. Shaped like a play, so TV Sync's filter_plays holds back one the TV hasn't
+    shown yet."""
+    out = []
+    for r in data.get("rosters") or []:
+        if not isinstance(r, dict):
+            continue
+        tid = str((r.get("team") or {}).get("id") or "")
+        for p in r.get("roster") or []:
+            if not isinstance(p, dict) or not p.get("subbedOut"):
+                continue
+            came = p.get("subbedOutFor") if isinstance(p.get("subbedOutFor"), dict) else {}
+            plays = [x for x in p.get("plays") or [] if isinstance(x, dict)]
+            play = next((x for x in plays if x.get("substitution")), plays[0] if plays else {})
+            clock = ((play.get("clock") or {}).get("displayValue") or "") if isinstance(play.get("clock"), dict) else ""
+            on = ((came.get("athlete") or {}).get("displayName") or "") if isinstance(came.get("athlete"), dict) else ""
+            off = ((p.get("athlete") or {}).get("displayName") or "") if isinstance(p.get("athlete"), dict) else ""
+            if not on or not off:
+                continue
+            mins = re.match(r"\s*(\d+)(?:'?\s*\+\s*(\d+))?", clock)
+            secs = (int(mins.group(1)) - 1 + int(mins.group(2) or 0)) * 60.0 + 30 if mins else None
+            out.append({"team": tid, "kind": "sub", "on": on, "on_no": _jersey(came.get("jersey")),
+                        "off": off, "off_no": _jersey(p.get("jersey")), "clock": clock, "secs": secs,
+                        "period": 1 if secs is not None and secs < 45 * 60 else 2, "player": on})
+    out.sort(key=lambda x: (x["secs"] is None, x["secs"] or 0))
+    return out
+
+
+def _jersey(v) -> str:
+    try:
+        n = int(str(v).strip())
+        return str(n) if 0 < n < 100 else ""
+    except (TypeError, ValueError):
+        return ""
+
+
+def _officials(data: dict) -> dict:
+    """The attendance (None when ESPN has none, or 0) and the referee's name (or "")."""
+    gi = data.get("gameInfo") if isinstance(data.get("gameInfo"), dict) else {}
+    try:
+        crowd = int(str(gi.get("attendance") or "0").replace(",", ""))
+    except ValueError:
+        crowd = 0
+    ref = ""
+    for o in gi.get("officials") or []:
+        if not isinstance(o, dict):
+            continue
+        pos = o.get("position") if isinstance(o.get("position"), dict) else {}
+        if "referee" == (pos.get("name") or pos.get("displayName") or "").strip().lower():
+            ref = o.get("displayName") or o.get("fullName") or ""
+            break
+    return {"attendance": crowd or None, "referee": ref}
 
 
 def _lineups(data: dict, sport: str) -> dict:
@@ -1105,7 +1162,10 @@ class ESPN:
                           "short": venue.get("shortName") or "", "city": addr.get("city") or "",
                           "country": addr.get("country") or addr.get("state") or ""},
                 "last5": _recent(data.get("lastFiveGames")),
-                "h2h": _recent(data.get("headToHeadGames"))}
+                "h2h": _recent(data.get("headToHeadGames")),
+                "subs": _subs(data),
+                "added_time": (slim.added_time(data) if data.get("commentary") else data.get("_addedTime")) or [],
+                **_officials(data)}
 
     def teams(self, lg: League, ttl: float = 86400.0) -> List[Team]:
         """Every team in a competition (for the Setup page), sorted by name."""

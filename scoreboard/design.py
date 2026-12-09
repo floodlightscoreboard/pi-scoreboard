@@ -273,6 +273,7 @@ def label(img, left: str, right: str = "", right_col: Optional[RGB] = None, righ
 
 
 _occasion = False
+_team: Optional[RGB] = None              # your team's colour on its match day (W51)
 
 
 def set_occasion(on: bool) -> None:
@@ -285,8 +286,28 @@ def occasion() -> bool:
     return _occasion
 
 
+def set_team_theme(col: Optional[RGB]) -> None:
+    """Your team plays today (W51): the Rail's track and page marks in its colour (an occasion's
+    gold wins). None: off."""
+    global _team
+    _team = tuple(col) if col else None
+
+
+def team_theme() -> Optional[RGB]:
+    return _team
+
+
 def _track() -> RGB:
-    return tuple(int(v * 0.4) for v in c("HONOUR")) if _occasion else c("RULE")
+    if _occasion:
+        return tuple(int(v * 0.4) for v in c("HONOUR"))
+    if _team:
+        return tuple(int(v * 0.4) for v in _team)
+    return c("RULE")
+
+
+def _mark() -> RGB:
+    """The page mark for the page showing."""
+    return c("HONOUR") if _occasion else (_team or c("QUIET"))
 
 
 def rail(img, frac: float = 0.0, col: Optional[RGB] = None, ticks: Iterable[Tuple[float, RGB]] = ()):
@@ -296,6 +317,8 @@ def rail(img, frac: float = 0.0, col: Optional[RGB] = None, ticks: Iterable[Tupl
     box(img, 1, 31, W - 2, 31, _track())
     if frac > 0:
         col = col or c("LIVE")
+        if _team and not _occasion and col == c("QUIET"):
+            col = _team                   # a quiet fill (days to go, the day's progress) in your club's colour
         box(img, 1, 31, 1 + int(round((W - 3) * min(1.0, frac))), 31, tuple(int(v * 0.85) for v in col))
     for f, tc in ticks:
         x = 1 + int(round((W - 3) * max(0.0, min(1.0, f))))
@@ -308,12 +331,13 @@ def rail_pages(img, n: int, i: int):
     w = max(1, (img.width - 2 - 2 * (n - 1)) // n)
     for k in range(n):
         x0 = 1 + k * (w + 2)
-        box(img, x0, 31, x0 + w - 1, 31, (c("HONOUR") if _occasion else c("QUIET")) if k == i else _track())
+        box(img, x0, 31, x0 + w - 1, 31, _mark() if k == i else _track())
 
 
 def occasion_rail(img):
-    """On an occasion day, boards with nothing on row 31 get a faint gold track."""
-    if not _occasion or img.height < 32:
+    """On an occasion day, boards with nothing on row 31 get a faint gold track; on your team's
+    match day, a faint track in its colour."""
+    if not (_occasion or _team) or img.height < 32:
         return img
     if img.convert("RGB").crop((0, 31, img.width, 32)).getbbox() is not None:
         return img

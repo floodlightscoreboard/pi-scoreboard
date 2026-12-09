@@ -84,6 +84,9 @@ class FixturesBoard(Board):
                             continue
                         seen.add(g.id)
                         out.append((g, key, lg, team))
+                        ko = getattr(self.ctx, "kickoffs", None)
+                        if ko is not None:
+                            ko.note(g, key)                  # a kick-off that's moved (W16)
         out.sort(key=lambda x: x[0].start)
         return out
 

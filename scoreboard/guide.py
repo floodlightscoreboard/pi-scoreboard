@@ -407,6 +407,15 @@ FIELD_HELP: Dict[str, str] = {
                         "in, the crests slide in from the edges, *KICK-OFF* with the competition and ground, then "
                         "the live card. It follows TV Sync, so it plays as your stream kicks off. Never after a "
                         "restart mid-game, in Spoiler mode, for a game you're recording, or at night.",
+    "seasonal.snow": "**Snow in December**: from 1 December to 6 January, snow falls on the quiet boards - the "
+                     "clock, the weather and *Coming up* - with a bank of snow along the bottom edge. It never "
+                     "falls on live scores, tables or celebrations, and it's drawn behind the board, so the time "
+                     "and words stay sharp. The Ember clock stays plain at night. Switch it off here if you'd "
+                     "rather not have it.",
+    "seasonal.newYear": "**New Year's Eve**: 30 seconds before midnight on 31 December a countdown cuts in "
+                        "(*NEW YEAR IN 0:30*, then the last ten seconds in big digits), and at midnight *HAPPY NEW "
+                        "YEAR* with the year in gold and about 20 seconds of fireworks. Not on a dark screen, and "
+                        "not while one of your own games is live.",
     "glance.enabled": "**Glance colours** (Floodlight style): while one of your games is on, the panel's two "
                       "outside edges glow **green** if you're winning, **red** if you're losing and **dim grey** "
                       "if it's level, over every board, so you can tell how it's going from across the room. A "

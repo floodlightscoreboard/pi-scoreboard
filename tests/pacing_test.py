@@ -134,12 +134,14 @@ def slow_games():
 
 app.glance.games = slow_games
 app.glance.enabled = True
+app.glance.busy = lambda: True               # one of your games in its window: worked out every second
 app.glance._at = -1e9
 gaps, late, _ = measure(lambda: Uneven(n=90, slow=0.004))
 check("a slow glance check (300 ms, once a second) doesn't hold up scrolling: %d of %d late (worst %.0f ms), "
       "checked %d times on its own thread" % (len(late), len(gaps), 1000 * max(gaps), len(calls)),
       len(late) <= 1 and max(gaps) < 0.1 and len(calls) >= 2)
 del app.glance.games
+del app.glance.busy
 
 # held frames are still drawn when due, not ahead
 h = Held()

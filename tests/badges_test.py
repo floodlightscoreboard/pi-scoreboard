@@ -71,5 +71,23 @@ box = style.logo_box(store, None, 14, 14, "rugby.prem", "XYZ", "1", fallback_tex
 check("...logo_box draws that badge instead of the square box", box.getpixel((0, 13)) == (0, 0, 0)
       and box.getpixel((7, 2)) != (0, 0, 0))
 check("smaller badges keep the shape (9-16 dots)", all(badges.shield((s, s), [GREEN], "N").size == (s, s) for s in range(6, 17)))
+
+# the drawn crests held in memory are capped, least recently used out first (6 Dec 2026)
+from scoreboard import logos  # noqa: E402
+cap = logos.MEM_MAX
+logos.MEM_MAX = 5
+st3 = LogoStore(None, os.path.join(tmp, "cache3"), os.path.join(tmp, "override3"), style="smooth")
+st3.source = lambda url, league="", abbr="", team_id="": crest if url else None
+for i in range(5):
+    st3.get("u%d" % i, (28, 28), "rugby.prem", "C%d" % i, str(i))
+first = st3.get("u0", (28, 28), "rugby.prem", "C0", "0")          # used again: kept
+st3.get("u5", (28, 28), "rugby.prem", "C5", "5")                  # one more: the oldest unused goes
+keys = [k[3] for k in st3._mem]
+check("crests in memory stop at the cap (%d held)" % st3.held(), st3.held() == 5)
+check("...the one drawn longest ago goes, one used again stays (%s)" % keys, "C1" not in keys and "C0" in keys)
+check("...and a dropped one is simply drawn again when next needed",
+      st3.get("u1", (28, 28), "rugby.prem", "C1", "1") is not None and st3.held() == 5)
+logos.MEM_MAX = cap
+
 print("all good" if good else "PROBLEMS")
 sys.exit(0 if good else 1)

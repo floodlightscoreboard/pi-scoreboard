@@ -22,6 +22,13 @@ By day the edges are drawn at 60% of the colour so they glow rather than shout; 
 night the night palette's lifted colours are used in full, so they don't vanish at
 the Ember clock's 10%. `glance: enabled` (on). Test card G shows every state at day,
 night and Ember brightness. Floodlight style only.
+
+Working it out only when it can matter (Dec 2026): the state is worked out once a second
+while one of your games is in its window - live, its full-time show on, or kicking off
+within 5 minutes - and once a minute otherwise. A kick-off, score or full time of yours
+from the live event engine wakes it at once. All day with nothing on it used to walk every
+league board's scores once a second: 25-45 s of CPU every 10 minutes by day and about 50 at
+night (the 10-minute report, 30 Nov), holding Python's lock while the display waited.
 """
 from __future__ import annotations
 
@@ -36,7 +43,9 @@ from .design import c
 log = logging.getLogger(__name__)
 
 DAY_LEVEL = 0.6
-EVERY = 1.0                 # the state is worked out at most once a second
+EVERY = 1.0                 # the state is worked out at most once a second while a game of yours is on...
+IDLE_EVERY = 60.0           # ...and once a minute otherwise (a kick-off, score or full time of yours wakes it)
+SOON = 300.0                # "on" from 5 minutes before kick-off
 RGB = Tuple[int, int, int]
 
 
@@ -82,10 +91,56 @@ class Glance:
         self._at = -1e9
         self._state: Tuple[Optional[tuple], Optional[tuple]] = (None, None)
         self._want: Optional[threading.Event] = None     # the worker that keeps it fresh (overlay)
+        self._window = False                              # one of your games is in its window
+        self._subscribed = False
 
     def configure(self, cfg: Optional[dict]):
         self.enabled = (cfg or {}).get("enabled", True) is not False
         self._at = -1e9
+        self._subscribe()
+
+    def _subscribe(self):
+        """A kick-off, score or full time of yours wakes the edges at once (they are worked out
+        only once a minute when none of your games is on)."""
+        if self._subscribed:
+            return
+        ev = getattr(getattr(self.app, "ctx", None), "events", None)
+        if ev is None or not hasattr(ev, "subscribe"):
+            return
+        try:
+            ev.subscribe(self._on_event, ("kickoff", "score", "final"))
+            self._subscribed = True
+        except Exception as e:
+            log.debug("glance: %s", e)
+
+    def _on_event(self, e):
+        if getattr(e, "mine", False):
+            self._window = True
+            self._at = -1e9
+
+    def busy(self) -> bool:
+        """Worth working out every second: an edge is lit, or one of your games is in its window."""
+        return self._state != (None, None) or self._window
+
+    def _in_window(self) -> bool:
+        """Your game today is live, its full-time show is on, or it kicks off within 5 minutes
+        (the match day's answer, cached for 30 s and asked between every board anyway)."""
+        try:
+            hit = self.app.ctx.matchday.current()
+        except Exception:
+            return False
+        if not hit:
+            return False
+        if hit[0] in ("live", "post"):
+            return True
+        g = getattr(hit[1], "game", None)
+        start = getattr(g, "start", None)
+        if start is None:
+            return False
+        try:
+            return (start - self.app.ctx.clock.now()).total_seconds() <= SOON
+        except Exception:
+            return False
 
     # ------------------------------------------------------------- the state
     def games(self) -> List[tuple]:
@@ -135,13 +190,14 @@ class Glance:
         return state, big
 
     def state(self, wait: bool = True) -> Tuple[Optional[tuple], Optional[tuple]]:
-        """The edges' state, worked out at most once a second. wait=False (the display, every
-        frame): the last one at once, with a fresh one worked out on the glance thread. Working
-        it out reads every league board's scores, and fetches any that are due from ESPN; on the
-        display thread that made 3% of scrolling frames late on the Pi, and some by up to a
-        second (the 72-hour run, 8-11 Nov)."""
+        """The edges' state, worked out at most once a second while a game of yours is on, and
+        once a minute otherwise. wait=False (the display, every frame): the last one at once,
+        with a fresh one worked out on the glance thread. Working it out reads every league
+        board's scores, and fetches any that are due from ESPN; on the display thread that made
+        3% of scrolling frames late on the Pi, and some by up to a second (the 72-hour run,
+        8-11 Nov)."""
         now = time.monotonic()
-        if now - self._at < EVERY:
+        if now - self._at < (EVERY if self.busy() else IDLE_EVERY):
             return self._state
         self._at = now
         if not wait:
@@ -163,8 +219,11 @@ class Glance:
 
     def _work_out(self) -> Tuple[Optional[tuple], Optional[tuple]]:
         st: Tuple[Optional[tuple], Optional[tuple]] = (None, None)
+        window = False
+        self._subscribe()
         try:
             if self.enabled and design.floodlight() and not self.app.ctx.spoiler():
+                window = self._in_window()
                 sides = [self.side(g, t) for g, t in self.games()]
                 sides = [s for s in sides if s is not None]
                 if len(sides) == 1:
@@ -174,6 +233,7 @@ class Glance:
         except Exception as e:
             log.debug("glance: %s", e)
         self._state = st
+        self._window = window
         return st
 
     def overlay(self, img):

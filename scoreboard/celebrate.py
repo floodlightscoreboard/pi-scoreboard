@@ -82,6 +82,8 @@ class Event:
     replay: bool = True
     key: tuple = ()           # (game id, ...) as queued: a score ruled out takes its celebration back
     level: str = "normal"     # small / normal / big (moments.py, audit P3 #19)
+    final: str = ""           # a win in a final: its title ("SUPER BOWL LXI"), for the confetti (premium)
+    final_word: str = ""      # ...and the word under the winners' name ("CHAMPIONS")
 
 
 class Animation(Scene):
@@ -610,6 +612,12 @@ class Celebrations:
             won = fav.winner
         if won:
             ev = self._event(g, league, sport, home_first, fav_home, "win", "WIN", "FULL TIME", fav_home)
+            occ = getattr(self.ctx, "occasions", None)
+            if occ is not None and hasattr(occ, "final_for"):
+                try:
+                    ev.final, ev.final_word = occ.final_for(g) or ("", "")
+                except Exception as e:
+                    log.debug("final: %s", e)
             if self.scale:
                 from . import moments
                 try:

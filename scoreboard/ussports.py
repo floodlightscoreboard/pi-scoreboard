@@ -541,7 +541,8 @@ def occasion(note: str):
     if not n:
         return None
     if "super bowl" in n:
-        return "final", "SUPER BOWL", "CHAMPIONS"
+        num = re.search(r"super bowl\s+([lxvi]+)\b", n)
+        return "final", "SUPER BOWL" + (" " + num.group(1).upper() if num else ""), "CHAMPIONS"
     big = next((t for k, t in (("nba finals", "NBA FINALS"), ("stanley cup final", "STANLEY CUP FINAL"),
                                ("world series", "WORLD SERIES"), ("wnba finals", "WNBA FINALS")) if k in n), "")
     game7 = re.search(r"game\s*7\b", n) is not None

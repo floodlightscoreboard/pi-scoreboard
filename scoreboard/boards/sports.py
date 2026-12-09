@@ -165,6 +165,17 @@ class LeagueBoard(Board):
 
     # -------------------------------------------------------------- scenes
     def scenes(self) -> List[Scene]:
+        out = self._league_scenes()
+        if self.lg.sport == "football" and self.lg.espn == "nfl":
+            sbw = premium.module("superbowl")         # Super Bowl week (premium, Dec 2026)
+            if sbw is not None:
+                try:
+                    out = sbw.week_scenes(self.ctx, self.lg, self.width, self.height) + out
+                except Exception as e:
+                    log.debug("super bowl week: %s", e)
+        return out
+
+    def _league_scenes(self) -> List[Scene]:
         if self.six:
             return self._six_scenes()
         from .. import design

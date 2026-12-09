@@ -13,6 +13,14 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.12.1", "Super Bowl season", [
+        "**The drive tracker** (Premium). While your NFL team has the ball, the live card becomes a pitch with the "
+        "line of scrimmage, the line to gain, the hash marks, both end zones and your drive so far.",
+        "**Super Bowl week** (Premium). From the conference finals, your NFL board counts down to the Super Bowl "
+        "with both crests, the kick-off in your time and each team's road to the final.",
+        "**Confetti for the champions** (Premium). Every final's winners get confetti in their colours; when it's "
+        "your team, your celebration ends with it.",
+    ]),
     ("2026.12.11.1", "Fight night, F1 tyres, top scorers and tennis", [
         "**Fight night (UFC).** A new board for fight week: the main event with the red and blue corners, then "
         "the running order in your time. On the night, the fight on now with the round and the round clock, "

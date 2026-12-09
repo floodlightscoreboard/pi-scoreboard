@@ -1117,11 +1117,28 @@ Spoiler and Recording mode. MLB teams can be picked too; for now they get score 
   panel your game gets the live card with the **line score** underneath: each side's points by quarter, the
   quarter being played in green, overtime in one column.
 - **Big days:** the Super Bowl, and a Game 7 that decides the NBA Finals, get the gold Rail and the champions'
-  finale. Your team's other playoff games get the gold Rail (*PLAYOFFS*, *GAME 7*).
+  finale - with the premium pack, confetti in the winners' colours (see [the NFL extras](#t-nflextras)). Your
+  team's other playoff games get the gold Rail (*PLAYOFFS*, *GAME 7*).
 
 The celebration tests on the Colours and tests page have NFL, NBA and NHL buttons. ESPN's win probability is left out:
 it reads like betting odds. Health › Match recordings › **Record US sports** keeps every live game on your US
 boards (their match pages too) until the last final whistle, for testing.
+"""),
+    ("nflextras", "The NFL extras: the drive tracker, Super Bowl week and the confetti", """
+- **The drive tracker.** While your NFL team has the ball, its live card becomes a pitch: the clock and the score
+  along the top (yours in yellow), the down and distance and the spot along the bottom (*1ST & 10 · PHI 39*, the
+  spot red in the red zone), and in between the field - sidelines, a yard line every five yards, the two rows of
+  hash marks, the end zones striped in each team's colours with the goalposts at the back, the ball, the line of
+  scrimmage in blue, the line to gain in yellow and your drive so far. Your team always attacks to the right. When
+  the other side has the ball, at half time and between quarters you get the usual live card; at a Super Bowl
+  without your team the two take turns.
+- **Super Bowl week.** From the conference finals until kick-off, your NFL board opens with the Super Bowl: the two
+  crests, *SUPER BOWL LXI*, the countdown (*5 DAYS*, *TOMORROW*), the kick-off in your time and the stadium; then
+  each team's road there (*WILD CARD · BYE*, *DIVISIONAL · W 24-20 HOU*, *AFC CHAMP · W 27-24 BUF*). On the day the
+  big-day card takes over from the countdown.
+- **The confetti.** When a final is won - the Super Bowl, a cup or league final, an NBA Finals Game 7 - confetti in
+  the winners' colours falls round the final's name, the winners and *CHAMPIONS*. When the winners are your team,
+  your own celebration plays first and ends with the confetti in your colours.
 """),
     ("panel", "Your panel: sizes, wiring and the panel test", """
 The board is designed on two 64x32 panels side by side (128x32), and it runs on other layouts too. Set yours
@@ -1653,7 +1670,8 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations"}
+PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+                  "nflextras"}
 
 
 def _topic(anchor: str, title: str, text: str) -> str:

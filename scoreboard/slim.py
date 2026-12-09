@@ -65,9 +65,22 @@ def _s(v) -> str:
     return v if isinstance(v, str) else ""
 
 
+def current_drive(data: dict) -> dict:
+    """The NFL drive in progress from the match page (Dec 2026, the drive tracker): where it started
+    ("KC 25"), whose it is, its plays and yards. {} between drives or for other sports."""
+    cur = (data.get("drives") or {}).get("current") if isinstance(data.get("drives"), dict) else None
+    if not isinstance(cur, dict) or not cur:
+        return {}
+    st = cur.get("start") or {}
+    return {"start": _s(st.get("text")), "team": str((cur.get("team") or {}).get("id") or ""),
+            "plays": cur.get("offensivePlays") or 0, "yards": cur.get("yards") or 0, "id": str(cur.get("id") or "")}
+
+
 def _summary(data: dict) -> None:
     if data.get("commentary") and "_addedTime" not in data:
         data["_addedTime"] = added_time(data)
+    if data.get("drives") and "_drive" not in data:
+        data["_drive"] = current_drive(data)
     _drop(data, SUMMARY_DROP)
     for r in data.get("rosters") or []:                  # line-ups: the name, number and place are all that's read
         if not isinstance(r, dict):

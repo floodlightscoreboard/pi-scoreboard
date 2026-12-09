@@ -517,6 +517,12 @@ BOARD_FIELDS: Dict[str, list] = {
     ("weekendCard", "F1: weekend card", "bool",
      {"default": True, "help": "Race weekends: session times, the grid and the standings before the tower"}),
     ],
+    "fights": [
+        ("daysAhead", "Show from ... days before", "int", {"min": 1, "max": 14, "default": 5,
+                                                          "help": "The card shows this many days before fight night"}),
+        ("pageDelay", "Time on each card", "duration", {"default": "5s"}),
+        ("liveTime", "Time on the live round", "duration", {"default": "15s"}),
+    ],
     "clock": [
         ("style", "Style", "select", {"options": [["nextUp", "Clock + next fixtures"], ["classic", "Big clock"]],
                                       "default": "classic"}),
@@ -599,6 +605,8 @@ def board_title(b: dict) -> str:
         return named.get(key) or (LEADERBOARDS[key].name if key in LEADERBOARDS else str(b.get("league")))
     if kind == "countdown":
         return "%s countdown" % (b.get("team") or "Match")
+    if kind == "fights":
+        return "Fight night (UFC)"
     return {"fpl": "Fantasy Premier League", "gifs": "Your GIFs", "text": "Message", "spotify": "Spotify",
             "weather": "Weather", "stocks": "Stocks", "clock": "Clock",
             "fixtures": "Coming up"}.get(kind, kind.title())

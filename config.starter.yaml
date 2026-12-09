@@ -254,6 +254,11 @@ boards:
     horizontal: true
     showLogo: true
 
+  - type: fights               # fight night: a UFC card in fight week (Settings: Fight night)
+    league: ufc
+    enabled: false
+    daysAhead: 5
+
   # ---------------- OTHER ----------------
   - type: weather
     enabled: false             # switched on by the Setup page once you pick your town

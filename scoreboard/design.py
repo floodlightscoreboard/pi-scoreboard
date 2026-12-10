@@ -63,6 +63,7 @@ _mode = "day"
 _pitch_mm = 4.0
 _style = "floodlight"
 STYLES = ("floodlight", "classic")
+_look_label = None          # looks.py's label hook while a retro look is on (W47/W48), else None
 
 
 def set_style(name) -> None:
@@ -138,6 +139,12 @@ IDENTITY = {
     "TYRE_SOFT": (230, 30, 30), "TYRE_MEDIUM": (255, 200, 0), "TYRE_HARD": (230, 230, 230),   # F1 tyre strips
     "TYRE_INTER": (40, 200, 60), "TYRE_WET": (40, 110, 255),
     "FIREWORK_RED": (230, 60, 60), "FIREWORK_BLUE": (90, 140, 255), "FIREWORK_PINK": (220, 90, 220),  # New Year's Eve
+    # the retro looks (W47/W48, premium retro.py): Teletext's eight colours, amber dots, flaps
+    "TT_RED": (255, 0, 0), "TT_GREEN": (0, 255, 0), "TT_YELLOW": (255, 255, 0), "TT_BLUE": (0, 0, 255),
+    "TT_MAGENTA": (255, 0, 255), "TT_CYAN": (0, 255, 255), "TT_WHITE": (255, 255, 255), "TT_SEA": (0, 0, 130),
+    "AMBER_DOT": (255, 140, 0), "AMBER_UNLIT": (34, 16, 0),
+    "FLAP_TILE": (38, 38, 40), "FLAP_EDGE": (120, 120, 125), "FLAP_INK": (240, 240, 235),
+    "SLOT_PAINT": (0, 52, 24), "SLOT_NUMBER": (235, 235, 225), "SLOT_LETTER": (255, 205, 0),   # the half-time board
 }
 
 
@@ -270,7 +277,10 @@ def fit_title(s: str, role: str, width: int) -> str:
 # ------------------------------------------------------------------ components
 def label(img, left: str, right: str = "", right_col: Optional[RGB] = None, right_role: str = "label"):
     """The unlit label line (y 0-6): 3x5 QUIET text, no band. A reading on the right (a minute, a
-    score) can be in 5x7 with right_role="data", so it reads from the sofa."""
+    score) can be in 5x7 with right_role="data", so it reads from the sofa. In the Teletext look
+    (looks.py, W47) it's the page header instead."""
+    if _look_label is not None and _look_label(img, left, right, right_col, right_role):
+        return
     if left:
         text(img, 1, 0, left, "label", c("QUIET"))
     if right:

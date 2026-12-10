@@ -283,6 +283,13 @@ SECTIONS = [
     ('Look', [
         (('display', 'boardStyle'), 'Board style', 'select',
          {'options': [['floodlight', 'Floodlight'], ['classic', 'Classic (the original 2026 look)']], 'default': 'floodlight', 'help': 'Floodlight is the current design; Classic is the original'}),
+        (('display', 'retroLook'), 'Retro look', 'select',
+         {'options': [['none', 'Off'], ['teletext', 'Teletext'], ['amber', 'Amber dot-matrix'], ['splitflap', 'Split-flap']],
+          'default': 'none', 'help': 'The whole board in a retro look, on the Floodlight layouts. Celebrations, '
+                                     'your GIFs and Spotify stay in full colour'}),
+        (('halfTimeBoard',), 'Half-time and full-time boards', 'bool',
+         {'default': False, 'help': 'The other half-time scores in your leagues, slotted in by hand, and the '
+                                    'full-time scores when a round of games has finished'}),
         (('fontSet',), 'Lettering', 'select',
          {'options': [['brochure', 'A - Brochure'], ['arcade', 'B - Arcade'], ['silkscreen', 'C - Screen'], ['classic', 'D - Classic LED']], 'default': 'brochure', 'help': 'Shows on the panel after the current board'}),
         (('crestStyle',), 'Club crests', 'select',
@@ -639,6 +646,7 @@ PREMIUM_PATHS = {
     "celebrations.replayBanner": "celebrations", "celebrations.scale": "celebrations",
     "matchDay.startBefore": "matchday", "matchDay.keepAfter": "matchday", "matchDay.autoMode": "matchday",
     "matchDay.cardTime": "matchday", "matchDay.groundWeather": "matchday", "matchDay.otherBoards": "matchday",
+    "display.retroLook": "retro", "halfTimeBoard": "retro",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 
@@ -751,6 +759,9 @@ def summary(gid: str, cfg: dict, boards: list, live: dict) -> str:
             return "%s · %d s behind live" % (t.get("label", ""), t.get("delay", 0))
         if gid == "look":
             style = {"floodlight": "Floodlight", "classic": "Classic"}.get(str(disp.get("boardStyle", "floodlight")), "Floodlight")
+            retro = {"teletext": "Teletext", "amber": "Amber", "splitflap": "Split-flap"}.get(str(disp.get("retroLook", "none")))
+            if retro:
+                style = retro
             w, h = live.get("panel") or (0, 0)
             return style + (" · %d × %d" % (w, h) if w else "") + " · calibration, test cards, crests"
         if gid == "match":

@@ -462,6 +462,13 @@ class LeagueBoard(Board):
 
     def _logo(self, t: Team, size: int, fade_right: bool) -> Image.Image:
         box = render.canvas(size, self.height)
+        from .. import looks
+        if looks.on():                   # a retro look: the crest as a block in the club's colour
+            from ..cards import club_colour
+            blk = looks.crest(size, size, t.abbr, club_colour(t, self.lg.sport))
+            if blk is not None:
+                box.paste(blk, (0, (self.height - size) // 2))
+                return box
         logo = self.ctx.logos.get(t.logo, (size, size), self.key, t.abbr, t.id, name=t.name)
         if logo is None:
             badge = render.draw_box_badge(size, min(size, self.height), t.abbr,

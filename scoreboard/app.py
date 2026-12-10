@@ -287,6 +287,9 @@ class App:
         datefmt.configure(self.cfg)              # day-month or month-day (Setup › Where you are)
         design.set_pitch((self.cfg.get("display") or {}).get("pitchMm", 4))
         design.set_style((self.cfg.get("display") or {}).get("boardStyle", "floodlight"))
+        from . import looks
+        if looks.configure(self.cfg) != "none":
+            design.set_style("floodlight")        # the retro looks are drawn on the Floodlight layouts
         from .config import duration as _dur
         self.ctx.stale_after = _dur(self.cfg.get("staleAfter"), 300.0)
         from .freshness import limits
@@ -772,11 +775,42 @@ class App:
             return self.wake.is_set()
         return self.wake.wait(seconds)
 
+    def _look_kind(self) -> str:
+        now = getattr(self, "_now", None)
+        return getattr(now[1], "kind", "") if now and now[0] == "board" and now[1] is not None else ""
+
+    def _look_frame(self, img):
+        """The frame in the retro look's colours (looks.py, W47/W48). Celebrations, your GIFs and
+        Spotify stay in full colour."""
+        from . import looks
+        if not looks.on() or getattr(self, "_celebrating", False):
+            return img
+        now = getattr(self, "_now", None)
+        if now and now[0] == "halftime":
+            return img
+        return looks.frame(img, self._look_kind())
+
+    def _flip_in(self, state: dict, base, img, banner) -> bool:
+        """Split-flap: the flaps whose character changed since the last frame of this board fall
+        over before the frame goes up (about 0.2 s). True when the board was asked to move on."""
+        from . import looks
+        if looks.look() != "splitflap" or getattr(self, "_celebrating", False):
+            return False
+        prev, state["flap_prev"] = state.get("flap_prev"), base
+        for f in looks.flips(prev, base):
+            out = self._dress(f)
+            self.display.show(self._look_frame(self._with_banner(out) if banner else out))
+            self.heartbeat = time.monotonic()
+            if self.wake.wait(0.06):
+                return True
+        return False
+
     def _slide(self, new_img):
         """Floodlight: the sweep (a band of light crosses, about 300 ms). Classic:
         a quick slide-up from what's on the panel to the next board's first frame."""
         old = self.display.last_frame
         H = self.display.height
+        new_img = self._look_frame(new_img)       # (the retro look's colours, W47/W48)
         if old is not None and old.size != new_img.size:
             return                               # a whole-panel picture (the panel test)
         from . import design
@@ -824,6 +858,9 @@ class App:
             why = ("rotation" if self._now[0] == "board" else self._now[0], self.current or "", "", "")
         tok = self.ctx.flight.begin(*why[:5])
         try:
+            from . import looks
+            if looks.on():                       # Teletext's page number and page search (W47)
+                scenes = looks.begin(self._now, list(scenes), why, self.display.width, self.display.height, self.ctx)
             self._play(scenes, transition)
         finally:
             self.ctx.flight.end(tok)
@@ -840,7 +877,10 @@ class App:
         weather service, say) used to end the whole board, which systemd then restarted into
         the same answer."""
         state = {"prev_delay": None}
+        from . import looks
+        n = len(scenes) if isinstance(scenes, (list, tuple)) else 0
         for i, scene in enumerate(scenes):
+            looks.set_sub(i, n)                   # Teletext's 1/4
             try:
                 if self._play_scene(i, scene, transition and i == 0, state):
                     return
@@ -916,7 +956,9 @@ class App:
             img = self._dress(snow.under(base, self._snow_tick()) if snow else base)
             out = self._with_banner(img) if banner else img
             drawn = time.monotonic() - t0            # this frame's drawing, if not drawn ahead
-            self.display.show(out)
+            if self._flip_in(state, base, img, banner):
+                return True
+            self.display.show(self._look_frame(out))
             self.heartbeat = time.monotonic()
             self.pacing.frame(self.heartbeat, prev_delay, busy=drawn)
             state["prev_delay"] = prev_delay = delay
@@ -937,7 +979,7 @@ class App:
                 if falling:               # the next frame of the snow loop under the held frame
                     img = self._dress(snow.under(base, self._snow_tick()))
                 if on or banner or falling:   # (and another league's goal sliding over this frame)
-                    self.display.show(self._with_banner(img) if on else img)
+                    self.display.show(self._look_frame(self._with_banner(img) if on else img))
                     banner = on
                 if not self._celebrating and self.ctx.celebrations.pending():
                     self._celebrate()
@@ -1211,7 +1253,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("reel", "morning", "programme", "almanac", "paused")
+    BETWEEN = ("reel", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1335,6 +1377,118 @@ class App:
             return False
         membership.shown()
         self.play([sc], transition=True, why=("paused", "premium updates paused", "premium", "between boards"))
+        return True
+
+    # ---- the half-time board (W48, premium halftime.py)
+    HT_LOOK_EVERY = 60.0         # seconds between looks at the leagues' games
+    FT_WINDOW = 30 * 60.0        # the full-time board: within half an hour of a round finishing
+
+    def _halftime_on(self):
+        from . import premium
+        if not self.cfg.get("halfTimeBoard", False) or self.ctx.spoiler():
+            return None
+        return premium.module("halftime")
+
+    def _halftime_games(self) -> dict:
+        """{"ht": [...], "ft": [...], "mine_ht": bool}: games in the football and rugby leagues on your
+        boards at half time, and the last round (games that kicked off together today, two or more)
+        if it has all finished - never your own games, nor any the spoiler rules would give away.
+        Worked out at most once a minute."""
+        now = time.monotonic()
+        held = self.__dict__.get("_ht_held")
+        if held and now - held[0] < self.HT_LOOK_EVERY:
+            return held[1]
+        from .cards import is_half_time
+        mine = list(getattr(self, "_mine", []) or [])
+        ht, rounds, seen, mine_ht = [], {}, set(), False
+        today = self.ctx.clock.local(self.ctx.clock.now()).date()
+        for b in self.boards:
+            lg = getattr(b, "lg", None)
+            if getattr(b, "kind", "") != "league" or not b.enabled or lg is None or lg.sport not in ("soccer", "rugby"):
+                continue
+            try:
+                sb = b._scoreboard()
+            except Exception as e:
+                log.debug("half-time board %s: %s", b.name, e)
+                continue
+            if not sb.ok:
+                continue
+            rec = getattr(self.ctx, "recording", None)
+            if rec is not None and rec.hides_league(b.key):
+                continue
+            for g in sb.games:
+                if g.id in seen or g.start is None:
+                    continue
+                seen.add(g.id)
+                yours = g.involves(mine + list(getattr(b, "favs", []) or []))
+                if yours:
+                    mine_ht = mine_ht or (g.state == "in" and is_half_time(g))
+                    continue
+                if getattr(g, "hidden", False) or b.spoils(g):
+                    continue
+                left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)
+                row = {"id": g.id, "start": g.start, "home": left.short_name or left.abbr, "away": right.short_name or right.abbr,
+                       "hs": left.score or "0", "as": right.score or "0", "state": g.state}
+                if g.state == "in" and is_half_time(g):
+                    ht.append(row)
+                if self.ctx.clock.local(g.start).date() == today:
+                    rounds.setdefault(g.start, []).append(row)
+        ht.sort(key=lambda r: (r["start"], r["home"]))
+        ft = []
+        done = [k for k, rs in rounds.items() if len(rs) >= 2 and all(r["state"] == "post" for r in rs)]
+        if done:
+            last = max(done)
+            seen_at = self.__dict__.setdefault("_ft_seen", {})
+            first = seen_at.setdefault(last, now)
+            if now - first <= self.FT_WINDOW and last not in self.__dict__.setdefault("_ft_shown", set()):
+                ft = [dict(r, key=last) for r in sorted(rounds[last], key=lambda r: r["home"])]
+        out = {"ht": ht, "ft": ft, "mine_ht": mine_ht}
+        self.__dict__["_ht_held"] = (now, out)
+        return out
+
+    def _halftime_due(self, own: bool = False) -> bool:
+        if self._halftime_on() is None or getattr(self, "_celebrating", False) or not self.screen_on():
+            return False
+        got = self._halftime_games()
+        new_ht = [r for r in got["ht"] if r["id"] not in self.__dict__.get("_ht_shown", set())]
+        if own:
+            return got["mine_ht"] and bool(new_ht)
+        return len(got["ht"]) >= 2 and bool(new_ht) or bool(got["ft"])
+
+    def _halftime_spot(self, own: bool = False) -> bool:
+        """The half-time board between boards (two or more other games at half time), after your own
+        half-time card (one or more), and the full-time board once per round. Once per half-time spell."""
+        try:
+            if self.wake.is_set() or not self._halftime_due(own):
+                return False
+            mod = self._halftime_on()
+            got = self._halftime_games()
+            W, H = self.display.width, self.display.height
+            shown = self.__dict__.setdefault("_ht_shown", set())
+            if (own or len(got["ht"]) >= 2) and any(r["id"] not in shown for r in got["ht"]):
+                rows, full = got["ht"], False
+                shown.update(r["id"] for r in rows)
+            elif got["ft"] and not own:
+                rows, full = got["ft"], True
+                self.__dict__.setdefault("_ft_shown", set()).add(rows[0]["key"])
+            else:
+                return False
+            scenes = mod.scenes(rows, full, W, H)
+        except Exception as e:
+            log.warning("half-time board: %s", e)
+            return False
+        if not scenes:
+            return False
+        what = "full-time scores" if full else "half-time scores"
+        was = (self.current, getattr(self, "_now", None))
+        self.current = what
+        self._now = ("halftime", None)       # (its own paint in every retro look)
+        try:
+            self.play(scenes, transition=True, why=("between", what, "halftime",
+                                                    "after your half-time card" if own else "between boards"))
+        finally:
+            if own:
+                self.current, self._now = was
         return True
 
     def _league_board(self, key: str):
@@ -1749,6 +1903,7 @@ class App:
                 self.play([scene], why=("live", "your live game", "live", "a favourite is playing",
                                         getattr(self, "_sticky_age", 0)))
                 self._party_spot()           # the predictor's half-time table
+                self._halftime_spot(own=True)  # the other half-time scores, after yours (W48)
                 if self.wake.is_set():       # "Next board" pressed: take the break now
                     self.skip = False
                     self.wake.clear()

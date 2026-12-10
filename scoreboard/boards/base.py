@@ -64,10 +64,16 @@ class Board:
 
     def safe_scenes(self) -> List[Scene]:
         try:
-            return self.fresh(self.scenes)
+            return self.fresh(self._look_scenes)
         except Exception:
             log.exception("board %s failed to draw", self.name)
             return []
+
+    def _look_scenes(self) -> List[Scene]:
+        """The retro look's own pages for this board (looks.py, W47/W48), else the board's own."""
+        from .. import looks
+        alt = looks.board_scenes(self) if looks.on() else None
+        return self.scenes() if alt is None else alt
 
     def fresh(self, make, what: str = "") -> List[Scene]:
         """make() (this board's scenes, its live game, its live scores) under the freshness

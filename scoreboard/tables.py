@@ -527,6 +527,11 @@ def live_result(board):
 
 
 def standings_scene(board, groups, live=None) -> Optional[Scene]:
+    from . import looks
+    if looks.on():                                   # Teletext's P324, split-flap rows (W47/W48)
+        alt = looks.table(board, groups, live)
+        if alt is not None:
+            return alt
     sc = board.standings_cfg
     view = str(sc.get("view") or "auto").lower()
     limit = int(sc.get("limitPlayers", sc.get("limit", 0)) or 0)

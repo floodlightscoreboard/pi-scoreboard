@@ -1165,6 +1165,7 @@ class ESPN:
                 "h2h": _recent(data.get("headToHeadGames")),
                 "subs": _subs(data),
                 "added_time": (slim.added_time(data) if data.get("commentary") else data.get("_addedTime")) or [],
+                "drive": (slim.current_drive(data) if data.get("drives") else data.get("_drive")) or {},
                 **_officials(data)}
 
     def teams(self, lg: League, ttl: float = 86400.0) -> List[Team]:

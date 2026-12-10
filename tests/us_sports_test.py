@@ -79,7 +79,7 @@ from scoreboard import premium as _premium  # noqa: E402
 PACK = _premium.installed()          # the premium pack's parts only run with it
 occ = [ussports.occasion(n) for n in ("Super Bowl LXI", "AFC Wild Card Playoffs", "NBA Finals - Game 4",
                                       "NBA Finals - Game 7", "East First Round - Game 7", "Regular Season")]
-check("big days from ESPN's notes: %s" % occ, occ == [("final", "SUPER BOWL", "CHAMPIONS"), ("playoff", "PLAYOFFS", ""),
+check("big days from ESPN's notes: %s" % occ, occ == [("final", "SUPER BOWL LXI", "CHAMPIONS"), ("playoff", "PLAYOFFS", ""),
                                                       ("playoff", "NBA FINALS", ""), ("final", "NBA FINALS · GAME 7", "CHAMPIONS"),
                                                       ("playoff", "GAME 7", ""), None])
 if PACK:  # (premium)
@@ -98,7 +98,7 @@ if PACK:  # (premium)
     got = oc.detect("nfl", LEAGUES["nfl"], [gm("1", "KC", "PHI", "Super Bowl LXI"), gm("2", "BUF", "MIA", "AFC Wild Card Playoffs"),
                                             gm("3", "DAL", "GB", "NFC Wild Card Playoffs")], res=None)
     check("the Super Bowl is everyone's big day, a playoff game only yours: %s" % [(o.kind, o.title, o.focal.id) for o in got],
-          [(o.kind, o.title, o.focal.id) for o in got] == [("final", "SUPER BOWL", "1"), ("playoff", "PLAYOFFS", "2")])
+          [(o.kind, o.title, o.focal.id) for o in got] == [("final", "SUPER BOWL LXI", "1"), ("playoff", "PLAYOFFS", "2")])
 check("walk-out words", [ussports.walkout_word(s) for s in ("football", "basketball", "soccer")] == ["KICKOFF", "TIP-OFF", "KICK-OFF"])
 
 REC = os.path.join(HERE, "recordings", "us")

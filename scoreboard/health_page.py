@@ -154,6 +154,11 @@ email and IP addresses, tokens, your location, FPL ID and welcome message taken 
 </section>
 <section id="prem" aria-labelledby="h-pm" style="display:none"><h2 id="h-pm">Premium</h2>
 <div class="rows"><div class="r"><span class="l"><b id="pmt">…</b><small id="pms"></small></span></div></div>
+<div id="pmpz" style="display:none"><p class="note">Your Patreon membership has ended, so new versions of the pack aren't
+offered. The pack you have keeps working. Renew on <a id="pmj2" href="https://www.patreon.com/FloodlightScoreboard" target="_blank" rel="noopener">Patreon</a>
+and updates start again at the board's next check (or press Check for updates). The board shows a short reminder
+between boards, at most once an hour from 8am to 10pm.</p>
+<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pmless"> Remind me less (once a day)</label></div>
 <div id="pmcode" style="display:none;text-align:center"><p class="note">On your phone, scan this or go to <b id="pmurl"></b> and enter</p>
 <p style="font:700 30px/1.2 ui-monospace,monospace;letter-spacing:3px;margin:6px 0" id="pmc"></p>
 <img id="pmqr" alt="QR code for the Premium sign-in page" width="180" height="180" style="border-radius:8px">
@@ -405,13 +410,16 @@ if(!onHash()||location.hash==='#update')wnLoad(false);
 let PMT=0;function prem(p){if(!p||!p.available){$('prem').style.display='none';return}$('prem').style.display='';if(p.join)$('pmj').href=p.join;
  const w=p.state==='waiting';$('pmcode').style.display=w?'':'none';$('pmx').style.display=w?'':'none';
  $('pmgo').style.display=!w&&!p.linked?'':'none';$('pmun').style.display=p.linked&&!w?'':'none';$('pmin').style.display=p.linked&&!p.pack&&!w?'':'none';
- $('pmt').textContent=p.linked?'Unlocked':'Not unlocked';
- $('pms').textContent=p.linked?(p.pack?'Premium pack '+p.pack+' installed · updates come with Check for updates':'Linked to your membership · install the pack below'):(p.message||'Free version');
+ const pz=!!(p.linked&&p.membership&&p.membership.paused);$('pmpz').style.display=pz?'':'none';
+ if(pz){$('pmless').checked=!!p.membership.less;if(p.join)$('pmj2').href=p.join}
+ $('pmt').textContent=p.linked?(pz?'Premium updates paused':'Unlocked'):'Not unlocked';
+ $('pms').textContent=pz?'Membership ended'+(p.pack?' · Premium pack '+p.pack+' still installed and working':''):p.linked?(p.pack?'Premium pack '+p.pack+' installed · updates come with Check for updates':'Linked to your membership · install the pack below'):(p.message||'Free version');
  if(w){if($('pmc').textContent!==p.code){$('pmc').textContent=p.code;$('pmqr').src='/api/premium/qr.png?c='+encodeURIComponent(p.code)}
   $('pmurl').textContent=(p.url||'').replace(/^https?:\/\//,'');clearTimeout(PMT);PMT=setTimeout(premLoad,3000)}}
 function premLoad(){fetch('/api/premium',{cache:'no-store'}).then(r=>r.json()).then(prem).catch(()=>{})}
 function premPost(u){return fetch(u,{method:'POST'}).then(r=>r.json()).then(p=>{if(p.ok===false)toast(p.error,true);prem(p)}).catch(()=>toast(FAIL,true))}
-$('pmgo').onclick=()=>premPost('/api/premium/link');$('pmx').onclick=()=>premPost('/api/premium/cancel');
+$('pmgo').onclick=()=>premPost('/api/premium/link');
+$('pmless').onchange=()=>premPost('/api/premium/remind?less='+($('pmless').checked?1:0));$('pmx').onclick=()=>premPost('/api/premium/cancel');
 $('pmun').onclick=()=>$('pmuc').classList.add('show');$('pmun2').onclick=()=>$('pmuc').classList.remove('show');
 $('pmuy').onclick=()=>{$('pmuc').classList.remove('show');premPost('/api/premium/unlink')};
 $('pmin').onclick=()=>{if(BUSY)return;BUSY=true;$('pmin').disabled=true;$('update').scrollIntoView({block:'start'});$('busy').textContent='Downloading…';steps('steps',[],null);

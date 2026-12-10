@@ -1211,7 +1211,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("reel", "morning", "programme", "almanac")
+    BETWEEN = ("reel", "morning", "programme", "almanac", "paused")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1313,6 +1313,29 @@ class App:
         class _Kind:
             kind = name = key = "almanac"
         return bool(al.enabled and self.ctx.profiles.allows(_Kind()) and al.spot(self.ctx.spoiler()) is not None)
+
+    def _paused_due(self) -> bool:
+        """Premium updates paused (membership.py): the reminder is due, and nothing it would interrupt is on."""
+        from . import membership
+        if self.ctx.spoiler() or getattr(self, "_celebrating", False) or not self.screen_on():
+            return False
+        if not membership.reminder_due(self.ctx.clock.local(self.ctx.clock.now()).hour):
+            return False
+        return not self._fav_playing()
+
+    def _paused_spot(self) -> bool:
+        if self.wake.is_set() or not self._paused_due():
+            return False
+        from . import membership
+        from .scenes import Static
+        try:
+            sc = Static(membership.card(self.display.width, self.display.height), membership.CARD_TIME)
+        except Exception as e:
+            log.debug("paused card: %s", e)
+            return False
+        membership.shown()
+        self.play([sc], transition=True, why=("paused", "premium updates paused", "premium", "between boards"))
+        return True
 
     def _league_board(self, key: str):
         """The league board for a competition, if it's on."""
@@ -1618,6 +1641,11 @@ class App:
             self.ctx.kickoffs.save()
         except Exception as e:
             log.debug("kick-offs: %s", e)
+        try:
+            from . import membership
+            membership.tick(lambda: self.cfg)        # the daily look at the Premium membership
+        except Exception as e:
+            log.debug("membership: %s", e)
         if self.screen_on():
             try:
                 self._new_year()

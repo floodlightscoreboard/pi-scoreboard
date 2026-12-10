@@ -1408,6 +1408,15 @@ A new version is also watched for its first minute and a half. If it can't start
 row - the board puts the previous version and your settings back by itself and starts that instead, so the
 control page comes back without anyone needing a keyboard or SSH. The Health page then says which version
 was undone. (This works from the update after this one: the version doing the installing sets the watch.)
+
+**Premium updates.** A board linked to a Patreon membership (Health › Premium) gets new versions of the premium
+pack while the membership is active. It asks the licence server once a day by itself, and whenever you press
+Check for updates. If the membership ends (after a week's grace for a failed payment), **the pack keeps working**:
+only new versions stop. Health › Premium then says *Premium updates paused*, and the board shows a short reminder
+between boards - *PREMIUM UPDATES PAUSED · RENEW ON PATREON*, with a QR code for the Patreon page - for five seconds
+at most once an hour, from 8am to 10pm, never during your live game, a celebration, spoiler mode or with the screen
+off. Tick **Remind me less** there for once a day. Renewing stops it at the next check; unlinking the board stops
+it too.
 """),
 ]
 

@@ -13,6 +13,12 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.1", "Premium updates paused", [
+        "**A friendly reminder when a Premium membership ends.** The pack keeps working; only new versions stop. "
+        "Health \u203a Premium says so, and the board shows a short reminder with a QR code for Patreon at most once "
+        "an hour from 8am to 10pm (never during your game). **Remind me less** makes it once a day.",
+        "The board now checks its Premium membership by itself once a day.",
+    ]),
     ("2026.12.12.2", "A fix for live matches", [
         "**Celebrations and live events are back.** Since 2026.12.10.1 a slip in the board's background work "
         "stopped the live event engine (goal and try celebrations, live alerts), match recordings, FPL live "

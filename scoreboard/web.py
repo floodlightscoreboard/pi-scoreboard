@@ -146,8 +146,9 @@ def serve(app, port: int):
     def premium_status() -> dict:
         from . import licence
         from .updater import pack_version
+        from . import membership
         out = {"available": bool(licence.server(app.cfg)), "linked": licence.has_key(),
-               "pack": pack_version(), "join": licence.JOIN_URL}
+               "pack": pack_version(), "join": licence.JOIN_URL, "membership": membership.health()}
         if linking["linker"] is not None:
             st = linking["linker"].status()
             out.update({k: st[k] for k in ("state", "code", "url", "expires_in", "message") if k in st})
@@ -953,6 +954,10 @@ def serve(app, port: int):
                 except ValueError as e:
                     return self._json(400, {"ok": False, "error": str(e)})
                 return self._json(200, r)
+            if u.path == "/api/premium/remind":
+                from . import membership
+                membership.set_less(q.get("less", ["0"])[0] in ("1", "true", "on"))
+                return self._json(200, dict(premium_status(), ok=True))
             if u.path in ("/api/premium/link", "/api/premium/cancel", "/api/premium/unlink"):
                 from . import licence
                 try:

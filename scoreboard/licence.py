@@ -128,11 +128,21 @@ def latest(cfg: Optional[dict], board_version: Optional[str] = None, channel: st
                          headers={"Authorization": "Bearer " + key(), "User-Agent": "pi-scoreboard/%s" % version()},
                          timeout=TIMEOUT)
     except requests.RequestException:
+        try:
+            from . import membership
+            membership.note(0)               # no answer: the membership's state stands; ask again in an hour
+        except Exception as e:
+            log.debug("membership: %s", e)
         raise LicenceError("Couldn't reach the licence server. Is the Pi online?")
     try:
         body = r.json()
     except ValueError:
         body = {}
+    try:
+        from . import membership
+        membership.note(r.status_code if r.status_code in (200, 401, 402) else 0, str(body.get("message") or ""))
+    except Exception as e:
+        log.debug("membership: %s", e)
     if r.status_code == 401:
         raise LicenceError("This board isn't linked any more. Unlock Premium again on Health.")
     if r.status_code == 402:
@@ -153,6 +163,8 @@ def unlink(cfg: Optional[dict]):
         except LicenceError as e:
             log.warning("unlink: %s (the key is forgotten here anyway)", e)
     forget()
+    from . import membership
+    membership.forget()                  # no more "updates paused" reminders
 
 
 class Linker:

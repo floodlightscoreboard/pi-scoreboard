@@ -411,6 +411,14 @@ FIELD_HELP: Dict[str, str] = {
                         "in, the crests slide in from the edges, *KICK-OFF* with the competition and ground, then "
                         "the live card. It follows TV Sync, so it plays as your stream kicks off. Never after a "
                         "restart mid-game, in Spoiler mode, for a game you're recording, or at night.",
+    "display.retroLook": "**Retro look** (Premium): the whole board as **Teletext**, an **amber dot-matrix** or "
+                         "**split-flaps**, on the Floodlight layouts. Celebrations, your GIFs and Spotify stay in "
+                         "full colour; crests become blocks in club colours. See [the retro looks](#t-retro).",
+    "halfTimeBoard": "**Half-time and full-time boards** (Premium): when two or more other games in your football "
+                     "and rugby leagues are at half time, the old ground's board with the scores slotted in by "
+                     "hand, lettered A-H; after your own half-time card, the same for the others; and the "
+                     "full-time scores when a round of games has finished. Never your game, never in Spoiler mode. "
+                     "See [the retro looks](#t-retro).",
     "matchDayColours": "**Your club's colours on match day**: on a day one of your teams plays, the Rail along the "
                        "bottom of every board and its page marks take that team's colour, from the morning to "
                        "midnight (Floodlight style). A final or another big day keeps its gold. With two of your "
@@ -1140,6 +1148,32 @@ boards (their match pages too) until the last final whistle, for testing.
   the winners' colours falls round the final's name, the winners and *CHAMPIONS*. When the winners are your team,
   your own celebration plays first and ends with the confetti in your colours.
 """),
+    ("retro", "The retro looks and the half-time board", """
+Choose a look under **Setup › Panel look › Retro look**. It's for the whole board, drawn on the Floodlight layouts;
+**Off** gives you Floodlight or Classic as before.
+
+- **Teletext.** Every board has its own page and a header in Teletext's blue: *P302* football, *P330* rugby,
+  *P324* tables, *P401* weather, *P101* messages, and the clock as the index page *P100*. A board starts with the
+  page search (the number counting up to it), pages with more than one screen count *1/4, 2/4...*, and only
+  Teletext's eight colours are used. The clock has double-height time and the four coloured links; a football or
+  rugby board is results pages, three games a page (live scores in green, yours in yellow), then its table; the
+  weather is the map with Scotland, the North and the South (in the UK; elsewhere your own place), then your
+  forecast.
+- **Amber dot-matrix.** Every board in amber. The clock, your live score (with the minute taking its turn), the
+  countdown and short messages are in big dots, one lit LED in every other; longer messages scroll.
+- **Split-flap.** The clock, your live score, *Coming up* and the tables are on flap tiles that flip over when a
+  character changes - the minute on the clock, a goal. The other boards keep their own colours.
+
+In every look celebrations, your GIFs and Spotify stay in full colour, and crests become blocks in club colours.
+US sports keep their own live cards (and the NFL drive tracker) in the look's colours.
+
+**The half-time board** (switch it on with **Half-time and full-time boards**, also under Panel look) is the old
+ground's scoreboard in green paint: first which letter is which match, then the scores slotted in one game at a
+time, as by hand. It shows between boards when two or more other games in your football and rugby leagues are at
+half time, and after your own half-time card as a round-up of the others - once each half-time. When a round of
+games that kicked off together has finished, the full-time board shows once. Your own games are never on it, and
+it's never shown in Spoiler mode. It looks the same in every look.
+"""),
     ("panel", "Your panel: sizes, wiring and the panel test", """
 The board is designed on two 64x32 panels side by side (128x32), and it runs on other layouts too. Set yours
 under **Setup › Run setup again**, step 1 *Your panel*: pick the layout (each box is one panel, as you look at the
@@ -1680,7 +1714,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
 PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
-                  "nflextras"}
+                  "nflextras", "retro"}
 
 
 def _topic(anchor: str, title: str, text: str) -> str:

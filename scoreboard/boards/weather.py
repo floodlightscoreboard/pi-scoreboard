@@ -205,6 +205,9 @@ class WeatherBoard(Board):
 
     def prefetch(self):
         self._data()
+        from .. import looks
+        if looks.on():
+            looks.prefetch(self)          # Teletext's P401 map: three more places (W47)
 
     def matters(self) -> bool:
         """Weather worth a board of its own: rain on the way or likely today,

@@ -316,7 +316,13 @@ def swatch(img: Image.Image, x: int, y: int, h: int, color, w: int = 2):
 
 def logo_box(logos, url, w: int, h: int, league: str, abbr: str = "", team_id: str = "",
              fallback_text: str = "", fallback_color=AMBER, name: str = "") -> Image.Image:
-    """A logo fitted and centred in a w x h black box, or an outlined text badge."""
+    """A logo fitted and centred in a w x h black box, or an outlined text badge. In a retro look
+    (looks.py), a block in the club's colour."""
+    from . import looks
+    if looks.on() and fallback_text:
+        blk = looks.crest(w, h, fallback_text, fallback_color)
+        if blk is not None:
+            return blk
     box = render.canvas(w, h)
     logo = lift(logos.get(url or None, (w, h), league, abbr, team_id, name=name))
     if logo is not None:

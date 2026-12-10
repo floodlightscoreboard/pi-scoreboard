@@ -13,6 +13,13 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.2", "Retro looks and the half-time board", [
+        "**Retro looks** (Premium). The whole board as Teletext (page numbers, the page search, results pages "
+        "and the weather map), an amber dot-matrix with big dots, or split-flaps that flip when a score "
+        "changes. Setup \u203a Panel look \u203a Retro look.",
+        "**The half-time board** (Premium). The other half-time scores in your leagues, slotted in by hand on "
+        "the old ground's board, and the full-time scores when a round finishes. Switch it on under Panel look.",
+    ]),
     ("2026.12.13.1", "Premium updates paused", [
         "**A friendly reminder when a Premium membership ends.** The pack keeps working; only new versions stop. "
         "Health \u203a Premium says so, and the board shows a short reminder with a QR code for Patreon at most once "

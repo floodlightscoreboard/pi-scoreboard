@@ -369,6 +369,11 @@ def message_card(board, msg: str) -> Image.Image:
 # ------------------------------------------------------------------ your team's live card
 def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: float = 0.0,
               hide: bool = False) -> Image.Image:
+    from . import looks
+    if looks.on():                                   # the retro look's own live page (W47/W48)
+        alt = looks.live_card(mday, g, key, lg, favs, t, hide)
+        if alt is not None:
+            return alt
     if lg.sport in ("football", "basketball", "hockey"):  # the US sports' own (uscards.py)
         from .uscards import live_card as us_card
         return us_card(mday, g, key, lg, favs, t, hide)

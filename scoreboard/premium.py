@@ -66,6 +66,9 @@ FEATURES = [
      "settings": [], "about": "a pitch that follows your team's drive, and the countdown and road to the Super Bowl"},
     {"key": "fplextras", "label": "FPL live banners", "modules": ["fplextras"], "settings": ["fpl.liveAlerts"],
      "about": "a banner when your FPL points go up during a gameweek"},
+    {"key": "retro", "label": "Retro looks and the half-time board", "modules": ["retro", "halftime"],
+     "settings": ["display.retroLook", "halfTimeBoard"],
+     "about": "the whole board as Teletext, an amber dot-matrix or split-flaps, and the half-time scores slotted in"},
     {"key": "panels", "label": "Bigger panels", "modules": ["zones", "tall"], "settings": [],
      "about": "2x2 and 128x64 layouts with companions or full-height designs"},
 ]

@@ -15,6 +15,7 @@ score on the card (the match page isn't delayed).
 """
 from __future__ import annotations
 
+import logging
 from typing import List, Optional
 
 from PIL import Image
@@ -24,6 +25,7 @@ from .cards import CREST, X0, X1, _bottom_line, centre_fit, club_colour, crests,
     roll_state, score_roll, surname
 from .design import box, c
 
+log = logging.getLogger(__name__)
 _RUNS = ussports.Runs()
 
 
@@ -78,6 +80,16 @@ def _rail(img, g, lg, ticks=()):
 def live_card(mday, g, key: str, lg, favs: List[str], t: float = 0.0, hide: bool = False,
               rail: bool = True) -> Image.Image:
     W, H = mday.W, mday.H
+    if lg.sport == "football" and not hide:
+        from . import premium
+        dt = premium.module("drivetracker")          # the NFL drive tracker (premium, Dec 2026)
+        if dt is not None:
+            try:
+                img = dt.card(mday, g, key, lg, favs, t, rail)
+                if img is not None:
+                    return img
+            except Exception as e:
+                log.debug("drive tracker: %s", e)
     img = render.canvas(W, H)
     left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)
     design.touchlines(img, club_colour(left, lg.sport), club_colour(right, lg.sport))

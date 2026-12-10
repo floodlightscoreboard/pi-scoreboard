@@ -13,6 +13,11 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.12.2", "A fix for live matches", [
+        "**Celebrations and live events are back.** Since 2026.12.10.1 a slip in the board's background work "
+        "stopped the live event engine (goal and try celebrations, live alerts), match recordings, FPL live "
+        "points and the Almanac catch-up from running. This puts them back.",
+    ]),
     ("2026.12.12.1", "Super Bowl season", [
         "**The drive tracker** (Premium). While your NFL team has the ball, the live card becomes a pitch with the "
         "line of scrimmage, the line to gain, the hash marks, both end zones and your drive so far.",

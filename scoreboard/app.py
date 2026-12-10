@@ -1614,15 +1614,15 @@ class App:
 
     def _watch_once(self, last_forget: float, last_fpl: float):
         """One round of the poller's work."""
+        try:
+            self.ctx.kickoffs.save()
+        except Exception as e:
+            log.debug("kick-offs: %s", e)
         if self.screen_on():
             try:
                 self._new_year()
             except Exception as e:
                 log.debug("new year: %s", e)
-        try:
-            self.ctx.kickoffs.save()
-        except Exception as e:
-            log.debug("kick-offs: %s", e)
             try:
                 self.ctx.events.poll()
             except Exception as e:

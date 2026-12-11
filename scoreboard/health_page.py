@@ -263,6 +263,7 @@ function load(){fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(h
    else if(s.state!=='ok'){sub=(s.ok_ago==null?'No answer yet':'Not answering · last answer '+ago(s.ok_ago))+(s.error?' · '+esc(s.error):'');cls=s.state==='fail'?'fail':'warn'}
    else sub='Last answer '+ago(s.ok_ago);
    if(sl.hits24)sub+=' · asked to slow down '+sl.hits24+(sl.hits24==1?' time':' times')+' in 24 h';
+   if(s.per_hour)sub+=' · '+s.per_hour+(s.per_hour==1?' request':' requests')+' in the last hour';
    return row(s.state==='ok'?'':s.state==='idle'?'none':s.state,esc(s.name),sub,null,cls)}).join(''):'<p class="note">No data fetched yet.</p>';
  const RS=h.results||{},RT=RS.tables||[],RM=RS.mended||[];
  $('results').innerHTML=(RT.length?RT.map(x=>row(x.state==='espn'?'':x.state==='results'?'warn':'fail',esc(x.league),esc(x.text),null,x.state==='espn'?'':'warn')).join(''):

@@ -163,8 +163,9 @@ def text(app, log_lines: int = 150) -> str:
                                              if not isinstance(v, (dict, list)))[:300])
     out += ["", "== Data sources"]
     for s in r.get("sources") or []:
-        out.append("%-24s %-5s ok %s, failed %s (last good %s)%s" % (
-            s.get("name", "")[:24], s.get("state", ""), s.get("ok", 0), s.get("failed", 0), _ago(s.get("ok_ago")),
+        out.append("%-24s %-5s ok %s, failed %s, %s in the last hour (last good %s)%s" % (
+            s.get("name", "")[:24], s.get("state", ""), s.get("ok", 0), s.get("failed", 0), s.get("per_hour", 0),
+            _ago(s.get("ok_ago")),
             ("; " + s["error"]) if s.get("error") else ""))
     kinds = sorted({b.kind for b in getattr(app, "boards", []) if getattr(b, "enabled", False)})
     out += ["", "== Boards on", ", ".join(kinds) or "none", "", "== Recent problems"]

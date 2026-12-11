@@ -888,6 +888,7 @@ class ESPN:
         self.clock = clock
         self._live: dict = {}
         self._mine_live: dict = {}        # competition -> when one of your games was last seen live (monotonic)
+        self._quiet: dict = {}            # today's list -> (next kick-off, anything on or just over) from its last reading
         self.clocks = ClockFixer(clock)
         self.tvsync = None                # TV Sync (tvsync.py): your games shown as your TV has them
         from .freshest import Freshest
@@ -977,21 +978,56 @@ class ESPN:
         leagues, tables, fixtures and the rest are held back."""
         return ttl < 60.0 and time.monotonic() - self._mine_live.get(lg.espn, -1e9) < 300.0
 
-    def _fast(self, ttl: float) -> float:
+    def _fast(self, ttl: float, lg: Optional[League] = None) -> float:
         """Poll every 10 s while one of your games is on (sharper TV Sync and celebrations); every 5 s
-        while a delay is set, so a score's arrival is known to within 5 s (TV Sync v2)."""
-        return min(ttl, self.tvsync.pace()) if self.tvsync is not None and self.tvsync.fast() else ttl
+        while a delay is set, so a score's arrival is known to within 5 s (TV Sync v2). Only the
+        competition your game is in (`lg`): until Dec 2026 every competition's list for today was
+        read at your game's pace while it was on - the La Liga list every 40 s or so on a Saturday
+        afternoon with United playing (the request count, 11 Dec 2026)."""
+        if self.tvsync is None or not self.tvsync.fast():
+            return ttl
+        if lg is not None and time.monotonic() - self._mine_live.get(lg.espn, -1e9) >= 300.0:
+            return ttl
+        return min(ttl, self.tvsync.pace())
+
+    QUIET_TTL = 900.0       # today's list with nothing on: every 15 minutes...
+    QUIET_LEAD = 45 * 60.0  # ...until 45 minutes before the next kick-off
+    JUST_OVER = 3 * 3600.0  # a game that kicked off in the last 3 hours keeps the usual pace
+
+    def _quiet_ttl(self, key: str, ttl: float) -> float:
+        """Today's list for a competition with nothing live, nothing about to start and nothing just
+        finished is read every 15 minutes, not every 2 (the request count, 11 Dec 2026: 20 quiet
+        competitions were most of a Saturday's 3,000 requests an hour)."""
+        q = self._quiet.get(key)
+        if q is None:
+            return ttl
+        nxt, busy = q
+        if busy:
+            return ttl
+        if nxt is None:
+            return max(ttl, self.QUIET_TTL)
+        secs = (nxt - self.clock.now()).total_seconds() - self.QUIET_LEAD
+        return max(ttl, min(self.QUIET_TTL, secs))
+
+    def _note_quiet(self, key: str, games) -> None:
+        now = self.clock.now()
+        busy = any(g.live or g.state == "in" or (g.start is not None and 0 <= (now - g.start).total_seconds() < self.JUST_OVER)
+                   or (g.state == "pre" and g.start is not None and g.start <= now) for g in games)
+        ahead = [g.start for g in games if g.state == "pre" and g.start is not None and g.start > now]
+        self._quiet[key] = (min(ahead) if ahead else None, busy)
 
     def scoreboard(self, lg: League, previous_days: int = 0, advance_days: int = 0,
                    live_ttl: float = 20.0, idle_ttl: float = 120.0) -> Scoreboard:
         url = SITE.format(sport=lg.sport, league=lg.espn, resource="scoreboard")
         if lg.weekly and previous_days == 0 and advance_days == 0:
             # NFL / college football: ESPN's default is the current week
-            ttl = self._fast(live_ttl) if self._live.get(url) else idle_ttl
+            ttl = self._fast(live_ttl, lg) if self._live.get(url) else self._quiet_ttl(url, idle_ttl)
             with self._watch() as rec:
                 sb = parse_scoreboard(self.http.get_json(url, ttl=ttl, params=self.q({"limit": "300"}),
                                                           essential=self._ess(lg, ttl)))
                 self._mend(lg, sb.games, ttl)
+            if sb.ok:
+                self._note_quiet(url, sb.games)       # a week with nothing on until Sunday: every 15 minutes
             self._note_mine(lg, sb.games)
             self._stale(rec, sb.games)
             self._live[url] = any(g.live for g in sb.games)
@@ -1012,7 +1048,7 @@ class ESPN:
         while day <= hi:
             key = "%s|%s" % (url, day)
             if self._live.get(key) or day == today:
-                ttl = self._fast(live_ttl) if self._live.get(key) else idle_ttl
+                ttl = self._fast(live_ttl, lg) if self._live.get(key) else self._quiet_ttl(key, idle_ttl)
             elif day < today:
                 ttl = 1800.0      # finished days rarely change
             else:
@@ -1021,8 +1057,10 @@ class ESPN:
                 part = parse_scoreboard(self.http.get_json(
                     url, ttl=ttl, params=self.q({"limit": "300", "dates": day.strftime("%Y%m%d")}),
                     essential=self._ess(lg, ttl)))
-                self._mend(lg, part.games, self._fast(live_ttl) if day >= today - timedelta(days=1) else ttl)
+                self._mend(lg, part.games, self._fast(live_ttl, lg) if day >= today - timedelta(days=1) else ttl)
             self._note_mine(lg, part.games)
+            if day == today and part.ok:
+                self._note_quiet(key, part.games)
             self._stale(rec, part.games)
             self._live[key] = any(g.live for g in part.games)
             if part.ok:
@@ -1045,13 +1083,20 @@ class ESPN:
     def day(self, lg: League, day, ttl: float) -> Scoreboard:
         """One ESPN day of fixtures/results (ESPN days run on US Eastern time)."""
         url = SITE.format(sport=lg.sport, league=lg.espn, resource="scoreboard")
-        if day == self.clock.now().date():
-            ttl = self._fast(ttl)
+        key = "%s|%s" % (url, day)
+        today = day == self.clock.now().date()
+        if today:
+            fast = self._fast(ttl, lg)
+            # a quiet day is quiet whoever asks: the alerts, Coming up, the countdown and the
+            # league boards all read this list, and the one asking most often used to set the pace
+            ttl = fast if fast < ttl else self._quiet_ttl(key, ttl)
         with self._watch() as rec:
             sb = parse_scoreboard(self.http.get_json(
                 url, ttl=ttl, params=self.q({"limit": "300", "dates": day.strftime("%Y%m%d")}),
                 essential=self._ess(lg, ttl)))
             self._mend(lg, sb.games, ttl)
+        if today and sb.ok:
+            self._note_quiet(key, sb.games)
         self._note_mine(lg, sb.games)
         self._note_clubs(lg, sb.games)
         self._stale(rec, sb.games)

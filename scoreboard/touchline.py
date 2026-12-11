@@ -21,6 +21,7 @@ crowdCard}`, all on. Football only (ESPN's rugby line-ups don't mark replacement
 """
 from __future__ import annotations
 
+import logging
 import re
 from typing import Dict, Iterator, List, Optional, Set, Tuple
 
@@ -28,6 +29,8 @@ from PIL import Image
 
 from . import design, render
 from .cards import play_secs, surname
+
+log = logging.getLogger(__name__)
 
 STALE = 180.0          # a sub or announcement this old when first seen isn't shown
 SPORTS = ("soccer",)
@@ -131,11 +134,15 @@ def _half_time(g) -> bool:
     return d in ("HT", "HALFTIME") or "HALFTIME" in d
 
 
+REPLAY_STALE = 420.0   # a goal this old when its shot reaches ESPN's commentary isn't replayed
+
+
 class Touchline:
     """What's new on the touchline in your games, each shown once."""
 
     def __init__(self):
         self.subs_on = self.added_on = self.crowd_on = True
+        self.replay_on = self.shotmap_on = False
         self._seen: Dict[str, Set] = {}
         self._first: Dict[str, float] = {}
 
@@ -144,6 +151,12 @@ class Touchline:
         self.subs_on = cfg.get("subsBoard", True) is not False
         self.added_on = cfg.get("addedTimeBoard", True) is not False
         self.crowd_on = cfg.get("crowdCard", True) is not False
+        self.replay_on = cfg.get("goalReplay", False) is True          # W08, Premium (goalreplay.py)
+        self.shotmap_on = cfg.get("shotMap", False) is True            # W11, Premium
+        from . import premium
+        k = premium.module("kits")
+        if k is not None:
+            k.configure(cfg)                                            # W18, Premium: shirts on the banners
 
     def scenes(self, g, sport: str, summ: dict, favs, tv=None, hide: bool = False, w: int = 128) -> list:
         """The touchline boards due in this game now (each once), for the front of its live card."""
@@ -187,8 +200,48 @@ class Touchline:
             seen.add(("crowd",))
             if summ.get("attendance") or summ.get("referee"):
                 out.append(Frames(crowd_frames(summ.get("attendance"), summ.get("referee") or ""), "the crowd"))
+        if self.replay_on or self.shotmap_on:
+            out += self._replays(g, summ, tv, seen, now)
         if len(self._seen) > 20:                 # games long over
             for k in list(self._seen)[:-10]:
                 self._seen.pop(k, None)
                 self._first.pop(k, None)
+        return out
+
+    def _replays(self, g, summ: dict, tv, seen: set, now: float) -> list:
+        """Premium (goalreplay.py): each goal in the game on a mini pitch once its shot is in ESPN's
+        commentary (W08), and every shot at half time (W11). Goals against too, in their colours."""
+        from . import premium
+        rp = premium.module("goalreplay")
+        shots = summ.get("shots") or []
+        if rp is None or not shots:
+            return []
+        if tv is not None:
+            shots = tv.filter_plays(g, shots)        # never ahead of the score on your TV
+        out = []
+        if self.replay_on:
+            for s in shots:
+                if s.get("kind") != "goal" or not s.get("id"):
+                    continue
+                key = ("replay", s["id"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                if (play_secs(s) or 0) >= now - REPLAY_STALE:
+                    try:
+                        sc = rp.replay_scene(g, s, summ)
+                    except Exception as e:
+                        log.warning("goal replay: %s", e)
+                        sc = None
+                    if sc is not None:
+                        out.append(sc)
+        if self.shotmap_on and _half_time(g) and ("shotmap",) not in seen:
+            seen.add(("shotmap",))
+            try:
+                sc = rp.shotmap_scene(g, shots, "HALF TIME")
+            except Exception as e:
+                log.warning("shot map: %s", e)
+                sc = None
+            if sc is not None:
+                out.append(sc)
         return out

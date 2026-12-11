@@ -268,6 +268,16 @@ class FixturesBoard(Board):
             pu = tall.Mapped(pu, lambda im: tall.pulse_tall(im, g, lg, plays or []))
         if pu is not None:
             out.append(pu)                  # the match story
+        tl = getattr(self.ctx, "touchline", None)
+        rp = premium.module("goalreplay") if tl is not None and tl.shotmap_on and lg.sport == "soccer" else None
+        if rp is not None and summ.get("shots"):
+            try:
+                sm = rp.shotmap_scene(g, summ["shots"], "FULL TIME")   # every shot (W11)
+            except Exception as e:
+                log.debug("shot map: %s", e)
+                sm = None
+            if sm is not None:
+                out.append(sm)
         return out
 
     def _list(self, items) -> Scene:

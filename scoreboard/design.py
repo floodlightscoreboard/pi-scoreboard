@@ -145,6 +145,8 @@ IDENTITY = {
     "AMBER_DOT": (255, 140, 0), "AMBER_UNLIT": (34, 16, 0),
     "FLAP_TILE": (38, 38, 40), "FLAP_EDGE": (120, 120, 125), "FLAP_INK": (240, 240, 235),
     "SLOT_PAINT": (0, 52, 24), "SLOT_NUMBER": (235, 235, 225), "SLOT_LETTER": (255, 205, 0),   # the half-time board
+    "SHOT_LINE": (34, 60, 40), "SHOT_NET": (150, 150, 150), "SHOT_NET_BACK": (70, 70, 70),     # replay and shot map
+    "KIT_DARK": (45, 45, 45), "KIT_LIGHT": (240, 240, 240),                                      # pixel kits
 }
 
 

@@ -185,6 +185,13 @@ SECTIONS = [
          {'default': True, 'help': "TODAY'S CROWD 73,814 and the referee (football)"}),
         (('matchDay', 'statsCard'), 'Stats card at half time and full time', 'bool',
          {'default': True}),
+        (('matchDay', 'goalReplay'), 'Goal replay (football)', 'bool',
+         {'default': False, 'help': 'Each goal in your games drawn on a mini pitch, from where it was struck into the '
+                                    'net, with the scorer, the distance and the foot'}),
+        (('matchDay', 'shotMap'), 'Shot map at half time and full time (football)', 'bool',
+         {'default': False, 'help': "Every shot in your games, each team's end side by side"}),
+        (('matchDay', 'pixelKits'), 'Shirts on the scorer banners', 'bool',
+         {'default': False, 'help': "The scorer's shirt, from the back, with the number, in the kit worn that day"}),
         (('matchDay', 'whatItMeans'), 'What it means, after full time', 'bool',
          {'default': True, 'help': 'The consequence, the gap and one fact: UP TO 2ND, 1 PT OFF TOP'}),
         (('matchDay', 'pulse'), 'The Pulse at half time and full time', 'bool',
@@ -647,6 +654,7 @@ PREMIUM_PATHS = {
     "matchDay.startBefore": "matchday", "matchDay.keepAfter": "matchday", "matchDay.autoMode": "matchday",
     "matchDay.cardTime": "matchday", "matchDay.groundWeather": "matchday", "matchDay.otherBoards": "matchday",
     "display.retroLook": "retro", "halfTimeBoard": "retro",
+    "matchDay.goalReplay": "goalreplay", "matchDay.shotMap": "goalreplay", "matchDay.pixelKits": "goalreplay",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 
@@ -981,6 +989,29 @@ def save_team_colours(config_path: str, club: str, colours, validate=None):
         if new != text:
             _write(config_path, new)
     return colours
+
+
+def save_team_shirt(config_path: str, club: str, shirt, validate=None):
+    """teamShirts: <club>: stripes in config.yaml; shirt None or "" = the built-in pattern (W18)."""
+    import re
+    from .style import SHIRTS
+    club = str(club or "").strip()
+    if not club or len(club) > 60 or not re.match(r"^[A-Za-z0-9 .&'()-]+$", club):
+        raise ValueError("unusual club name")
+    shirt = str(shirt or "").lower() or None
+    if shirt is not None and shirt not in SHIRTS:
+        raise ValueError("a shirt is plain, stripes, hoops or halves")
+    with _lock:
+        text = open(config_path, encoding="utf-8").read()
+        cfg = yaml.safe_load(text) or {}
+        if shirt is None and club not in (cfg.get("teamShirts") or {}):
+            return None
+        new = yamledit.apply(text, [(("teamShirts", club), shirt)])
+        if validate is not None:
+            validate(yaml.safe_load(new))
+        if new != text:
+            _write(config_path, new)
+    return shirt
 
 
 def move_board(config_path: str, index: int, step: int, validate=None) -> int:

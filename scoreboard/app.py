@@ -276,6 +276,7 @@ class App:
         from . import style
         style.set_font_set(self.cfg.get("fontSet"))
         style.set_team_colours(self.cfg.get("teamColours"))
+        style.set_team_shirts(self.cfg.get("teamShirts"))
         self.ctx.logos.set_style(self.cfg.get("crestStyle") or "smooth")
         self.ctx.logos.set_small(self.cfg.get("smallCrests"))
         from .colours import settings_from

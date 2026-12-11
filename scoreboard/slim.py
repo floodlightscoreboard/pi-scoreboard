@@ -65,6 +65,79 @@ def _s(v) -> str:
     return v if isinstance(v, str) else ""
 
 
+FOOT = (("left footed", "LEFT FOOT"), ("right footed", "RIGHT FOOT"), ("header", "HEADER"))
+
+
+def _num(v):
+    try:
+        return round(float(v), 1)
+    except (TypeError, ValueError):
+        return None
+
+
+def shots(data: dict) -> list:
+    """Every shot with a position, from the commentary (Dec 2026, the goal replay and shot map):
+    [{'id', 'clock', 'period', 'team', 'kind' (goal / on / off / blocked / own_goal), 'x', 'y', 'x2',
+    'y2', 'gy', 'player', 'athlete', 'foot', 'pen'}]. ESPN gives both teams attacking x = 100, y
+    across the pitch, 0-100. Kept as the commentary itself is dropped; empty where ESPN has no
+    positions (most leagues outside the big ones)."""
+    out = []
+    for c in data.get("commentary") or []:
+        play = c.get("play") if isinstance(c, dict) else None
+        if not isinstance(play, dict) or play.get("fieldPositionX") is None:
+            continue
+        kind_txt = _s((play.get("type") or {}).get("text") if isinstance(play.get("type"), dict) else "").lower()
+        text = (_s(play.get("text")) or _s(c.get("text"))).lower()
+        if "own goal" in kind_txt or "own goal" in text:
+            kind = "own_goal"
+        elif kind_txt.startswith("goal") or ("goal" in kind_txt and "scored" in kind_txt) or text.startswith("goal!"):
+            kind = "goal"
+        elif "block" in kind_txt:
+            kind = "blocked"
+        elif "on target" in kind_txt or "saved" in kind_txt:
+            kind = "on"
+        elif "shot" in kind_txt or "attempt" in kind_txt or "woodwork" in kind_txt or "post" in kind_txt:
+            kind = "off"
+        else:
+            continue                                  # a foul, a corner: has a position, isn't a shot
+        x, y = _num(play.get("fieldPositionX")), _num(play.get("fieldPositionY"))
+        if x is None or y is None:
+            continue
+        who = (play.get("participants") or [{}])[0] if isinstance(play.get("participants"), list) else {}
+        ath = who.get("athlete") if isinstance(who, dict) and isinstance(who.get("athlete"), dict) else {}
+        clock = play.get("clock") if isinstance(play.get("clock"), dict) else {}
+        period = play.get("period") if isinstance(play.get("period"), dict) else {}
+        out.append({"id": str(play.get("id") or ""), "clock": _s(clock.get("displayValue")),
+                    "period": int(period.get("number") or 0), "team": str((play.get("team") or {}).get("id") or ""),
+                    "kind": kind, "x": x, "y": y, "x2": _num(play.get("fieldPosition2X")),
+                    "y2": _num(play.get("fieldPosition2Y")), "gy": _num(play.get("goalPositionY")),
+                    "player": _s(ath.get("displayName")), "athlete": str(ath.get("id") or ""),
+                    "foot": next((w for k, w in FOOT if k in text), ""), "pen": "penalty" in kind_txt or
+                    "converts the penalty" in text or "penalty saved" in text or "penalty missed" in text})
+    out.sort(key=lambda s: (s["period"], _clock_secs(s["clock"])))
+    return out
+
+
+def _clock_secs(v: str) -> float:
+    m = re.match(r"\s*(\d+)(?:'?\s*\+\s*(\d+))?", v or "")
+    return (int(m.group(1)) + int(m.group(2) or 0)) * 60.0 if m else 0.0
+
+
+def kits(data: dict) -> dict:
+    """The kit each side wore: {team id: {'type': home / away / ..., 'color': '#rrggbb', 'alt': ...}}."""
+    out = {}
+    for r in data.get("rosters") or []:
+        if not isinstance(r, dict) or not isinstance(r.get("uniform"), dict):
+            continue
+        u = r["uniform"]
+        tid = str((r.get("team") or {}).get("id") or "")
+        col, alt = _s(u.get("color")).strip("#"), _s(u.get("alternateColor")).strip("#")
+        if tid and re.match(r"^[0-9a-fA-F]{6}$", col):
+            out[tid] = {"type": _s(u.get("type")).lower(), "color": "#" + col.lower(),
+                        "alt": ("#" + alt.lower()) if re.match(r"^[0-9a-fA-F]{6}$", alt) else ""}
+    return out
+
+
 def current_drive(data: dict) -> dict:
     """The NFL drive in progress from the match page (Dec 2026, the drive tracker): where it started
     ("KC 25"), whose it is, its plays and yards. {} between drives or for other sports."""
@@ -79,6 +152,8 @@ def current_drive(data: dict) -> dict:
 def _summary(data: dict) -> None:
     if data.get("commentary") and "_addedTime" not in data:
         data["_addedTime"] = added_time(data)
+    if data.get("commentary") and "_shots" not in data:
+        data["_shots"] = shots(data)
     if data.get("drives") and "_drive" not in data:
         data["_drive"] = current_drive(data)
     _drop(data, SUMMARY_DROP)

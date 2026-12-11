@@ -13,6 +13,13 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.4", "Easier on ESPN", [
+        "**Fewer requests to ESPN.** Your game's competition is still read every 10 seconds while you're "
+        "playing, but the others keep their usual pace, and a competition with nothing on today is read "
+        "every 15 minutes until 45 minutes before its next kick-off. About a third of the requests on a busy "
+        "Saturday afternoon, and a third on a quiet morning.",
+        "**Health** shows how many requests each site had in the last hour.",
+    ]),
     ("2026.12.13.3", "Goal replays, shot maps and shirts", [
         "**Goal replay** (Premium, football). Each goal in your games on a mini pitch, from where it was "
         "struck into the net, with the scorer, the distance and the foot. Setup \u203a Match day.",

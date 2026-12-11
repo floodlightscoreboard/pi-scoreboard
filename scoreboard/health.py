@@ -172,7 +172,9 @@ def report(app) -> dict:
                         "error": s.get("error", "") if state != "ok" else "",
                         "ok": s.get("ok", 0), "failed": s.get("failed", 0)})
     slow = http.slowdowns() if hasattr(http, "slowdowns") else {}
+    hourly = http.per_hour() if hasattr(http, "per_hour") else {}
     for src in sources:
+        src["per_hour"] = hourly.get(src["host"], 0)
         sl = slow.get(src["host"])
         if sl:
             src["slow"] = dict(sl, in_secs=round(sl["until"] - now) if sl.get("until") else None,

@@ -11,6 +11,7 @@ that it's out of date (a grey Rail and its age).
 """
 from __future__ import annotations
 
+import collections
 import contextlib
 import hashlib
 import json
@@ -195,6 +196,7 @@ class Http:
         # For offline testing: a function url -> JSON/bytes, or None to use network
         self.override: Optional[Callable[[str], Any]] = None
         self.status: Dict[str, dict] = {}       # per site: last success / failure (Health page)
+        self._sent: Dict[str, collections.deque] = {}   # per site: when each request went out, the last hour
         self._down: Dict[str, float] = {}       # site -> retry after (monotonic)
         self._fresh: Dict[str, float] = {}      # key -> when the data was last fetched (wall clock)
         self._written: Dict[str, float] = {}    # key -> when it was last saved to disk (monotonic)
@@ -505,6 +507,25 @@ class Http:
         ts = [t for k, t in list(self._fresh.items()) if k.startswith(key_prefix)]
         return time.time() - max(ts) if ts else None
 
+    def sent(self, url: str) -> None:
+        """A request went out to this site (Health: requests an hour, Dec 2026)."""
+        host = urlparse(url).netloc or url
+        now = time.monotonic()
+        with self._lock:
+            q = self._sent.setdefault(host, collections.deque())
+            q.append(now)
+            while q and now - q[0] > 3600:
+                q.popleft()
+
+    def per_hour(self) -> Dict[str, int]:
+        """Requests to each site in the last hour."""
+        now = time.monotonic()
+        with self._lock:
+            for q in self._sent.values():
+                while q and now - q[0] > 3600:
+                    q.popleft()
+            return {h: len(q) for h, q in self._sent.items() if q}
+
     def note(self, url: str, ok: bool, error: str = "", down: bool = True):
         """`down` False: this failure is about one address (404), so the site isn't skipped for it."""
         host = urlparse(url).netloc or url
@@ -624,6 +645,7 @@ class Http:
                     raise ConnectionError("the site hasn't got this address - retrying shortly")
                 self._check_up(url)                       # a site that asked us to slow down isn't asked at all
                 whole_changed = None
+                self.sent(url)
                 if self.override is not None:
                     data = self.override(key)
                 else:

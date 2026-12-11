@@ -1168,9 +1168,10 @@ boards (their match pages too) until the last final whistle, for testing.
 Four Premium extras for your games, each switched on under **Setup › Match day**:
 
 - **The kicker's tee** (rugby). After a conversion, penalty goal or drop goal in your games, the
-  celebration ends on the posts instead of the scorer banner: the kick going over, the kicker, and
-  their conversions today - a pip a conversion, lit when it went over, and 4/5. Penalty goals are
-  counted (PENALTIES: 2). A missed conversion shows the ball going wide. The other side's kicks show in
+  celebration ends on the tee instead of the scorer banner: the ball flies end over end through the
+  posts and they light up in the club's colours, then the kicker and their conversions today - a pip a
+  conversion, lit when it went over, and 4/5. Penalty goals are counted (2 TODAY). A missed conversion
+  shows the ball going wide and the posts red. About five seconds. The other side's kicks show in
   their colours if you have their celebrations on. ESPN doesn't report missed penalties, so they
   aren't counted.
 - **Tale of the tape**, in the match-day show before kick-off, in place of the form card: the two crests,
@@ -1198,9 +1199,10 @@ Three Premium extras for your games, each switched on under **Setup › Match da
   end side by side, a white plus for a goal, a square for a shot on target, a dot for one off target or blocked,
   with the number of shots.
 - **Shirts on the scorer banners** (football and rugby): the scorer's shirt from the back, with the number from
-  the line-up and the name across the shoulders when it fits, in the kit worn that day. On the **Colours** page
-  you can set a club's shirt to stripes, hoops or halves; the long-standing striped and hooped shirts are set
-  already. No number in the line-up, no shirt: the banner keeps the crest.
+  the line-up and the name across the shoulders when it fits, in the kit worn that day. On stripes, hoops and
+  halves the number is white with a black outline. Under **Setup › Colours and tests** you can set a club's
+  shirt to stripes, hoops or halves; the long-standing striped and hooped shirts are set already, and some
+  clubs (Saints' black with green and gold hoops) have their full kit built in. No number in the line-up, no shirt: the banner keeps the crest.
 
 The shot positions come from ESPN's commentary, which has them for the Premier League and the other big
 leagues. Where it hasn't, there's no replay or map. There's no xG: the replay shows the distance instead.

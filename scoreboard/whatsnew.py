@@ -13,6 +13,14 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.6", "Neater shirts and a new kicker's tee", [
+        "**Shirts on the scorer banners** (Premium) are drawn smoothly now, like the crests, with a collar, "
+        "cuffs and shading. On stripes, hoops and halves the number is white with a black outline. Saints "
+        "wear black with green and gold hoops. Set a club's pattern under Setup \u203a Colours and tests.",
+        "**The kicker's tee** (Premium, rugby) is now about five seconds: the ball sits on the tee, flies "
+        "end over end through the posts, the posts light up in the club's colours (red when it goes wide), "
+        "then the kicker and today's record a pip at a time.",
+    ]),
     ("2026.12.13.5", "The kicker's tee, tale of the tape, clinched and VAR", [
         "**The kicker's tee** (Premium, rugby). After each kick in your games: the posts, the kicker and "
         "their conversions today.",

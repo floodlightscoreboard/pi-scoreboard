@@ -147,6 +147,7 @@ IDENTITY = {
     "SLOT_PAINT": (0, 52, 24), "SLOT_NUMBER": (235, 235, 225), "SLOT_LETTER": (255, 205, 0),   # the half-time board
     "SHOT_LINE": (34, 60, 40), "SHOT_NET": (150, 150, 150), "SHOT_NET_BACK": (70, 70, 70),     # replay and shot map
     "KIT_DARK": (45, 45, 45), "KIT_LIGHT": (240, 240, 240),                                      # pixel kits
+    "KIT_SAINTS_BLACK": (20, 20, 20), "KIT_SAINTS_GREEN": (0, 125, 60), "KIT_SAINTS_GOLD": (232, 185, 35),  # Saints' kit
     "KICK_POST": (230, 230, 230), "KICK_LINE": (40, 70, 45), "KICK_TEE": (255, 120, 0),          # the kicker's tee
     "KICK_UNLIT": (70, 70, 70), "VAR_SCAN": (60, 120, 255), "VAR_BAND": (25, 25, 25),             # VAR decisions
 }

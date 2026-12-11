@@ -13,6 +13,15 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.5", "The kicker's tee, tale of the tape, clinched and VAR", [
+        "**The kicker's tee** (Premium, rugby). After each kick in your games: the posts, the kicker and "
+        "their conversions today.",
+        "**Tale of the tape** (Premium). The two sides' seasons face to face before kick-off.",
+        "**Clinched and safe** (Premium). PLAY-OFF PLACE CLINCHED, SAFE and the like, once the table makes "
+        "it certain.",
+        "**VAR decisions** (Premium, football). The decision on the big screen when ESPN reports it. All four "
+        "are under Setup \u203a Match day.",
+    ]),
     ("2026.12.13.4", "Easier on ESPN", [
         "**Fewer requests to ESPN.** Your game's competition is still read every 10 seconds while you're "
         "playing, but the others keep their usual pace, and a competition with nothing on today is read "

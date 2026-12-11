@@ -1213,6 +1213,7 @@ class ESPN:
                 "drive": (slim.current_drive(data) if data.get("drives") else data.get("_drive")) or {},
                 "shots": (slim.shots(data) if data.get("commentary") else data.get("_shots")) or [],
                 "kits": slim.kits(data),
+                "var": (slim.var_calls(data) if data.get("commentary") else data.get("_var")) or [],
                 **_officials(data)}
 
     def teams(self, lg: League, ttl: float = 86400.0) -> List[Team]:
@@ -1298,6 +1299,7 @@ class ESPN:
                     "pa": val("pointsAgainst"),
                     "id": str(t.get("id") or ""),
                     "logo": logos[0].get("href", "") if logos else "",
+                    "note": str((e.get("note") or {}).get("description") or ""),   # ESPN's zone: "Relegation" (W21)
                 })
             rows.sort(key=lambda r: r["rank"])
             if rows:

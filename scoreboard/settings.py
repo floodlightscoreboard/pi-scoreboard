@@ -190,6 +190,16 @@ SECTIONS = [
                                     'net, with the scorer, the distance and the foot'}),
         (('matchDay', 'shotMap'), 'Shot map at half time and full time (football)', 'bool',
          {'default': False, 'help': "Every shot in your games, each team's end side by side"}),
+        (('matchDay', 'kickersTee'), "The kicker's tee (rugby)", 'bool',
+         {'default': False, 'help': "After a kick in your games: the posts, the kicker and their conversions today"}),
+        (('matchDay', 'taleOfTheTape'), 'Tale of the tape before kick-off', 'bool',
+         {'default': False, 'help': "The two sides' season so far, face to face, in the match-day show"}),
+        (('matchDay', 'clinched'), 'Clinched and safe', 'bool',
+         {'default': False, 'help': 'PLAY-OFF PLACE CLINCHED, SAFE, OUT OF THE TITLE RACE: once the table makes it '
+                                    'certain, before the table and at full time'}),
+        (('matchDay', 'varScreen'), 'VAR decisions (football)', 'bool',
+         {'default': False, 'help': 'The decision on the big screen when ESPN reports it: overturned calls, and '
+                                    'goals that stand after a check'}),
         (('matchDay', 'pixelKits'), 'Shirts on the scorer banners', 'bool',
          {'default': False, 'help': "The scorer's shirt, from the back, with the number, in the kit worn that day"}),
         (('matchDay', 'whatItMeans'), 'What it means, after full time', 'bool',
@@ -655,6 +665,8 @@ PREMIUM_PATHS = {
     "matchDay.cardTime": "matchday", "matchDay.groundWeather": "matchday", "matchDay.otherBoards": "matchday",
     "display.retroLook": "retro", "halfTimeBoard": "retro",
     "matchDay.goalReplay": "goalreplay", "matchDay.shotMap": "goalreplay", "matchDay.pixelKits": "goalreplay",
+    "matchDay.kickersTee": "matchextras", "matchDay.taleOfTheTape": "matchextras", "matchDay.clinched": "matchextras",
+    "matchDay.varScreen": "matchextras",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 

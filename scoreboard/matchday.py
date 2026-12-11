@@ -121,6 +121,8 @@ class MatchDay:
         self.pulse = bool(cfg.get("pulse", True)) and premium.module("pulse") is not None
         self.pulse_captions = cfg.get("pulseCaptions", True) is not False    # what the chart says (audit P3)
         self.what_it_means = bool(cfg.get("whatItMeans", True)) and premium.installed()   # after full time (3.3; premium)
+        self.tape = cfg.get("taleOfTheTape", False) is True and premium.module("tape") is not None     # W13
+        self.clinched = cfg.get("clinched", False) is True and premium.module("clinched") is not None  # W21
         self._cache = (-1e9, None)
 
     @property

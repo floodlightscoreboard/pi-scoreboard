@@ -142,7 +142,7 @@ class Touchline:
 
     def __init__(self):
         self.subs_on = self.added_on = self.crowd_on = True
-        self.replay_on = self.shotmap_on = False
+        self.replay_on = self.shotmap_on = self.var_on = False
         self._seen: Dict[str, Set] = {}
         self._first: Dict[str, float] = {}
 
@@ -153,10 +153,12 @@ class Touchline:
         self.crowd_on = cfg.get("crowdCard", True) is not False
         self.replay_on = cfg.get("goalReplay", False) is True          # W08, Premium (goalreplay.py)
         self.shotmap_on = cfg.get("shotMap", False) is True            # W11, Premium
+        self.var_on = cfg.get("varScreen", False) is True                # W05, Premium (varscreen.py)
         from . import premium
-        k = premium.module("kits")
-        if k is not None:
-            k.configure(cfg)                                            # W18, Premium: shirts on the banners
+        for name in ("kits", "kicktee"):                                 # W18 shirts, W06 the kicker's tee
+            k = premium.module(name)
+            if k is not None:
+                k.configure(cfg)
 
     def scenes(self, g, sport: str, summ: dict, favs, tv=None, hide: bool = False, w: int = 128) -> list:
         """The touchline boards due in this game now (each once), for the front of its live card."""
@@ -200,8 +202,10 @@ class Touchline:
             seen.add(("crowd",))
             if summ.get("attendance") or summ.get("referee"):
                 out.append(Frames(crowd_frames(summ.get("attendance"), summ.get("referee") or ""), "the crowd"))
-        if self.replay_on or self.shotmap_on:
+        if (self.replay_on or self.shotmap_on) and sport == "soccer":
             out += self._replays(g, summ, tv, seen, now)
+        if self.var_on and sport == "soccer":
+            out += self._var(g, summ, tv, seen, now)
         if len(self._seen) > 20:                 # games long over
             for k in list(self._seen)[:-10]:
                 self._seen.pop(k, None)
@@ -241,6 +245,33 @@ class Touchline:
                 sc = rp.shotmap_scene(g, shots, "HALF TIME")
             except Exception as e:
                 log.warning("shot map: %s", e)
+                sc = None
+            if sc is not None:
+                out.append(sc)
+        return out
+
+    def _var(self, g, summ: dict, tv, seen: set, now: float) -> list:
+        """Premium (varscreen.py, W05): each VAR decision ESPN reports in the game, once, when it
+        reaches the commentary (and your TV, with TV Sync on)."""
+        from . import premium
+        vs = premium.module("varscreen")
+        calls = summ.get("var") or []
+        if vs is None or not calls:
+            return []
+        if tv is not None:
+            calls = tv.filter_plays(g, calls)
+        out = []
+        for c in calls:
+            key = ("var", c.get("id") or c.get("clock"))
+            if key in seen:
+                continue
+            seen.add(key)
+            if (play_secs(c) or 0) < now - REPLAY_STALE:
+                continue
+            try:
+                sc = vs.scene(g, c)
+            except Exception as e:
+                log.warning("VAR screen: %s", e)
                 sc = None
             if sc is not None:
                 out.append(sc)

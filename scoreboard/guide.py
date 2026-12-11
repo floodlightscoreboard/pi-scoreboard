@@ -411,6 +411,14 @@ FIELD_HELP: Dict[str, str] = {
                         "in, the crests slide in from the edges, *KICK-OFF* with the competition and ground, then "
                         "the live card. It follows TV Sync, so it plays as your stream kicks off. Never after a "
                         "restart mid-game, in Spoiler mode, for a game you're recording, or at night.",
+    "matchDay.kickersTee": "**The kicker's tee** (Premium, rugby): after each kick in your games, the posts, the "
+                           "kicker and their conversions today. See [match-day extras](#t-matchextras).",
+    "matchDay.taleOfTheTape": "**Tale of the tape** (Premium): the two sides' seasons face to face before kick-off. "
+                              "See [match-day extras](#t-matchextras).",
+    "matchDay.clinched": "**Clinched and safe** (Premium): PLAY-OFF PLACE CLINCHED, SAFE and the like, once the table "
+                         "makes it certain. See [match-day extras](#t-matchextras).",
+    "matchDay.varScreen": "**VAR decisions** (Premium, football): the decision on the big screen when ESPN reports it. "
+                          "See [match-day extras](#t-matchextras).",
     "matchDay.goalReplay": "**Goal replay** (Premium, football): each goal in your games drawn on a mini pitch, "
                            "the ball from where it was struck into the net, then the scorer, the distance and the "
                            "foot. Goals against too. See [goal replays and shot maps](#t-replays).",
@@ -1156,6 +1164,28 @@ boards (their match pages too) until the last final whistle, for testing.
   the winners' colours falls round the final's name, the winners and *CHAMPIONS*. When the winners are your team,
   your own celebration plays first and ends with the confetti in your colours.
 """),
+    ("matchextras", "The kicker's tee, tale of the tape, clinched and VAR", """
+Four Premium extras for your games, each switched on under **Setup › Match day**:
+
+- **The kicker's tee** (rugby). After a conversion, penalty goal or drop goal in your games, the
+  celebration ends on the posts instead of the scorer banner: the kick going over, the kicker, and
+  their conversions today - a pip a conversion, lit when it went over, and 4/5. Penalty goals are
+  counted (PENALTIES: 2). A missed conversion shows the ball going wide. The other side's kicks show in
+  their colours if you have their celebrations on. ESPN doesn't report missed penalties, so they
+  aren't counted.
+- **Tale of the tape**, in the match-day show before kick-off, in place of the form card: the two crests,
+  then the sides face to face - points, scored and conceded a game, tries a game (rugby) or how often
+  they win (football) - and the last five. The last five's crests follow **Small crests** under Panel
+  look.
+- **Clinched and safe**: CHAMPIONS, TOP SPOT CLINCHED, a play-off or European place CLINCHED, SAFE, OUT
+  OF THE TITLE RACE, RELEGATED - once the table makes it certain. It's worked out from the most points
+  each team can still get, so it's never early (it can be a game later than the experts say). It shows
+  at full time the first time it's true, and before the league's table once a day for a week.
+- **VAR decisions** (football): VAR DECISION and the decision - GOAL, NO GOAL, PENALTY, NO PENALTY, RED
+  CARD, GOAL STANDS - when ESPN's commentary reports it, a minute or two after it's made. ESPN only
+  reports decisions that changed something (and goals that stood after a check), so checks that
+  changed nothing aren't shown, and there's no live "VAR CHECK" while it happens.
+"""),
     ("replays", "Goal replays, shot maps and shirts", """
 Three Premium extras for your games, each switched on under **Setup › Match day**:
 
@@ -1741,7 +1771,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
 PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
-                  "nflextras", "retro", "replays"}
+                  "nflextras", "retro", "replays", "matchextras"}
 
 
 def _topic(anchor: str, title: str, text: str) -> str:

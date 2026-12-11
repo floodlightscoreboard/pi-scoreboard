@@ -123,6 +123,47 @@ def _clock_secs(v: str) -> float:
     return (int(m.group(1)) + int(m.group(2) or 0)) * 60.0 if m else 0.0
 
 
+VAR_WORDS = ("no goal", "goal", "no penalty", "penalty", "no red card", "red card", "yellow card", "card upgrade",
+             "no card", "offside")
+
+
+def var_calls(data: dict) -> list:
+    """The VAR decisions ESPN's commentary reports (W05, checked 11 Dec 2026): an overturned call has
+    its own entry ("VAR - Referee decision cancelled", "VAR Decision: Goal Manchester United 0-1
+    Manchester City (Erling Haaland)."), and a goal checked and allowed says "Goal confirmed
+    following VAR Review.". A check that changes nothing isn't reported, and neither is a check in
+    progress. [{'id', 'clock', 'period', 'team', 'decision' (upper case), 'player'}], match order."""
+    out, clocks = [], set()
+    entries = [c for c in data.get("commentary") or [] if isinstance(c, dict)]
+    for c in entries:
+        play = c.get("play") if isinstance(c.get("play"), dict) else {}
+        text = _s(play.get("text")) or _s(c.get("text"))
+        kind = _s((play.get("type") or {}).get("text") if isinstance(play.get("type"), dict) else "").lower()
+        low = text.lower()
+        if "var decision:" in low:
+            rest = low.split("var decision:", 1)[1].strip()
+            word = next((w for w in VAR_WORDS if rest.startswith(w)), "")
+            decision = word.upper() if word else "DECISION"
+        elif "confirmed following var review" in low:
+            decision = "GOAL STANDS"
+        elif kind.startswith("var") and text:
+            decision = "DECISION"
+        else:
+            continue
+        m = re.search(r"\(([^()]+)\)\.?\s*$", text)
+        clock = play.get("clock") if isinstance(play.get("clock"), dict) else (c.get("time") or {})
+        period = play.get("period") if isinstance(play.get("period"), dict) else {}
+        row = {"id": str(play.get("id") or c.get("sequence") or ""), "clock": _s((clock or {}).get("displayValue")),
+               "period": int((period or {}).get("number") or 0), "team": str((play.get("team") or {}).get("id") or ""),
+               "decision": decision, "player": m.group(1).strip() if m else ""}
+        if row["clock"] in clocks and decision in ("DECISION",):
+            continue
+        clocks.add(row["clock"])
+        out.append(row)
+    out.sort(key=lambda s: (s["period"], _clock_secs(s["clock"])))
+    return out
+
+
 def kits(data: dict) -> dict:
     """The kit each side wore: {team id: {'type': home / away / ..., 'color': '#rrggbb', 'alt': ...}}."""
     out = {}
@@ -154,6 +195,8 @@ def _summary(data: dict) -> None:
         data["_addedTime"] = added_time(data)
     if data.get("commentary") and "_shots" not in data:
         data["_shots"] = shots(data)
+    if data.get("commentary") and "_var" not in data:
+        data["_var"] = var_calls(data)
     if data.get("drives") and "_drive" not in data:
         data["_drive"] = current_drive(data)
     _drop(data, SUMMARY_DROP)

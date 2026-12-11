@@ -80,6 +80,7 @@ class Event:
     minute: str = ""
     lookup: Optional[Callable[[], Optional[tuple]]] = None   # finds the scorer later if ESPN was slow
     summary: Optional[Callable[[], dict]] = None   # the match page: the scorer's number and the kit (W18)
+    plays: list = field(default_factory=list)      # the game's scores so far: the kicker's record today (W06)
     replay: bool = True
     key: tuple = ()           # (game id, ...) as queued: a score ruled out takes its celebration back
     level: str = "normal"     # small / normal / big (moments.py, audit P3 #19)
@@ -271,7 +272,7 @@ class Celebrations:
         return Event(kind=kind, what=what, sport=sport, left=left, right=right,
                      lscore=left.score, rscore=right.score,
                      fav_left=(fav is left), scorer_left=((g.home if scorer_home else g.away) is left),
-                     tag=tag, theme=self.theme_for(fav), league=league)
+                     tag=tag, theme=self.theme_for(fav), league=league, plays=list(getattr(g, "plays", None) or []))
 
     def scored(self, g: Game, league: str, sport: str, home_first: bool, fav_home: bool,
                scorer_home: bool, delta: int, summary: Optional[Callable[[], dict]] = None):

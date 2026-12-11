@@ -66,6 +66,11 @@ FEATURES = [
      "settings": [], "about": "a pitch that follows your team's drive, and the countdown and road to the Super Bowl"},
     {"key": "fplextras", "label": "FPL live banners", "modules": ["fplextras"], "settings": ["fpl.liveAlerts"],
      "about": "a banner when your FPL points go up during a gameweek"},
+    {"key": "matchextras", "label": "Kicker's tee, tale of the tape, clinched and VAR",
+     "modules": ["kicktee", "tape", "clinched", "varscreen"],
+     "settings": ["matchDay.kickersTee", "matchDay.taleOfTheTape", "matchDay.clinched", "matchDay.varScreen"],
+     "about": "the kicker's record after each kick, the sides face to face before kick-off, clinched and safe, "
+              "and VAR decisions"},
     {"key": "goalreplay", "label": "Goal replay, shot map and pixel kits", "modules": ["goalreplay", "kits"],
      "settings": ["matchDay.goalReplay", "matchDay.shotMap", "matchDay.pixelKits"],
      "about": "each goal on a mini pitch, every shot at half time and full time, and the scorer's shirt"},

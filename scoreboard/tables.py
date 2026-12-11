@@ -25,6 +25,7 @@ table only).
 """
 from __future__ import annotations
 
+import logging
 from typing import Callable, List, Optional, Sequence
 
 from PIL import Image
@@ -32,6 +33,8 @@ from PIL import Image
 from . import design, render
 from .design import box, c, text, text_centre, text_right
 from .scenes import Live, Scene, Static, StopGo, pages
+
+log = logging.getLogger(__name__)
 
 Kit = Callable[[dict], Sequence[tuple]]
 ROW = 8
@@ -565,6 +568,17 @@ def standings_scene(board, groups, live=None) -> Optional[Scene]:
         out.append(full_table_scene(title, shown, kit, favs, sport, delay, board.scroll_pause, W, H, live))
     if live is not None and str(sc.get("whatYouNeed", True)).lower() not in ("false", "0", "no", "off"):
         out += need_scenes(board, live, groups)
+    md = getattr(board.ctx, "matchday", None)
+    if out and live is None and md is not None and getattr(md, "clinched", False):
+        from . import premium
+        cl = premium.module("clinched")             # PLAY-OFF PLACE CLINCHED, SAFE... once a day (W21)
+        try:
+            card = cl.table_card(board, groups) if cl is not None else None
+        except Exception as e:
+            log.debug("clinched: %s", e)
+            card = None
+        if card is not None:
+            out.insert(0, card)
     if not out:
         return None
     return out[0] if len(out) == 1 else _Seq(out)

@@ -201,6 +201,23 @@ FOOTBALL_KITS = {
     "birmingham": ["#2047ff", "#ffffff"],
 }
 _kit_overrides = {}
+SHIRTS = ("plain", "stripes", "hoops", "halves")
+_shirt_overrides = {}
+
+
+def set_team_shirts(cfg_map):
+    """teamShirts in config.yaml (the Colours page): <club>: plain / stripes / hoops / halves, for the
+    shirts on the scorer banners (W18, Premium)."""
+    _shirt_overrides.clear()
+    for k, v in (cfg_map or {}).items():
+        if str(v).lower() in SHIRTS:
+            _shirt_overrides[str(k).strip().lower()] = str(v).lower()
+
+
+def shirt_for(*names):
+    """Your shirt pattern for a club (the Colours page), or None."""
+    keys = [str(n).strip().lower() for n in names if n]
+    return _match(keys, _shirt_overrides)
 
 
 def set_team_colours(cfg_map):

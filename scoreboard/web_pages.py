@@ -711,7 +711,7 @@ Very dark colours are lifted a little so they still light up.</p>
 </div>
 <script>
 const SRC={'built-in':'built-in','yours':'yours','espn':'from ESPN','logo':'from crest','none':'none'};
-let K=[],tmr=null;
+let K=[],tmr=null,SHIRTS=false;
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function note(t,bad){const m=document.getElementById('msg');m.textContent=t;m.className=bad?'bad':''}
 async function post(u,body){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -727,13 +727,15 @@ function resetCal(){document.getElementById('g').value=1;for(const i of ['r','gr
 async function load(){const d=await (await fetch('/api/kits')).json();
  document.getElementById('g').value=d.calibration.gamma;document.getElementById('r').value=d.calibration.red;
  document.getElementById('gr').value=d.calibration.green;document.getElementById('b').value=d.calibration.blue;outs();
- K=d.kits;document.getElementById('none').style.display=K.length?'none':'block';draw()}
+ K=d.kits;SHIRTS=!!d.shirts;document.getElementById('none').style.display=K.length?'none':'block';draw()}
 function draw(){const q=document.getElementById('q').value.toLowerCase();const el=document.getElementById('kits');el.innerHTML='';
  for(const k of K){if(!(k.full+' '+k.league+' '+k.abbr).toLowerCase().includes(q))continue;
   const row=document.createElement('div');row.className='kit';
   row.innerHTML='<div class="n">'+esc(k.full)+'<span class="src '+(k.source==='yours'?'yours':'')+'">'+(SRC[k.source]||k.source)+
    '</span><small class="dim">'+esc(k.league)+'</small></div><div class="sws"></div>'+
-   '<button data-a="show">Show</button><button class="go" data-a="save">Save</button>'+(k.source==='yours'?'<button data-a="auto">Automatic</button>':'');
+   '<button data-a="show">Show</button><button class="go" data-a="save">Save</button>'+(k.source==='yours'?'<button data-a="auto">Automatic</button>':'')+
+   (SHIRTS?'<select data-a="shirt" title="The shirt on the scorer banners (Premium)"><option value="">Shirt: usual</option>'+
+    ['plain','stripes','hoops','halves'].map(p=>'<option value="'+p+'"'+(k.shirt===p?' selected':'')+'>'+p[0].toUpperCase()+p.slice(1)+'</option>').join('')+'</select>':'');
   const sw=row.querySelector('.sws');
   const paint=()=>{sw.innerHTML='';k.colours.forEach((c,i)=>{const ip=document.createElement('input');ip.type='color';ip.value=c;
     ip.title='Stripe '+(i+1);ip.oninput=()=>{k.colours[i]=ip.value};sw.append(ip)});
@@ -746,6 +748,9 @@ function draw(){const q=document.getElementById('q').value.toLowerCase();const e
    .then(()=>note('On the panel for 12 seconds')).catch(x=>note(x.message,true));
   row.querySelector('[data-a=save]').onclick=()=>post('/api/kits',{full:k.full,colours:k.colours})
    .then(()=>{k.source='yours';draw();note('Saved - the tables use it after the current board')}).catch(x=>note(x.message,true));
+  const sh=row.querySelector('[data-a=shirt]');
+  if(sh)sh.onchange=()=>post('/api/kits',{full:k.full,shirt:sh.value||null}).then(()=>{k.shirt=sh.value;
+   note(sh.value?'Saved - the scorer banners use it':'Back to the usual shirt')}).catch(x=>note(x.message,true));
   const au=row.querySelector('[data-a=auto]');
   if(au)au.onclick=()=>post('/api/kits',{full:k.full,colours:null}).then(()=>{note('Back to automatic - shows next time the table is on');
    k.source='built-in';draw()}).catch(x=>note(x.message,true));

@@ -133,6 +133,8 @@ class KitRegistry:
         with self.lock:
             items = [dict(v, key=k) for k, v in self.seen.items()]
         items.sort(key=lambda e: (e["sport"], e["league"], e["full"]))
+        for e in items:
+            e["shirt"] = style.shirt_for(e.get("full", "")) or ""
         return items
 
 

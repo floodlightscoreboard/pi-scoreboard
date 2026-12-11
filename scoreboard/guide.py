@@ -411,6 +411,14 @@ FIELD_HELP: Dict[str, str] = {
                         "in, the crests slide in from the edges, *KICK-OFF* with the competition and ground, then "
                         "the live card. It follows TV Sync, so it plays as your stream kicks off. Never after a "
                         "restart mid-game, in Spoiler mode, for a game you're recording, or at night.",
+    "matchDay.goalReplay": "**Goal replay** (Premium, football): each goal in your games drawn on a mini pitch, "
+                           "the ball from where it was struck into the net, then the scorer, the distance and the "
+                           "foot. Goals against too. See [goal replays and shot maps](#t-replays).",
+    "matchDay.shotMap": "**Shot map** (Premium, football): every shot in your games at half time and full time, each "
+                        "team's end side by side. See [goal replays and shot maps](#t-replays).",
+    "matchDay.pixelKits": "**Shirts on the scorer banners** (Premium): the scorer's shirt from the back, with the "
+                          "number, in the kit worn that day. Set a club's stripes, hoops or halves on the Colours "
+                          "page. See [goal replays and shot maps](#t-replays).",
     "display.retroLook": "**Retro look** (Premium): the whole board as **Teletext**, an **amber dot-matrix** or "
                          "**split-flaps**, on the Floodlight layouts. Celebrations, your GIFs and Spotify stay in "
                          "full colour; crests become blocks in club colours. See [the retro looks](#t-retro).",
@@ -1148,6 +1156,25 @@ boards (their match pages too) until the last final whistle, for testing.
   the winners' colours falls round the final's name, the winners and *CHAMPIONS*. When the winners are your team,
   your own celebration plays first and ends with the confetti in your colours.
 """),
+    ("replays", "Goal replays, shot maps and shirts", """
+Three Premium extras for your games, each switched on under **Setup › Match day**:
+
+- **Goal replay** (football). Each goal is drawn on the attacking end of a mini pitch: the ball flies from where
+  it was struck into the net, which bulges, and the path stays dotted. Then the scorer, the distance (in yellow
+  from 25 yards out) and the foot, or PENALTY. It shows in your live game once ESPN's commentary has the shot,
+  usually a minute or two after the goal, and never before your TV has shown it with TV Sync on. Goals against
+  are replayed too, in the other side's colours; own goals aren't.
+- **Shot map** (football), at half time in your live game and at full time in Coming up's report: each team's
+  end side by side, a white plus for a goal, a square for a shot on target, a dot for one off target or blocked,
+  with the number of shots.
+- **Shirts on the scorer banners** (football and rugby): the scorer's shirt from the back, with the number from
+  the line-up and the name across the shoulders when it fits, in the kit worn that day. On the **Colours** page
+  you can set a club's shirt to stripes, hoops or halves; the long-standing striped and hooped shirts are set
+  already. No number in the line-up, no shirt: the banner keeps the crest.
+
+The shot positions come from ESPN's commentary, which has them for the Premier League and the other big
+leagues. Where it hasn't, there's no replay or map. There's no xG: the replay shows the distance instead.
+"""),
     ("retro", "The retro looks and the half-time board", """
 Choose a look under **Setup › Panel look › Retro look**. It's for the whole board, drawn on the Floodlight layouts;
 **Off** gives you Floodlight or Classic as before.
@@ -1714,7 +1741,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
 PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
-                  "nflextras", "retro"}
+                  "nflextras", "retro", "replays"}
 
 
 def _topic(anchor: str, title: str, text: str) -> str:

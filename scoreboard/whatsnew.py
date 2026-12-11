@@ -13,6 +13,13 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.3", "Goal replays, shot maps and shirts", [
+        "**Goal replay** (Premium, football). Each goal in your games on a mini pitch, from where it was "
+        "struck into the net, with the scorer, the distance and the foot. Setup \u203a Match day.",
+        "**Shot map** (Premium, football). Every shot at half time and full time, each team's end side by side.",
+        "**Shirts on the scorer banners** (Premium). The scorer's shirt and number in the kit worn that day; "
+        "set stripes, hoops or halves on the Colours page.",
+    ]),
     ("2026.12.13.2", "Retro looks and the half-time board", [
         "**Retro looks** (Premium). The whole board as Teletext (page numbers, the page search, results pages "
         "and the weather map), an amber dot-matrix with big dots, or split-flaps that flip when a score "

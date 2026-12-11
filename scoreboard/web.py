@@ -772,7 +772,9 @@ def serve(app, port: int):
             elif path == "/api/kits":
                 from .colours import settings_from
                 cal = settings_from(app.cfg.get("display") or {})
-                self._json(200, {"calibration": cal, "kits": app.ctx.kits.listing()})
+                from . import premium as _pk
+                self._json(200, {"calibration": cal, "kits": app.ctx.kits.listing(),
+                                 "shirts": _pk.module("kits") is not None})
             elif path == "/api/logos":
                 from . import logo_manager
                 self._json(200, {"leagues": logo_manager.league_list(app)})
@@ -1333,8 +1335,14 @@ def serve(app, port: int):
                 card = str(body.get("card", ""))
                 app.show_scene(testcards.scene(app, card, bool(body.get("night"))), "test card " + card)
             elif path == "/api/kits":
-                settings.save_team_colours(app.config_path, body.get("full"), body.get("colours"),
-                                           validate=lambda cfg: build_boards(cfg, scratch_ctx()))
+                if "shirt" in body:                      # the shirt pattern (W18, Premium)
+                    settings.save_team_shirt(app.config_path, body.get("full"), body.get("shirt"),
+                                             validate=lambda cfg: build_boards(cfg, scratch_ctx()))
+                    from . import style
+                    style.set_team_shirts((app.cfg.get("teamShirts") or {}) | {str(body.get("full")): body.get("shirt") or ""})
+                else:
+                    settings.save_team_colours(app.config_path, body.get("full"), body.get("colours"),
+                                               validate=lambda cfg: build_boards(cfg, scratch_ctx()))
             elif path == "/api/kits/preview":
                 cs = [render.brighten(render.hex_color(str(c)), 70) for c in (body.get("colours") or [])[:3]]
                 img = col.kit_card(app.display.width, app.display.height, str(body.get("full", ""))[:40],

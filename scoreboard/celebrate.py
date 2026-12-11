@@ -79,6 +79,7 @@ class Event:
     scorer: str = ""          # for the replay banner, e.g. "Tommy Freeman"
     minute: str = ""
     lookup: Optional[Callable[[], Optional[tuple]]] = None   # finds the scorer later if ESPN was slow
+    summary: Optional[Callable[[], dict]] = None   # the match page: the scorer's number and the kit (W18)
     replay: bool = True
     key: tuple = ()           # (game id, ...) as queued: a score ruled out takes its celebration back
     level: str = "normal"     # small / normal / big (moments.py, audit P3 #19)
@@ -311,6 +312,7 @@ class Celebrations:
         if play is not None and play.get("kind") not in want:
             play, scorer, clock = None, "", (g.clock if "'" in g.clock else "")
         ev.scorer, ev.minute, ev.replay = scorer, clock, self.replay
+        ev.summary = summary
         if not scorer and summary is not None and want:
             ev.lookup = self._finder(g, side.id, want, summary)
         if ours and self.scale:

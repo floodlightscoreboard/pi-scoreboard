@@ -2,6 +2,7 @@
 # Copyright (C) 2026 The Pi Floodlight Scoreboard authors
 from .base import Board
 from .countdown import CountdownBoard
+from .diary import DiaryBoard
 from .fights import FightsBoard
 from .tennis import TennisBoard
 from .fixtures import FixturesBoard
@@ -28,6 +29,7 @@ BOARD_TYPES = {
     "gifs": GifBoard,
     "fights": FightsBoard,
     "tennis": TennisBoard,
+    "calendar": DiaryBoard,
 }
 
 __all__ = ["Board", "BOARD_TYPES"]

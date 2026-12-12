@@ -53,6 +53,9 @@ def _personal(app) -> List[str]:
             words += [str(b.get("label") or ""), str(b.get("location") or "")]
         if kind == "text":
             words += [p for p in str(b.get("text") or "").split("|")]
+        if kind == "calendar":                          # the private iCal links (W59)
+            from .boards.diary import feeds
+            words += [u for _, u in feeds(b.get("calendars"))]
     try:
         with open(os.path.join(ROOT, ".private-words"), encoding="utf-8") as f:
             words += [_word(ln) for ln in f if _word(ln) and not ln.startswith("#")]

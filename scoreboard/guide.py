@@ -659,6 +659,11 @@ countdown board also get the match-day show, the Coming up board and the line-up
 """, [
         ("leagues", "The competitions to look in, e.g. `[prem, championscup, challengecup]`."),
     ]),
+    "calendar": ("Your calendar", """
+Today's and tomorrow's events from your own calendars, three a page: a chip in each calendar's colour, the
+time and the title, all-day events in gold. Over events drop off; with nothing left the board steps aside.
+A banner comes up before each timed event. See [Your calendar](#t-calendar) for finding the private links.
+""", []),
     "tennis": ("Tennis", """
 Singles scores from ESPN while a tournament is on: one match a frame, two rows, each with the player's
 country, name and set scores. The set in play is bold green, tiebreaks are in small figures. Live
@@ -785,6 +790,12 @@ BOARD_HELP: Dict[str, str] = {
     "leaderboard:driverTeams": "F1 only. ESPN doesn't say which team each driver drives for, so the 2026 grid is "
                                "built in for the colour bars. If a driver changes team, add a line like "
                                "`Herta = Cadillac` (surname = team), separated by commas. Leave it empty otherwise.",
+    "calendar:calendars": "Each calendar as *Name = private iCal link*, e.g. *Family = https://calendar.google.com/"
+                          "...basic.ics*, separated by commas. The link is never shown back in full.",
+    "calendar:days": "Today only, or today and tomorrow.",
+    "calendar:busyOnly": "Show BUSY instead of each event's name. Events marked private are always BUSY.",
+    "calendar:reminder": "Minutes before a timed event for the reminder banner. 0: no reminders.",
+    "calendar:pageDelay": "How long each page stays.",
     "tennis:tours": "Which tours: `atp` (men), `wta` (women) or both. The Grand Slams are on both.",
     "tennis:majorsOnly": "On: the four Grand Slams only. Off: every tournament the tours play that ESPN carries. "
                          "Your players are shown wherever they play.",
@@ -855,6 +866,23 @@ BOARD_HELP: Dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 FEATURES: List[Tuple[str, str, str]] = [
+    ("calendar", "Your calendar", """
+Add the **Your calendar** board (Setup › Boards and rotation › + Add a board) to show today's and tomorrow's events
+from your own calendars, three to a page: a chip in each calendar's colour, the time, and the title (all-day events
+in gold). Events drop off once they're over, and with nothing left the board steps aside. A banner comes up
+**30 minutes** before each timed event (set **Reminder**, 0 for none).
+
+The board reads each calendar's **private iCal link** every 15 minutes:
+
+- **Google Calendar:** on a computer, open Google Calendar's settings, pick your calendar, then Integrate calendar: **Secret address in iCal format**.
+- **Apple (iCloud):** share the calendar as a Public Calendar and copy its webcal link (the board reads webcal links).
+- **Outlook:** in Outlook's settings, Calendar, Shared calendars, Publish a calendar: the ICS link.
+
+Paste each into **Your calendars** as *Name = link* (Family = https://...). The link is a key to your calendar, so
+the board never shows it back in full, never writes it to its log, and hides it in the support report. **Just say
+BUSY** hides every event's name on the panel; events marked private are always BUSY. Repeats, moved or cancelled
+meetings and holidays that last several days are all understood.
+"""),
     ("bins", "Bin night", """
 **Home › Bins** reminds the house to put the bins out. The day before a collection, from 6pm (or the time you set
 in **Remind from**: midday, say, to see it on your phone at work) until 11pm, the board shows **BINS TONIGHT** between boards, every ten minutes, with each bin drawn in its own

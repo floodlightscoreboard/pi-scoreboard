@@ -13,7 +13,9 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.13.7", "Bin night", [
+    ("2026.12.13.7", "Bin night and your calendar", [
+        "**Your calendar**: a new board with today's and tomorrow's events from Google, Apple or Outlook calendars "
+        "(by their private iCal link), and a banner 30 minutes before each one. Add it from Boards and rotation.",
         "**Bin night**: BINS TONIGHT the evening before collection and BIN DAY on the morning, each bin in its "
         "own colour, until you tap Bins out. Add your bins under Home \u203a Bins: how often, a collection date, "
         "a change of pattern from a date (three-weekly, say) and moved Christmas collections.",

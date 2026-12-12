@@ -40,6 +40,8 @@ TYPES = [
      "note": "Your teams' results today and every fixture this week", "ask": []},
     {"kind": "clock", "group": "Everyday", "label": "Clock",
      "note": "Time and date, with your next match underneath", "ask": []},
+    {"kind": "calendar", "group": "Everyday", "label": "Your calendar",
+     "note": "Today's and tomorrow's events from Google, Apple or Outlook, with a reminder before each", "ask": []},
     {"kind": "weather", "group": "Everyday", "label": "Weather",
      "note": "Now and the next few days, for a place you choose", "ask": ["place"]},
     {"kind": "text", "group": "Everyday", "label": "A message",
@@ -113,6 +115,8 @@ def _template(kind: str, league: str = "") -> dict:
         base.update({"league": "ufc", "daysAhead": 5})
     if kind == "tennis":
         base.update({"tours": ["atp", "wta"], "majorsOnly": True})
+    if kind == "calendar":
+        base.update({"calendars": [], "days": "2", "reminder": 30})
     if kind == "countdown":
         base.update({"style": "crests", "lookAheadDays": 14, "boardDelay": "8s"})
     return base

@@ -554,6 +554,16 @@ BOARD_FIELDS: Dict[str, list] = {
         ("results", "Results", "int", {"min": 0, "max": 8, "default": 4, "help": "The day's results after the live ones"}),
         ("pageDelay", "Time on each match", "duration", {"default": "5s"}),
     ],
+    "calendar": [
+        ("calendars", "Your calendars", "list",
+         {"help": "Name = private iCal link, e.g. Family = https://calendar.google.com/...basic.ics. Google: "
+                  "Settings, your calendar, Integrate calendar, Secret address in iCal format. Keep the link private"}),
+        ("days", "Days shown", "select", {"options": [["1", "Today"], ["2", "Today and tomorrow"]], "default": "2"}),
+        ("busyOnly", "Just say BUSY", "bool", {"default": False, "help": "Hide every event's name on the panel"}),
+        ("reminder", "Reminder (minutes before)", "int",
+         {"min": 0, "max": 240, "default": 30, "help": "A banner before each timed event. 0 = no reminders"}),
+        ("pageDelay", "Time on each page", "duration", {"default": "6s"}),
+    ],
     "fights": [
         ("daysAhead", "Show from ... days before", "int", {"min": 1, "max": 14, "default": 5,
                                                           "help": "The card shows this many days before fight night"}),
@@ -646,6 +656,8 @@ def board_title(b: dict) -> str:
         return "Fight night (UFC)"
     if kind == "tennis":
         return "Tennis"
+    if kind == "calendar":
+        return "Your calendar"
     return {"fpl": "Fantasy Premier League", "gifs": "Your GIFs", "text": "Message", "spotify": "Spotify",
             "weather": "Weather", "stocks": "Stocks", "clock": "Clock",
             "fixtures": "Coming up"}.get(kind, kind.title())

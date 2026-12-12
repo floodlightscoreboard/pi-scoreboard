@@ -1844,6 +1844,12 @@ class App:
                 self.ctx.recorder.poll()                     # record your games' feeds (audit P0.2)
             except Exception as e:
                 log.debug("recorder: %s", e)
+            for b in list(self.boards):                      # your calendar: fetch and remind (W59)
+                if getattr(b, "kind", "") == "calendar" and b.enabled:
+                    try:
+                        b.tick()
+                    except Exception as e:
+                        log.debug("calendar: %s", e)
             if time.monotonic() - last_fpl >= 60:            # FPL points as they come in
                 last_fpl = time.monotonic()
                 for b in list(self.boards):

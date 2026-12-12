@@ -40,7 +40,7 @@ details.sub[open] summary{color:#bbb;font-weight:600}
 morning until 9am, until someone taps Bins out. Give each bin any collection date: the rest follow from it. Check
 the list above against your council's calendar.</p>
 <label class="sw"><input type="checkbox" id="on"> Show bin night on the board</label>
-<div class="top"><div><label for="ev">Bins tonight from</label><input id="ev" type="time"></div>
+<div class="top"><div><label for="ev">Remind from (the day before)</label><input id="ev" type="time"></div>
 <div><label for="ob">Out by (the council's time)</label><input id="ob" type="time"></div></div>
 <div id="list" style="margin-top:12px"></div>
 <button class="link" onclick="addBin()">+ Add a bin</button>

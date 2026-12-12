@@ -83,6 +83,10 @@ check("...nothing waiting now", b.status(datetime(2027, 3, 1, 9))["waiting"] == 
 check("Monday 17:59: not yet", b.due(datetime(2026, 12, 14, 17, 59)) is None)
 due = b.due(datetime(2026, 12, 14, 18, 0))
 check("Monday 18:00: BINS TONIGHT for Tuesday", due is not None and due[0] == "tonight" and due[1] == date(2026, 12, 15))
+b.configure(dict(CFG, evening="12:00"))
+check("Remind from midday: shows from 12:00 the day before", b.due(datetime(2026, 12, 14, 11, 59)) is None
+      and (b.due(datetime(2026, 12, 14, 12, 0)) or ("",))[0] == "tonight")
+b.configure(CFG)
 check("Monday 23:00: stops for the night", b.due(datetime(2026, 12, 14, 23, 0)) is None)
 check("Tuesday 06:00-09:00: BIN DAY", (b.due(datetime(2026, 12, 15, 7, 0)) or ("",))[0] == "today"
       and b.due(datetime(2026, 12, 15, 9, 0)) is None)

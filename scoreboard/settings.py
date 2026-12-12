@@ -1037,3 +1037,83 @@ def move_board(config_path: str, index: int, step: int, validate=None) -> int:
             validate(yaml.safe_load(new))
         _write(config_path, new)
         return index + step
+
+
+def clean_bins(value: Any) -> dict:
+    """Setup › Bins (W59): the bins block as the page sends it, checked field by field."""
+    import re
+    from .bins import COLOURS
+    if not isinstance(value, dict):
+        raise ValueError("bins should be a set of settings")
+    day = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+    hhmm = re.compile(r"^([01]?\d|2[0-3]):[0-5]\d$")
+
+    def when(v, what, blank=False):
+        v = str(v or "").strip()
+        if not v and blank:
+            return None
+        if not day.match(v):
+            raise ValueError("%s should be a date" % what)
+        from datetime import date
+        date.fromisoformat(v)
+        return v
+
+    def every(v):
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            raise ValueError("every 1 to 4 weeks")
+        if not 1 <= n <= 4:
+            raise ValueError("every 1 to 4 weeks")
+        return n
+    out = {"enabled": bool(value.get("enabled", True))}
+    for k, default in (("evening", "18:00"), ("outBy", "06:30")):
+        v = str(value.get(k) or default).strip()
+        if not hhmm.match(v):
+            raise ValueError("times look like 18:00")
+        out[k] = v
+    items = value.get("list") or []
+    if not isinstance(items, list) or len(items) > 6:
+        raise ValueError("up to six bins")
+    out["list"] = []
+    for b in items:
+        if not isinstance(b, dict):
+            raise ValueError("a bin needs a name, a colour and a date")
+        name = str(b.get("name") or "").strip()
+        if not name or len(name) > 24 or not re.match(r"^[A-Za-z0-9 &'+-]+$", name):
+            raise ValueError("a bin's name: letters and numbers, up to 24")
+        col = str(b.get("colour") or "").lower()
+        if col not in COLOURS:
+            raise ValueError("pick a colour for %s" % name)
+        row = {"name": name, "colour": col, "every": every(b.get("every")), "next": when(b.get("next"), name)}
+        ch = []
+        for c in b.get("changes") or []:
+            if isinstance(c, dict) and str(c.get("from") or "").strip():
+                one = {"from": when(c.get("from"), "the change"), "every": every(c.get("every"))}
+                n = when(c.get("next"), "the change's first collection", blank=True)
+                if n:
+                    one["next"] = n
+                ch.append(one)
+        if ch:
+            row["changes"] = ch[:3]
+        mv = []
+        for m in b.get("moved") or []:
+            if isinstance(m, dict) and str(m.get("from") or "").strip():
+                mv.append({"from": when(m.get("from"), "a moved collection"),
+                           "to": when(m.get("to"), "a moved collection", blank=True)})
+        if mv:
+            row["moved"] = mv[:20]
+        out["list"].append(row)
+    return out
+
+
+def save_bins(config_path: str, value: Any, validate=None) -> dict:
+    v = clean_bins(value)
+    with _lock:
+        text = open(config_path, encoding="utf-8").read()
+        new = yamledit.apply(text, [(("bins",), v)])
+        if validate is not None:
+            validate(yaml.safe_load(new))
+        if new != text:
+            _write(config_path, new)
+    return v

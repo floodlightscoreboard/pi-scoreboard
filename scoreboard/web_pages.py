@@ -23,7 +23,7 @@ APP_HEAD = """<link rel="manifest" href="/manifest.webmanifest">
 # Three places, named after jobs (now, rules, trust); pages that belong together share a place and get
 # a row of sub-tabs. The Guide sits behind the ? in the masthead (search takes over in step 3).
 NAV_GROUPS = [
-    ("Home", "/", [("/", "Home"), ("/almanac", "Almanac")]),
+    ("Home", "/", [("/", "Home"), ("/almanac", "Almanac"), ("/bins", "Bins")]),
     # Setup is one page of eight groups (step 3); these open from its groups, one level down, and show "‹ Setup"
     ("Setup", "/settings", [("/settings", "Setup"), ("/setup", "Run setup"), ("/colours", "Colours and tests"),
                             ("/crests", "Crests"), ("/gallery", "Gallery")]),

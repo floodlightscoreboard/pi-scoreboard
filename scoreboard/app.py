@@ -373,6 +373,10 @@ class App:
             from .kickoffs import Kickoffs
             self.ctx.kickoffs = Kickoffs(self.ctx, os.path.join(self.ctx.data_dir, "kickoffs.json"))   # W16
         self.ctx.kickoffs.configure(self.cfg.get("alerts"))
+        if getattr(self.ctx, "bins", None) is None:
+            from .bins import Bins
+            self.ctx.bins = Bins(self.ctx, os.path.join(self.ctx.data_dir, "bins.json"))   # bin night (W59)
+        self.ctx.bins.configure(self.cfg.get("bins"))
         if getattr(self.ctx, "touchline", None) is None:
             from .touchline import Touchline
             self.ctx.touchline = Touchline()             # the sub board, added time, the crowd (W01/W02/W04)
@@ -1254,7 +1258,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("reel", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("bins", "reel", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1356,6 +1360,32 @@ class App:
         class _Kind:
             kind = name = key = "almanac"
         return bool(al.enabled and self.ctx.profiles.allows(_Kind()) and al.spot(self.ctx.spoiler()) is not None)
+
+    # ---- bin night (W59, bins.py)
+    def _bins_due(self) -> bool:
+        b = getattr(self.ctx, "bins", None)
+        if b is None or not b.enabled or not self.screen_on() or self._period() == "ember":
+            return False
+        return b.spot_due(self.ctx.clock.local(self.ctx.clock.now()), time.monotonic())
+
+    def _bins_spot(self) -> bool:
+        if self.wake.is_set() or not self._bins_due():
+            return False
+        from . import bins
+        b = self.ctx.bins
+        due = b.due(self.ctx.clock.local(self.ctx.clock.now()))
+        if due is None:
+            return False
+        try:
+            seq = bins.frames(due[0], due[1], due[2], b.out_by, self.display.width, self.display.height)
+        except Exception as e:
+            log.debug("bins card: %s", e)
+            return False
+        b.shown(time.monotonic())
+        names = " + ".join(x.name.lower() for x in due[2])
+        self.current = "bins " + due[0]
+        self.play([bins.Frames(seq)], transition=True, why=("bins", names, "bins:" + due[1].isoformat(), due[0]))
+        return True
 
     def _paused_due(self) -> bool:
         """Premium updates paused (membership.py): the reminder is due, and nothing it would interrupt is on."""

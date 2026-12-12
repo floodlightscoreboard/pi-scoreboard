@@ -855,6 +855,24 @@ BOARD_HELP: Dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 FEATURES: List[Tuple[str, str, str]] = [
+    ("bins", "Bin night", """
+**Home › Bins** reminds the house to put the bins out. The evening before a collection (from 6pm, or the time you
+choose, until 11pm) the board shows **BINS TONIGHT** between boards, every ten minutes, with each bin drawn in its own
+colour; on the morning, **BIN DAY** until 9am. Tap **Bins out** on Home › Bins and the reminders stop for that
+collection.
+
+Councils rarely publish a calendar the board can read, so you type your bins in once:
+
+- **Name and colour.** Black bins are drawn dark grey (LEDs can't show black).
+- **How often** (every week, or every 2, 3 or 4 weeks) and **any one collection date**: the rest follow from it.
+- **A change from a date**, for when your council changes the pattern (fortnightly to three-weekly, say). If the
+  council hasn't published the new dates yet, leave the first collection blank: that bin stops showing from the
+  change until you add it, and the page reminds you.
+- **Moved collections** for Christmas and bank holidays: the usual date and the new one (blank if it's skipped).
+
+**Coming up** lists the next collections, so you can check them against the council's calendar. Nothing is fetched:
+the board works it all out. Bins tonight from, Out by and the switch are at the top of the page.
+"""),
     ("matchday", "Match day", """
 For each team with a **countdown** board, the match-day show takes over from [Show starts before kick-off](#set-matchDay-startBefore):
 

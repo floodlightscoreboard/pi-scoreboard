@@ -29,6 +29,8 @@ from scoreboard import welcome_page  # noqa: E402
 PAGES["welcome"] = welcome_page.WELCOME_PAGE
 from scoreboard import bins_page  # noqa: E402
 PAGES["bins"] = bins_page.BINS_PAGE
+from scoreboard import quiz_page  # noqa: E402
+PAGES["quiz"] = quiz_page.QUIZ_PAGE
 
 
 def check_guide():

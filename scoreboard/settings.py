@@ -20,6 +20,7 @@ import yaml
 from . import config as cfgmod
 from . import yamledit
 from .leagues import LEAGUES
+from .wxwarn import REGIONS as WX_REGIONS
 
 # (path, label, kind, extra)   kinds: bool, int, duration, text, list, select
 SPEED = "lower = faster"
@@ -228,6 +229,23 @@ SECTIONS = [
          {'default': '2h', 'help': 'Between 08:30 and 23:00; 24h = once a day'}),
         (('almanac', 'catchUpDays'), 'Catch up on the last', 'int',
          {'default': 120, 'min': 0, 'max': 400, 'help': "Days of your teams' results to fetch from ESPN, slowly; 0 = only what the board sees"}),
+    ]),
+    ('Around the house', [
+        (('weatherWarnings', 'enabled'), 'Weather warnings and floods', 'bool',
+         {'default': False, 'help': 'UK: Met Office warnings and Environment Agency flood warnings near the board'}),
+        (('weatherWarnings', 'region'), 'Warnings region', 'select',
+         {'options': [['auto', 'From the weather board\'s place']] + [[k, v] for k, v in WX_REGIONS.items()],
+          'default': 'auto', 'help': 'The Met Office region for the warnings'}),
+        (('weatherWarnings', 'county'), 'Only warnings for', 'text',
+         {'help': 'A county or area as the Met Office names it, e.g. Northamptonshire (blank = the whole region)'}),
+        (('weatherWarnings', 'floods'), 'Flood warnings (England)', 'bool',
+         {'default': True, 'help': 'Environment Agency flood warnings and alerts near the board'}),
+        (('weatherWarnings', 'floodRadius'), 'Floods within (km)', 'int',
+         {'default': 10, 'min': 2, 'max': 40, 'help': "From the weather board's place"}),
+        (('onThisDay', 'enabled'), 'On this day in sport', 'bool',
+         {'default': False, 'help': 'A sporting moment and a birthday from Wikipedia, between boards'}),
+        (('onThisDay', 'every'), 'On this day at most every', 'duration',
+         {'default': '3h', 'help': 'Between 08:30 and 22:00'}),
     ]),
     ('Prediction league', [
         (('predictions', 'enabled'), 'Prediction league', 'bool',
@@ -442,7 +460,7 @@ GROUPS = [
               "with celebrations, the match-day show and the Director's extra time. Switch a feature off for one "
               "team only.", "Rivals get Rival watch and derby days; golfers are picked out on the golf boards."]},
     {"id": "boards", "name": "Boards and rotation", "sections": ["What's shown and how often", "Scores and tables",
-                                                                  "Smart features"], "guide": "sec-what-s-shown-and-how-often",
+                                                                  "Smart features", "Around the house"], "guide": "sec-what-s-shown-and-how-often",
      "help": ["Smart rotation skips leagues with nothing on. The weather board comes in only when it matters: the "
               "clock shows the weather, the full board for rain, wind, frost or heat.",
               "Your boards are listed in the order they come round. Open one for its own options; add, copy, move "

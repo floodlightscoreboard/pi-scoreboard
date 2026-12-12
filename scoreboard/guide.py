@@ -166,6 +166,8 @@ SECTION_HELP: Dict[str, str] = {
     "Celebrations and alerts": "Animations when one of your favourite teams scores or wins; a slim banner over "
                                "whatever is showing when someone scores in other games; and Rival watch.",
     "Match day": "The match-day show around your teams' games: the teams that have a **countdown** board.",
+    "Around the house": "Weather warnings and floods, and On this day in sport. Bin night and Quiz night are "
+                        "on Home, and Your calendar is a board.",
     "Smart features": "The Director (airtime follows stakes), big days (finals, derbies, deciders) and the Almanac "
                       "(the board's memory - memories are added on the Almanac page, under Board).",
     "Ticker, line-ups and TV": "The match's events during your teams' games, line-ups, and UK TV channels "
@@ -532,6 +534,19 @@ FIELD_HELP: Dict[str, str] = {
                      "draws, a banner in a cooler blue with a little grin: *LEI LOSING 10-24*, *LEI LOST "
                      "10-24 FT*. Their good news isn't shown. From any competition the board follows, "
                      "whether or not it's an alert league (and not when they're playing your team).",
+    "weatherWarnings.enabled": "**Weather warnings and floods** (UK): Met Office Weather Warnings for your region "
+                               "(checked every 5 minutes) and Environment Agency flood warnings near the board "
+                               "(every 15). A banner when one is issued or upgraded, then a card every half hour "
+                               "while it's in force. See [Weather warnings and floods](#t-warnings).",
+    "weatherWarnings.region": "Which Met Office region: worked out from the weather board's place, or chosen here.",
+    "weatherWarnings.county": "Keep only warnings that list this county or area (as the Met Office names it, e.g. "
+                              "*Northamptonshire*). Blank: every warning for the region.",
+    "weatherWarnings.floods": "Environment Agency flood warnings and alerts (England only).",
+    "weatherWarnings.floodRadius": "How far from the weather board's place to look for flood warnings.",
+    "onThisDay.enabled": "**On this day in sport**: once a day the board picks a sporting moment and a sportsperson "
+                         "born today from Wikipedia, preferring your sports and British and Irish names. See "
+                         "[On this day](#t-onthisday).",
+    "onThisDay.every": "How often it can come round, between 08:30 and 22:00 (the moment and the birthday take turns).",
     "almanac.enabled": "**The Almanac**: the board keeps every final result it sees (and every score, card "
                        "and full time for 60 days) in `data/almanac.db`, and turns it into moments on a card "
                        "with a gold Rail: *100TH GAME ON THIS BOARD*, *5 WINS IN A ROW*, the last meeting with "
@@ -866,6 +881,43 @@ BOARD_HELP: Dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 FEATURES: List[Tuple[str, str, str]] = [
+    ("warnings", "Weather warnings and floods", """
+Switch on **Weather warnings and floods** in Setup › Boards and rotation › Around the house (UK only).
+
+- **Met Office Weather Warnings** for your region, checked every 5 minutes: yellow, amber or red, the weather, and
+  when, then when it was issued. Set **Only warnings for** to your county to skip warnings for other parts of the
+  region.
+- **Environment Agency flood warnings** within 10 km (England): severe flood warnings and flood warnings in red,
+  flood alerts in amber, with the area.
+
+A banner comes up when a warning is issued or upgraded (and for a flood warning); while any is in force, a card comes
+round between boards every half hour. Nothing shows when all is quiet.
+
+Contains Met Office Weather Warnings: © Crown copyright 2026, Met Office, used under the National Severe Weather
+Warning Service Open Licence. Warnings on the board can be a few minutes behind: always check the latest at
+https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings. This uses Environment Agency flood and river level
+data from the real-time data API (Beta).
+"""),
+    ("onthisday", "On this day in sport", """
+Switch on **On this day in sport** in Setup › Boards and rotation › Around the house. Once a day the board reads
+Wikipedia's lists for today's date and picks a sporting moment (*2021 · Verstappen wins in Abu Dhabi to take his first
+world title*) and a sportsperson born today (*Will Carling · rugby · 61 today*), preferring the sports on your boards
+and British and Irish names. They take turns between boards, at most every 3 hours, from 08:30 to 22:00. Most dates
+have only one or two sporting moments, so on some days it's only the birthday.
+
+Text from Wikipedia, under CC BY-SA 4.0.
+"""),
+    ("quiz", "Quiz night", """
+**Home › Quiz** turns the board into a quiz or games-night scoreboard, run from your phone. Type in two to six teams and
+the number of rounds, then **Start the quiz**: the panel shows the scores (the leader in gold) until you end it.
+
+- **+1, +2, +3, −1** by each team; a team's name flashes gold when it scores.
+- **Round**: ‹ and › move on a round; give it a name (*Music*) for the header.
+- **Timer**: 30 seconds to 3 minutes, in big digits with the Rail emptying, then TIME'S UP.
+- **Show the winners** for QUIZ CHAMPIONS; **End the quiz** to go back to the rotation.
+
+Your team's live game still takes over; the quiz comes back after it. The scores survive a restart.
+"""),
     ("calendar", "Your calendar", """
 Add the **Your calendar** board (Setup › Boards and rotation › + Add a board) to show today's and tomorrow's events
 from your own calendars, three to a page: a chip in each calendar's colour, the time, and the title (all-day events

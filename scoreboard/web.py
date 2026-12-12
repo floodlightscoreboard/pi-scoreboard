@@ -774,6 +774,11 @@ def serve(app, port: int):
                 self._send(200, BINS_PAGE.encode(), "text/html; charset=utf-8")
             elif path == "/api/bins":
                 self._json(200, bins_reply())
+            elif path == "/quiz":                           # Home › Quiz (W44)
+                from .quiz_page import QUIZ_PAGE
+                self._send(200, QUIZ_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/quiz":
+                self._json(200, {"ok": True, "quiz": app.ctx.quiz.state()})
             elif path == "/api/kits":
                 from .colours import settings_from
                 cal = settings_from(app.cfg.get("display") or {})
@@ -1004,6 +1009,8 @@ def serve(app, port: int):
                 return self._send(200, b"ok", "text/plain")
             if u.path in ("/api/bins", "/api/bins/out"):
                 return bins_post(self, u.path)
+            if u.path == "/api/quiz":
+                return quiz_post(self)
             if u.path in ("/api/calibration", "/api/colours/test", "/api/kits", "/api/kits/preview", "/api/testcard"):
                 return self._colours(u.path)
             if u.path == "/api/show":
@@ -1328,6 +1335,22 @@ def serve(app, port: int):
         raw = saved if saved is not None else (app.cfg.get("bins") or {})
         status = b.status(app.ctx.clock.local(app.ctx.clock.now())) if b is not None else {"next": [], "due": None}
         return {"ok": True, "bins": json.loads(json.dumps(raw, default=str)), "status": status}
+
+    def quiz_post(handler):
+        try:
+            q = app.ctx.quiz
+            was = q.on
+            body = handler._body(8192)
+            state = q.act(body)
+            if q.on and not was:
+                from .quiz import QuizScene
+                app.show_scene(QuizScene(q), "quiz night", "quiz")
+                log.info("quiz night: %d teams", len(q.s["teams"]))
+            if was and not q.on:
+                app.wake.set()                           # back to the rotation
+            return handler._json(200, {"ok": True, "quiz": state})
+        except Exception as e:
+            return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
 
     def bins_post(handler, path):
         from . import settings

@@ -147,6 +147,9 @@ IDENTITY = {
     "SLOT_PAINT": (0, 52, 24), "SLOT_NUMBER": (235, 235, 225), "SLOT_LETTER": (255, 205, 0),   # the half-time board
     "SHOT_LINE": (34, 60, 40), "SHOT_NET": (150, 150, 150), "SHOT_NET_BACK": (70, 70, 70),     # replay and shot map
     "KIT_DARK": (45, 45, 45), "KIT_LIGHT": (240, 240, 240),                                      # pixel kits
+    "QUIZ_1": (255, 90, 90), "QUIZ_2": (80, 160, 255), "QUIZ_3": (90, 210, 110),                 # quiz teams (W44)
+    "QUIZ_4": (230, 180, 40), "QUIZ_5": (190, 110, 220), "QUIZ_6": (60, 200, 200),
+    "WARN_YELLOW": (255, 214, 0), "WARN_AMBER": (255, 140, 0), "WARN_RED": (235, 30, 30),       # warnings (W57)
     "CAL_1": (230, 80, 160), "CAL_2": (60, 140, 255), "CAL_3": (255, 170, 0),                    # calendars (W59)
     "CAL_4": (90, 200, 110), "CAL_5": (170, 110, 230),
     "BIN_BLUE": (40, 110, 255), "BIN_BROWN": (150, 90, 40), "BIN_DARK": (110, 110, 120),           # bins (W59)

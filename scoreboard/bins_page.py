@@ -8,6 +8,7 @@ BINS_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bins</title>""" + APP_HEAD + """
 <style>""" + _BASE_CSS + """
+@media (max-width:599px){body{padding-bottom:calc(140px + env(safe-area-inset-bottom))}}
 .due{display:none;align-items:center;gap:12px;background:#10261a;border:1px solid #2fb36b;border-radius:10px;padding:12px;margin-bottom:12px}
 .due.show{display:flex}.due b{flex:1;font-size:16px}
 .due button{background:#2fb36b;border-color:#2fb36b;color:#06150c;font-weight:600;min-height:44px}

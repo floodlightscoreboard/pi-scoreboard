@@ -13,7 +13,11 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.13.7", "Bin night and your calendar", [
+    ("2026.12.13.7", "Home boards: bins, your calendar, warnings, on this day and quiz night", [
+        "**Weather warnings and floods** (UK, switch on in Around the house): Met Office warnings and Environment "
+        "Agency flood warnings near you, with a banner when one's issued and a card while it's in force.",
+        "**On this day in sport**: a sporting moment and a sportsperson born today, from Wikipedia.",
+        "**Quiz night**: Home \u203a Quiz turns the board into a quiz scoreboard you run from your phone.",
         "**Your calendar**: a new board with today's and tomorrow's events from Google, Apple or Outlook calendars "
         "(by their private iCal link), and a banner 30 minutes before each one. Add it from Boards and rotation.",
         "**Bin night**: BINS TONIGHT the evening before collection and BIN DAY on the morning, each bin in its "

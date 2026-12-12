@@ -94,7 +94,7 @@ def status():
         return json.load(r)
 
 
-PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours", "/bins"]
+PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours", "/bins", "/quiz"]
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     for path in PAGES:

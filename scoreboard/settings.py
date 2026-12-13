@@ -968,6 +968,38 @@ def _write(config_path: str, new: str):
         raise
 
 
+# Settings whose values must never be written to the log: private links, ids and places, and anything
+# that looks like a key or password. The board's log is downloaded and shared for help (Health ›
+# Download the log), and a calendar's secret link was written to it in full (13 Dec 2026).
+PRIVATE_FIELDS = {"calendars", "teamid", "location", "label", "text", "url", "urls", "token", "password",
+                  "secret", "key", "apikey", "pin", "topic", "webhook", "lat", "lon", "latitude", "longitude",
+                  "postcode", "address", "home", "email"}
+_PRIVATE_HINTS = ("token", "secret", "password", "apikey", "webhook", "email")
+
+
+def loggable(path: list, value: Any) -> str:
+    """A setting as it may be written to the log: "boards.4.calendars = [hidden: 2 items]"."""
+    name = ".".join(str(p) for p in path)
+    last = str(path[-1] if path else "").lower()
+    if last in PRIVATE_FIELDS or any(h in last for h in _PRIVATE_HINTS):
+        if isinstance(value, (list, tuple)):
+            shown = "[hidden: %d item%s]" % (len(value), "" if len(value) == 1 else "s")
+        elif value in (None, ""):
+            shown = "(empty)"
+        else:
+            shown = "[hidden]"
+        return "%s = %s" % (name, shown)
+    shown = repr(value)
+    if isinstance(value, (dict, list)) or "://" in shown or "@" in shown:
+        from .support import scrub
+        shown = scrub(shown)
+        if "://" in shown or "@" in shown:          # a link or an address somewhere inside: leave it out
+            shown = "[hidden]"
+    if len(shown) > 200:
+        shown = shown[:197] + "..."
+    return "%s = %s" % (name, shown)
+
+
 def save(config_path: str, path: list, value: Any, validate=None) -> Any:
     """Change one setting in config.yaml. Returns the value written."""
     with _lock:

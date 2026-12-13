@@ -13,6 +13,15 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.8", "Fixes from a board's log: private links, old data and ESPN warnings", [
+        "**Private links stay private**: calendar links, your FPL team number, your location and anything like a "
+        "key are never written to the log, and Download the log now takes personal details out, like the "
+        "support report does.",
+        "**No more \"days old\" after a restart**: a league whose table hadn't changed for a few days was marked "
+        "as out of date when the board read its saved copy (Top 14 and Super Rugby, say). Fixed.",
+        "**Quieter log**: a competition ESPN keeps no scorers list for is asked once a day, not every few "
+        "minutes, and \"working the table out from the results\" is now a note, not a warning.",
+    ]),
     ("2026.12.13.7", "Home boards: bins, your calendar, warnings, on this day and quiz night", [
         "**Weather warnings and floods** (UK, switch on in Around the house): Met Office warnings and Environment "
         "Agency flood warnings near you, with a banner when one's issued and a card while it's in force.",

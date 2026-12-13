@@ -538,9 +538,11 @@ def serve(app, port: int):
                 return
             elif path == "/log.txt":
                 from . import health
+                from . import support               # personal details out, as in the support report (13 Dec 2026)
                 lines = ["%s %-7s %s: %s" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t)), lv, n, m)
                          for t, lv, n, m in list(health.BUFFER.lines)]
-                body = ("Scoreboard %s - the most recent log lines\n\n" % version() + "\n".join(lines) + "\n").encode()
+                body = ("Scoreboard %s - the most recent log lines\n\n" % version()
+                        + support.scrub("\n".join(lines) + "\n", support._personal(app))).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.send_header("Content-Disposition", 'attachment; filename="scoreboard-log.txt"')
@@ -1163,7 +1165,7 @@ def serve(app, port: int):
                                     validate=lambda cfg: build_boards(cfg, scratch_ctx()))
             if path == ["display", "brightness"]:
                 app.display.set_brightness(written)
-            log.info("settings: %s = %r", ".".join(str(p) for p in path), written)
+            log.info("settings: %s", settings.loggable(path, written))      # (never a private link or id)
             from .display import RESTART_KEYS
             restart = len(path) == 2 and path[0] == "display" and path[1] in RESTART_KEYS
             handler._json(200, {"ok": True, "value": written, "restart": restart})

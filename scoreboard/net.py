@@ -167,6 +167,7 @@ IDLE_KEEP = 45 * 60           # an answer not asked for this long is dropped fro
                               # If one is wanted again later it's fetched afresh - or, if ESPN isn't answering,
                               # read back from the copy on disk, as after a restart
 SWEEP_EVERY = 600.0
+TOUCH_EVERY = 1800.0         # an answer that came back the same marks its copy on disk as checked, half-hourly at most
 BG_WORKERS = 2               # background fetches at once for the display (the display never waits)
 DISK_TIDY_EVERY = 86400.0     # the copies on disk are tidied once a day (they used to be only at start-up)
 CONNECT_TIMEOUT = 4.0         # a site that can't even be reached is given up on sooner than a slow answer
@@ -200,6 +201,7 @@ class Http:
         self._down: Dict[str, float] = {}       # site -> retry after (monotonic)
         self._fresh: Dict[str, float] = {}      # key -> when the data was last fetched (wall clock)
         self._written: Dict[str, float] = {}    # key -> when it was last saved to disk (monotonic)
+        self._touched: Dict[str, float] = {}    # key -> when its unchanged copy was last marked as checked
         self._bytes: Dict[str, int] = {}        # key -> the size of ESPN's answer (memory breakdown)
         self._disk: Optional[str] = None
         self._tl = threading.local()
@@ -281,14 +283,37 @@ class Http:
         except (OSError, TypeError, ValueError) as e:
             log.debug("http cache save %s: %s", key, e)
 
+    def _touch(self, key: str):
+        """The answer came back the same: the copy on disk is still right as of now. Only the file's time
+        is changed (no rewrite, so the SD card is spared), at most every TOUCH_EVERY. Without it the copy
+        kept the time it last *changed* - a quiet league's table four days back - and when the board
+        read it again after a restart, or after 45 minutes unused (_sweep), that board was marked as
+        days out of date until the next answer came (Top 14 and Super Rugby, 13 Dec 2026)."""
+        if not self._disk or self.override is not None:
+            return
+        mono = time.monotonic()
+        if mono - self._touched.get(key, -1e9) < TOUCH_EVERY:
+            return
+        self._touched[key] = mono
+        try:
+            os.utime(self._path(key), None)
+        except OSError as e:
+            log.debug("http cache touch %s: %s", key, e)
+
     def _load(self, key: str):
         if not self._disk or self.override is not None:
             return None
         try:
-            with open(self._path(key)) as f:
+            path = self._path(key)
+            with open(path) as f:
                 d = json.load(f)
             if d.get("key") == key:
-                return float(d["t"]), d["data"]
+                checked = float(d["t"])
+                try:
+                    checked = max(checked, min(os.path.getmtime(path), time.time()))     # (last confirmed: _touch)
+                except OSError:
+                    pass
+                return checked, d["data"]
         except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
             pass
         return None
@@ -502,6 +527,11 @@ class Http:
         if rec is not None:
             rec["missed"] += 1
 
+    def not_there(self, url: str, params: Optional[dict] = None) -> bool:
+        """The site said it hasn't got this address (a 404 and the like) the last time it was asked."""
+        key = url + ("?" + "&".join("%s=%s" % kv for kv in sorted(params.items())) if params else "")
+        return self._gone.get(key, 0.0) > time.monotonic()
+
     def age(self, key_prefix: str) -> Optional[float]:
         """Seconds since anything starting with key_prefix was last fetched."""
         ts = [t for k, t in list(self._fresh.items()) if k.startswith(key_prefix)]
@@ -668,6 +698,8 @@ class Http:
                     data = self.slim(key, data)
                 changed = cached is None or cached[1] != data
                 self._save(key, data, changed)
+                if not changed:
+                    self._touch(key)
                 if changed and whole_changed is None and self.tap is not None:
                     try:
                         self.tap(key, data)
@@ -731,6 +763,7 @@ class Http:
                 self._bytes.pop(k, None)
                 self._crc.pop(k, None)
                 self._written.pop(k, None)
+                self._touched.pop(k, None)
                 self._inflight.pop(k, None)
             gone = [k for k in self._cache if k not in self._used_at]     # (stored some other way)
             for k in gone:

@@ -11,6 +11,10 @@ list every six hours, and each player and club once a week (about a dozen small 
 all fetched in the background (prefetch), so the board never waits on them. The season's year
 comes from the league's scoreboard, as the season window already reads it. A league ESPN keeps
 no leaders for shows nothing. `topScorers: false` on a league board leaves it out.
+
+A league ESPN answers "not found" for (no leaders kept for that competition) isn't asked again
+for a day: it used to be asked on every refresh of the board, a "404" warning in the log every
+15-25 minutes (a board's log, 13 Dec 2026). The first one is noted in the log once, as information.
 """
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ CORE = "https://sports.core.api.espn.com/v2/sports/soccer/leagues/%s/seasons/%s/
 TOP = 6
 LIST_TTL = 6 * 3600.0
 REF_TTL = 7 * 86400.0
+NONE_TTL = 24 * 3600.0     # a league with no leaders at ESPN is asked again after this
 FRAME = 4.0
 
 
@@ -59,6 +64,7 @@ class Scorers:
         self.ctx = ctx
         self._lock = threading.Lock()
         self._have: Dict[str, tuple] = {}            # league -> (when, [Scorer])
+        self._none: Dict[str, float] = {}            # league -> when ESPN said it has no leaders for it
 
     def _get(self, url: str, ttl: float) -> dict:
         http = self.ctx.http
@@ -71,10 +77,24 @@ class Scorers:
 
     def refresh(self, lg) -> List[Scorer]:
         """Fetch (in the background): the top six, with names and clubs."""
+        with self._lock:
+            none_at = self._none.get(lg.espn)
+        if none_at is not None and time.monotonic() - none_at < NONE_TTL:
+            return self.top(lg)
         year = (self.ctx.espn.season_info(lg) or {}).get("year")
         if not year:
             return self.top(lg)
-        data = self._get(CORE % (lg.espn, year), LIST_TTL)
+        url = CORE % (lg.espn, year)
+        data = self._get(url, LIST_TTL)
+        http = self.ctx.http
+        if not data and hasattr(http, "not_there") and http.not_there(url):
+            with self._lock:
+                first = lg.espn not in self._none
+                self._none[lg.espn] = time.monotonic()
+            if first:
+                log.info("top scorers: ESPN keeps no scorers list for %s - asking again tomorrow",
+                         getattr(lg, "name", lg.espn))
+            return self.top(lg)
         cats = data.get("categories") or []
         cat = next((c for c in cats if c.get("name") == "goals"), None) or \
             next((c for c in cats if c.get("name") == "goalsLeaders"), None)

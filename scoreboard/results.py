@@ -360,8 +360,8 @@ class ResultBook:
             self._verdict(lg, "espn", ("ESPN's table, checked against %d result%s%s" % (n, "" if n == 1 else "s", pts))
                           if n else "ESPN's table (no finished games seen yet to check it against)")
             return groups
-        if key not in self.need:
-            log.warning("%s: %s - working the table out from the results instead", lg.short, reasons[0])
+        if key not in self.need:          # (information, not a fault: the board's own table is the fix - 13 Dec 2026)
+            log.info("%s: %s - working the table out from the results instead", lg.short, reasons[0])
         self.need[key] = lg
         if own is None:
             own = self.derive(lg, None if wrong_season else groups)

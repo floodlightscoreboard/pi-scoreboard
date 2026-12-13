@@ -13,6 +13,17 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.13.7", "Home boards: bins, your calendar, warnings, on this day and quiz night", [
+        "**Weather warnings and floods** (UK, switch on in Around the house): Met Office warnings and Environment "
+        "Agency flood warnings near you, with a banner when one's issued and a card while it's in force.",
+        "**On this day in sport**: a sporting moment and a sportsperson born today, from Wikipedia.",
+        "**Quiz night**: Home \u203a Quiz turns the board into a quiz scoreboard you run from your phone.",
+        "**Your calendar**: a new board with today's and tomorrow's events from Google, Apple or Outlook calendars "
+        "(by their private iCal link), and a banner 30 minutes before each one. Add it from Boards and rotation.",
+        "**Bin night**: BINS TONIGHT the evening before collection and BIN DAY on the morning, each bin in its "
+        "own colour, until you tap Bins out. Add your bins under Home \u203a Bins: how often, a collection date, "
+        "a change of pattern from a date (three-weekly, say) and moved Christmas collections.",
+    ]),
     ("2026.12.13.6", "Neater shirts and a new kicker's tee", [
         "**Shirts on the scorer banners** (Premium) are drawn smoothly now, like the crests, with a collar, "
         "cuffs and shading. On stripes, hoops and halves the number is white with a black outline. Saints "

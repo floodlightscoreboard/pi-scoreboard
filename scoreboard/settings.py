@@ -20,6 +20,7 @@ import yaml
 from . import config as cfgmod
 from . import yamledit
 from .leagues import LEAGUES
+from .wxwarn import REGIONS as WX_REGIONS
 
 # (path, label, kind, extra)   kinds: bool, int, duration, text, list, select
 SPEED = "lower = faster"
@@ -228,6 +229,23 @@ SECTIONS = [
          {'default': '2h', 'help': 'Between 08:30 and 23:00; 24h = once a day'}),
         (('almanac', 'catchUpDays'), 'Catch up on the last', 'int',
          {'default': 120, 'min': 0, 'max': 400, 'help': "Days of your teams' results to fetch from ESPN, slowly; 0 = only what the board sees"}),
+    ]),
+    ('Around the house', [
+        (('weatherWarnings', 'enabled'), 'Weather warnings and floods', 'bool',
+         {'default': False, 'help': 'UK: Met Office warnings and Environment Agency flood warnings near the board'}),
+        (('weatherWarnings', 'region'), 'Warnings region', 'select',
+         {'options': [['auto', 'From the weather board\'s place']] + [[k, v] for k, v in WX_REGIONS.items()],
+          'default': 'auto', 'help': 'The Met Office region for the warnings'}),
+        (('weatherWarnings', 'county'), 'Only warnings for', 'text',
+         {'help': 'A county or area as the Met Office names it, e.g. Northamptonshire (blank = the whole region)'}),
+        (('weatherWarnings', 'floods'), 'Flood warnings (England)', 'bool',
+         {'default': True, 'help': 'Environment Agency flood warnings and alerts near the board'}),
+        (('weatherWarnings', 'floodRadius'), 'Floods within (km)', 'int',
+         {'default': 10, 'min': 2, 'max': 40, 'help': "From the weather board's place"}),
+        (('onThisDay', 'enabled'), 'On this day in sport', 'bool',
+         {'default': False, 'help': 'A sporting moment and a birthday from Wikipedia, between boards'}),
+        (('onThisDay', 'every'), 'On this day at most every', 'duration',
+         {'default': '3h', 'help': 'Between 08:30 and 22:00'}),
     ]),
     ('Prediction league', [
         (('predictions', 'enabled'), 'Prediction league', 'bool',
@@ -442,7 +460,7 @@ GROUPS = [
               "with celebrations, the match-day show and the Director's extra time. Switch a feature off for one "
               "team only.", "Rivals get Rival watch and derby days; golfers are picked out on the golf boards."]},
     {"id": "boards", "name": "Boards and rotation", "sections": ["What's shown and how often", "Scores and tables",
-                                                                  "Smart features"], "guide": "sec-what-s-shown-and-how-often",
+                                                                  "Smart features", "Around the house"], "guide": "sec-what-s-shown-and-how-often",
      "help": ["Smart rotation skips leagues with nothing on. The weather board comes in only when it matters: the "
               "clock shows the weather, the full board for rain, wind, frost or heat.",
               "Your boards are listed in the order they come round. Open one for its own options; add, copy, move "
@@ -554,6 +572,16 @@ BOARD_FIELDS: Dict[str, list] = {
         ("results", "Results", "int", {"min": 0, "max": 8, "default": 4, "help": "The day's results after the live ones"}),
         ("pageDelay", "Time on each match", "duration", {"default": "5s"}),
     ],
+    "calendar": [
+        ("calendars", "Your calendars", "list",
+         {"help": "Name = private iCal link, e.g. Family = https://calendar.google.com/...basic.ics. Google: "
+                  "Settings, your calendar, Integrate calendar, Secret address in iCal format. Keep the link private"}),
+        ("days", "Days shown", "select", {"options": [["1", "Today"], ["2", "Today and tomorrow"]], "default": "2"}),
+        ("busyOnly", "Just say BUSY", "bool", {"default": False, "help": "Hide every event's name on the panel"}),
+        ("reminder", "Reminder (minutes before)", "int",
+         {"min": 0, "max": 240, "default": 30, "help": "A banner before each timed event. 0 = no reminders"}),
+        ("pageDelay", "Time on each page", "duration", {"default": "6s"}),
+    ],
     "fights": [
         ("daysAhead", "Show from ... days before", "int", {"min": 1, "max": 14, "default": 5,
                                                           "help": "The card shows this many days before fight night"}),
@@ -646,6 +674,8 @@ def board_title(b: dict) -> str:
         return "Fight night (UFC)"
     if kind == "tennis":
         return "Tennis"
+    if kind == "calendar":
+        return "Your calendar"
     return {"fpl": "Fantasy Premier League", "gifs": "Your GIFs", "text": "Message", "spotify": "Spotify",
             "weather": "Weather", "stocks": "Stocks", "clock": "Clock",
             "fixtures": "Coming up"}.get(kind, kind.title())
@@ -1037,3 +1067,83 @@ def move_board(config_path: str, index: int, step: int, validate=None) -> int:
             validate(yaml.safe_load(new))
         _write(config_path, new)
         return index + step
+
+
+def clean_bins(value: Any) -> dict:
+    """Setup › Bins (W59): the bins block as the page sends it, checked field by field."""
+    import re
+    from .bins import COLOURS
+    if not isinstance(value, dict):
+        raise ValueError("bins should be a set of settings")
+    day = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+    hhmm = re.compile(r"^([01]?\d|2[0-3]):[0-5]\d$")
+
+    def when(v, what, blank=False):
+        v = str(v or "").strip()
+        if not v and blank:
+            return None
+        if not day.match(v):
+            raise ValueError("%s should be a date" % what)
+        from datetime import date
+        date.fromisoformat(v)
+        return v
+
+    def every(v):
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            raise ValueError("every 1 to 4 weeks")
+        if not 1 <= n <= 4:
+            raise ValueError("every 1 to 4 weeks")
+        return n
+    out = {"enabled": bool(value.get("enabled", True))}
+    for k, default in (("evening", "18:00"), ("outBy", "06:30")):
+        v = str(value.get(k) or default).strip()
+        if not hhmm.match(v):
+            raise ValueError("times look like 18:00")
+        out[k] = v
+    items = value.get("list") or []
+    if not isinstance(items, list) or len(items) > 6:
+        raise ValueError("up to six bins")
+    out["list"] = []
+    for b in items:
+        if not isinstance(b, dict):
+            raise ValueError("a bin needs a name, a colour and a date")
+        name = str(b.get("name") or "").strip()
+        if not name or len(name) > 24 or not re.match(r"^[A-Za-z0-9 &'+-]+$", name):
+            raise ValueError("a bin's name: letters and numbers, up to 24")
+        col = str(b.get("colour") or "").lower()
+        if col not in COLOURS:
+            raise ValueError("pick a colour for %s" % name)
+        row = {"name": name, "colour": col, "every": every(b.get("every")), "next": when(b.get("next"), name)}
+        ch = []
+        for c in b.get("changes") or []:
+            if isinstance(c, dict) and str(c.get("from") or "").strip():
+                one = {"from": when(c.get("from"), "the change"), "every": every(c.get("every"))}
+                n = when(c.get("next"), "the change's first collection", blank=True)
+                if n:
+                    one["next"] = n
+                ch.append(one)
+        if ch:
+            row["changes"] = ch[:3]
+        mv = []
+        for m in b.get("moved") or []:
+            if isinstance(m, dict) and str(m.get("from") or "").strip():
+                mv.append({"from": when(m.get("from"), "a moved collection"),
+                           "to": when(m.get("to"), "a moved collection", blank=True)})
+        if mv:
+            row["moved"] = mv[:20]
+        out["list"].append(row)
+    return out
+
+
+def save_bins(config_path: str, value: Any, validate=None) -> dict:
+    v = clean_bins(value)
+    with _lock:
+        text = open(config_path, encoding="utf-8").read()
+        new = yamledit.apply(text, [(("bins",), v)])
+        if validate is not None:
+            validate(yaml.safe_load(new))
+        if new != text:
+            _write(config_path, new)
+    return v

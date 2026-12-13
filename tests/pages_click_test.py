@@ -94,7 +94,7 @@ def status():
         return json.load(r)
 
 
-PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours"]
+PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours", "/bins", "/quiz"]
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     for path in PAGES:
@@ -134,6 +134,32 @@ with sync_playwright() as p:
     pg.click("#kpower")
     pg.wait_for_timeout(1200)
     check("Home: Screen off turns the panel off", not status().get("screen", True))
+    pg.close()
+
+    # Home › Bins: add a bin, save, and the next collections follow from its date (W59)
+    pg = browser.new_page(viewport={"width": 390, "height": 844})
+    pg.goto(BASE + "/bins")
+    pg.wait_for_timeout(1200)
+    pg.click("text=+ Add a bin")
+    pg.fill("[data-k=name]", "Recycling")
+    pg.select_option("[data-k=every]", "2")
+    import datetime as _dt
+    d1 = _dt.date.today() + _dt.timedelta(days=3)
+    d2 = d1 + _dt.timedelta(days=14)
+    pg.fill("[data-k=next]", d1.isoformat())
+    pg.click("button.go")
+    pg.wait_for_function("document.getElementById('msg').textContent.length > 0", timeout=5000)
+    saved = open(cfg).read()
+    check("Bins: Save writes the bin to config.yaml (%s)" % pg.inner_text("#msg"),
+          "Recycling" in saved and d1.isoformat() in saved)
+    check("Bins: the next collections are listed, a fortnight apart",
+          "%d %s" % (d1.day, d1.strftime("%b")) in pg.inner_text("#next") and
+          "%d %s" % (d2.day, d2.strftime("%b")) in pg.inner_text("#next"))
+    pg.fill("[data-k=name]", "<b>")
+    pg.click("button.go")
+    pg.wait_for_timeout(800)
+    check("Bins: a bad name is refused, nothing written", "<b>" not in open(cfg).read()
+          and "letters" in pg.inner_text("#msg"))
     pg.close()
     browser.close()
 

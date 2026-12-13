@@ -166,6 +166,8 @@ SECTION_HELP: Dict[str, str] = {
     "Celebrations and alerts": "Animations when one of your favourite teams scores or wins; a slim banner over "
                                "whatever is showing when someone scores in other games; and Rival watch.",
     "Match day": "The match-day show around your teams' games: the teams that have a **countdown** board.",
+    "Around the house": "Weather warnings and floods, and On this day in sport. Bin night and Quiz night are "
+                        "on Home, and Your calendar is a board.",
     "Smart features": "The Director (airtime follows stakes), big days (finals, derbies, deciders) and the Almanac "
                       "(the board's memory - memories are added on the Almanac page, under Board).",
     "Ticker, line-ups and TV": "The match's events during your teams' games, line-ups, and UK TV channels "
@@ -532,6 +534,19 @@ FIELD_HELP: Dict[str, str] = {
                      "draws, a banner in a cooler blue with a little grin: *LEI LOSING 10-24*, *LEI LOST "
                      "10-24 FT*. Their good news isn't shown. From any competition the board follows, "
                      "whether or not it's an alert league (and not when they're playing your team).",
+    "weatherWarnings.enabled": "**Weather warnings and floods** (UK): Met Office Weather Warnings for your region "
+                               "(checked every 5 minutes) and Environment Agency flood warnings near the board "
+                               "(every 15). A banner when one is issued or upgraded, then a card every half hour "
+                               "while it's in force. See [Weather warnings and floods](#t-warnings).",
+    "weatherWarnings.region": "Which Met Office region: worked out from the weather board's place, or chosen here.",
+    "weatherWarnings.county": "Keep only warnings that list this county or area (as the Met Office names it, e.g. "
+                              "*Northamptonshire*). Blank: every warning for the region.",
+    "weatherWarnings.floods": "Environment Agency flood warnings and alerts (England only).",
+    "weatherWarnings.floodRadius": "How far from the weather board's place to look for flood warnings.",
+    "onThisDay.enabled": "**On this day in sport**: once a day the board picks a sporting moment and a sportsperson "
+                         "born today from Wikipedia, preferring your sports and British and Irish names. See "
+                         "[On this day](#t-onthisday).",
+    "onThisDay.every": "How often it can come round, between 08:30 and 22:00 (the moment and the birthday take turns).",
     "almanac.enabled": "**The Almanac**: the board keeps every final result it sees (and every score, card "
                        "and full time for 60 days) in `data/almanac.db`, and turns it into moments on a card "
                        "with a gold Rail: *100TH GAME ON THIS BOARD*, *5 WINS IN A ROW*, the last meeting with "
@@ -659,6 +674,11 @@ countdown board also get the match-day show, the Coming up board and the line-up
 """, [
         ("leagues", "The competitions to look in, e.g. `[prem, championscup, challengecup]`."),
     ]),
+    "calendar": ("Your calendar", """
+Today's and tomorrow's events from your own calendars, three a page: a chip in each calendar's colour, the
+time and the title, all-day events in gold. Over events drop off; with nothing left the board steps aside.
+A banner comes up before each timed event. See [Your calendar](#t-calendar) for finding the private links.
+""", []),
     "tennis": ("Tennis", """
 Singles scores from ESPN while a tournament is on: one match a frame, two rows, each with the player's
 country, name and set scores. The set in play is bold green, tiebreaks are in small figures. Live
@@ -785,6 +805,12 @@ BOARD_HELP: Dict[str, str] = {
     "leaderboard:driverTeams": "F1 only. ESPN doesn't say which team each driver drives for, so the 2026 grid is "
                                "built in for the colour bars. If a driver changes team, add a line like "
                                "`Herta = Cadillac` (surname = team), separated by commas. Leave it empty otherwise.",
+    "calendar:calendars": "Each calendar as *Name = private iCal link*, e.g. *Family = https://calendar.google.com/"
+                          "...basic.ics*, separated by commas. The link is never shown back in full.",
+    "calendar:days": "Today only, or today and tomorrow.",
+    "calendar:busyOnly": "Show BUSY instead of each event's name. Events marked private are always BUSY.",
+    "calendar:reminder": "Minutes before a timed event for the reminder banner. 0: no reminders.",
+    "calendar:pageDelay": "How long each page stays.",
     "tennis:tours": "Which tours: `atp` (men), `wta` (women) or both. The Grand Slams are on both.",
     "tennis:majorsOnly": "On: the four Grand Slams only. Off: every tournament the tours play that ESPN carries. "
                          "Your players are shown wherever they play.",
@@ -855,6 +881,78 @@ BOARD_HELP: Dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 FEATURES: List[Tuple[str, str, str]] = [
+    ("warnings", "Weather warnings and floods", """
+Switch on **Weather warnings and floods** in Setup › Boards and rotation › Around the house (UK only).
+
+- **Met Office Weather Warnings** for your region, checked every 5 minutes: yellow, amber or red, the weather, and
+  when, then when it was issued. Set **Only warnings for** to your county to skip warnings for other parts of the
+  region.
+- **Environment Agency flood warnings** within 10 km (England): severe flood warnings and flood warnings in red,
+  flood alerts in amber, with the area.
+
+A banner comes up when a warning is issued or upgraded (and for a flood warning); while any is in force, a card comes
+round between boards every half hour. Nothing shows when all is quiet.
+
+Contains Met Office Weather Warnings: © Crown copyright 2026, Met Office, used under the National Severe Weather
+Warning Service Open Licence. Warnings on the board can be a few minutes behind: always check the latest at
+https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings. This uses Environment Agency flood and river level
+data from the real-time data API (Beta).
+"""),
+    ("onthisday", "On this day in sport", """
+Switch on **On this day in sport** in Setup › Boards and rotation › Around the house. Once a day the board reads
+Wikipedia's lists for today's date and picks a sporting moment (*2021 · Verstappen wins in Abu Dhabi to take his first
+world title*) and a sportsperson born today (*Will Carling · rugby · 61 today*), preferring the sports on your boards
+and British and Irish names. They take turns between boards, at most every 3 hours, from 08:30 to 22:00. Most dates
+have only one or two sporting moments, so on some days it's only the birthday.
+
+Text from Wikipedia, under CC BY-SA 4.0.
+"""),
+    ("quiz", "Quiz night", """
+**Home › Quiz** turns the board into a quiz or games-night scoreboard, run from your phone. Type in two to six teams and
+the number of rounds, then **Start the quiz**: the panel shows the scores (the leader in gold) until you end it.
+
+- **+1, +2, +3, −1** by each team; a team's name flashes gold when it scores.
+- **Round**: ‹ and › move on a round; give it a name (*Music*) for the header.
+- **Timer**: 30 seconds to 3 minutes, in big digits with the Rail emptying, then TIME'S UP.
+- **Show the winners** for QUIZ CHAMPIONS; **End the quiz** to go back to the rotation.
+
+Your team's live game still takes over; the quiz comes back after it. The scores survive a restart.
+"""),
+    ("calendar", "Your calendar", """
+Add the **Your calendar** board (Setup › Boards and rotation › + Add a board) to show today's and tomorrow's events
+from your own calendars, three to a page: a chip in each calendar's colour, the time, and the title (all-day events
+in gold). Events drop off once they're over, and with nothing left the board steps aside. A banner comes up
+**30 minutes** before each timed event (set **Reminder**, 0 for none).
+
+The board reads each calendar's **private iCal link** every 15 minutes:
+
+- **Google Calendar:** on a computer, open Google Calendar's settings, pick your calendar, then Integrate calendar: **Secret address in iCal format**.
+- **Apple (iCloud):** share the calendar as a Public Calendar and copy its webcal link (the board reads webcal links).
+- **Outlook:** in Outlook's settings, Calendar, Shared calendars, Publish a calendar: the ICS link.
+
+Paste each into **Your calendars** as *Name = link* (Family = https://...). The link is a key to your calendar, so
+the board never shows it back in full, never writes it to its log, and hides it in the support report. **Just say
+BUSY** hides every event's name on the panel; events marked private are always BUSY. Repeats, moved or cancelled
+meetings and holidays that last several days are all understood.
+"""),
+    ("bins", "Bin night", """
+**Home › Bins** reminds the house to put the bins out. The day before a collection, from 6pm (or the time you set
+in **Remind from**: midday, say, to see it on your phone at work) until 11pm, the board shows **BINS TONIGHT** between boards, every ten minutes, with each bin drawn in its own
+colour; on the morning, **BIN DAY** until 9am. Tap **Bins out** on Home › Bins and the reminders stop for that
+collection.
+
+Councils rarely publish a calendar the board can read, so you type your bins in once:
+
+- **Name and colour.** Black bins are drawn dark grey (LEDs can't show black).
+- **How often** (every week, or every 2, 3 or 4 weeks) and **any one collection date**: the rest follow from it.
+- **A change from a date**, for when your council changes the pattern (fortnightly to three-weekly, say). If the
+  council hasn't published the new dates yet, leave the first collection blank: that bin stops showing from the
+  change until you add it, and the page reminds you.
+- **Moved collections** for Christmas and bank holidays: the usual date and the new one (blank if it's skipped).
+
+**Coming up** lists the next collections, so you can check them against the council's calendar. Nothing is fetched:
+the board works it all out. Remind from, Out by and the switch are at the top of the page.
+"""),
     ("matchday", "Match day", """
 For each team with a **countdown** board, the match-day show takes over from [Show starts before kick-off](#set-matchDay-startBefore):
 

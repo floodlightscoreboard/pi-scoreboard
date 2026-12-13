@@ -373,6 +373,21 @@ class App:
             from .kickoffs import Kickoffs
             self.ctx.kickoffs = Kickoffs(self.ctx, os.path.join(self.ctx.data_dir, "kickoffs.json"))   # W16
         self.ctx.kickoffs.configure(self.cfg.get("alerts"))
+        if getattr(self.ctx, "bins", None) is None:
+            from .bins import Bins
+            self.ctx.bins = Bins(self.ctx, os.path.join(self.ctx.data_dir, "bins.json"))   # bin night (W59)
+        self.ctx.bins.configure(self.cfg.get("bins"))
+        if getattr(self.ctx, "wxwarn", None) is None:
+            from .wxwarn import Warnings
+            self.ctx.wxwarn = Warnings(self.ctx, os.path.join(self.ctx.data_dir, "warnings.json"))   # W57
+        self.ctx.wxwarn.configure(self.cfg.get("weatherWarnings"), self.cfg)
+        if getattr(self.ctx, "onthisday", None) is None:
+            from .onthisday import OnThisDay
+            self.ctx.onthisday = OnThisDay(self.ctx, os.path.join(self.ctx.data_dir, "onthisday.json"))   # W65
+        self.ctx.onthisday.configure(self.cfg.get("onThisDay"), self.cfg)
+        if getattr(self.ctx, "quiz", None) is None:
+            from .quiz import Quiz
+            self.ctx.quiz = Quiz(os.path.join(self.ctx.data_dir, "quiz.json"))                   # W44
         if getattr(self.ctx, "touchline", None) is None:
             from .touchline import Touchline
             self.ctx.touchline = Touchline()             # the sub board, added time, the crowd (W01/W02/W04)
@@ -1254,7 +1269,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("reel", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("quiz", "warnings", "bins", "onthisday", "reel", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1356,6 +1371,87 @@ class App:
         class _Kind:
             kind = name = key = "almanac"
         return bool(al.enabled and self.ctx.profiles.allows(_Kind()) and al.spot(self.ctx.spoiler()) is not None)
+
+    # ---- quiz night (W44, quiz.py): back on the panel after anything that interrupted it
+    def _quiz_due(self) -> bool:
+        q = getattr(self.ctx, "quiz", None)
+        return q is not None and q.on and self.screen_on()
+
+    def _quiz_spot(self) -> bool:
+        if self.wake.is_set() or not self._quiz_due():
+            return False
+        from .quiz import QuizScene
+        self.current = "quiz night"
+        self.play([QuizScene(self.ctx.quiz)], transition=True, why=("quiz", "quiz night", "quiz", "run from a phone"))
+        return True
+
+    # ---- weather warnings and floods (W57, wxwarn.py)
+    def _warnings_due(self) -> bool:
+        w = getattr(self.ctx, "wxwarn", None)
+        return w is not None and self.screen_on() and self._period() != "ember" and w.card_due(time.monotonic())
+
+    def _warnings_spot(self) -> bool:
+        if self.wake.is_set() or not self._warnings_due():
+            return False
+        from .bins import Frames
+        w = self.ctx.wxwarn
+        try:
+            seq = w.frames(self.display.width, self.display.height)
+        except Exception as e:
+            log.debug("warnings card: %s", e)
+            return False
+        if not seq:
+            return False
+        w.shown(time.monotonic())
+        self.current = "weather warnings"
+        self.play([Frames(seq)], transition=True, why=("warnings", "weather warnings", "warnings", "in force"))
+        return True
+
+    # ---- on this day in sport (W65, onthisday.py)
+    def _onthisday_due(self) -> bool:
+        o = getattr(self.ctx, "onthisday", None)
+        return o is not None and self.screen_on() and self._period() == "day" and o.due(time.monotonic())
+
+    def _onthisday_spot(self) -> bool:
+        if self.wake.is_set() or not self._onthisday_due():
+            return False
+        from .bins import Frames
+        try:
+            seq = self.ctx.onthisday.next_frames(self.display.width, self.display.height)
+        except Exception as e:
+            log.debug("on this day: %s", e)
+            return False
+        if not seq:
+            return False
+        self.current = "on this day"
+        self.play([Frames(seq)], transition=True, why=("onthisday", "on this day", "onthisday", "wikipedia"))
+        return True
+
+    # ---- bin night (W59, bins.py)
+    def _bins_due(self) -> bool:
+        b = getattr(self.ctx, "bins", None)
+        if b is None or not b.enabled or not self.screen_on() or self._period() == "ember":
+            return False
+        return b.spot_due(self.ctx.clock.local(self.ctx.clock.now()), time.monotonic())
+
+    def _bins_spot(self) -> bool:
+        if self.wake.is_set() or not self._bins_due():
+            return False
+        from . import bins
+        b = self.ctx.bins
+        due = b.due(self.ctx.clock.local(self.ctx.clock.now()))
+        if due is None:
+            return False
+        try:
+            seq = bins.frames(due[0], due[1], due[2], b.out_by, self.display.width, self.display.height)
+        except Exception as e:
+            log.debug("bins card: %s", e)
+            return False
+        b.shown(time.monotonic())
+        names = " + ".join(x.name.lower() for x in due[2])
+        self.current = "bins " + due[0]
+        self.play([bins.Frames(seq)], transition=True, why=("bins", names, "bins:" + due[1].isoformat(), due[0]))
+        return True
 
     def _paused_due(self) -> bool:
         """Premium updates paused (membership.py): the reminder is due, and nothing it would interrupt is on."""
@@ -1814,6 +1910,17 @@ class App:
                 self.ctx.recorder.poll()                     # record your games' feeds (audit P0.2)
             except Exception as e:
                 log.debug("recorder: %s", e)
+            for name in ("wxwarn", "onthisday"):              # warnings and floods (W57), on this day (W65)
+                try:
+                    getattr(self.ctx, name).tick()
+                except Exception as e:
+                    log.debug("%s: %s", name, e)
+            for b in list(self.boards):                      # your calendar: fetch and remind (W59)
+                if getattr(b, "kind", "") == "calendar" and b.enabled:
+                    try:
+                        b.tick()
+                    except Exception as e:
+                        log.debug("calendar: %s", e)
             if time.monotonic() - last_fpl >= 60:            # FPL points as they come in
                 last_fpl = time.monotonic()
                 for b in list(self.boards):

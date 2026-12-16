@@ -598,6 +598,16 @@ def _int(v) -> Optional[int]:
         return None
 
 
+_FIXED: Dict[str, str] = {}          # game id -> its table note, given (showcase.py)
+
+
+def no_position(gid: str, note: str = "") -> None:
+    """Never look this game up in a table (showcase.py's made-up games: no request, nothing saved);
+    `note` is what the full-time card says instead ("UP TO 2ND")."""
+    _TRIED[gid] = time.time() + 365 * 86400.0
+    _FIXED[gid] = note
+
+
 def remember_position(ctx, lg, g, t):
     """Note where your team stood before this game, for "UP TO 1ST" at full time."""
     _load(ctx)
@@ -642,6 +652,8 @@ def table_note(ctx, lg, g, t) -> str:
     game (it has one more game played than before kick-off); 'NOW 16TH' when where you
     were before isn't known but the table has the game; '' until then."""
     from .matchday import ordinal
+    if g.id in _FIXED:
+        return _FIXED[g.id]
     _load(ctx)
     before = _BEFORE.get(g.id)
     r = _row(ctx, lg, t, ttl=300.0)

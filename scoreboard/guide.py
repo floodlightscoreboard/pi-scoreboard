@@ -1170,6 +1170,19 @@ Unlike Spoiler mode (all your teams, for a few hours) it's one game, for as long
 forgotten 14 days after you marked them. Shortcut: POST `/api/watched` (the oldest recorded game, or add
 `?game=` with its id).
 """),
+    ("showcase", "Showcase: a one-minute reel for filming", """
+Home › More › **Showcase** plays a one-minute reel of the board's best moments, for a video, a shop window or a
+stand: the kick-off countdown, the line-up and the walk-out, a goal and its replay, the fourth official's board, a
+late winner, full time and the table, a rugby try and the kicker's tee, an NFL drive and a touchdown, snow on the
+clock and the retro looks. It ends with a QR code to the project on GitHub.
+
+Every club, player and competition in it is made up, so the video can go anywhere. **Play once** counts down
+3, 2, 1 first, so you can start recording; **Loop** runs it until you tap **Next**. Nothing else goes over it while
+it plays (no banners, no retro look), and nothing in it is remembered by the Almanac or the season reel.
+
+The Premium moments open with a gold PREMIUM card and have a gold line along the top while they're up. Without the
+Premium pack they're left out, and the reel is about half as long.
+"""),
     ("rwc", "Rugby World Cup 2027", """
 Australia, 1 October to 13 November 2027: 24 teams in six pools of four; the top two in each pool and the
 four best third-placed teams go into a round of 16, then quarter-finals, semi-finals and the final in Sydney.

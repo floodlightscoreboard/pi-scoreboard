@@ -210,11 +210,18 @@ class Warnings:
         return region_for(*ll) if ll else None
 
     # ---- fetching (the poller)
+    def _now(self) -> datetime:
+        """The board's clock (frozen in tests and previews), in UTC."""
+        try:
+            return self.ctx.clock.now().astimezone(timezone.utc)
+        except Exception:
+            return datetime.now(timezone.utc)
+
     def tick(self):
         if not self.enabled:
             return
         mono = time.monotonic()
-        now = datetime.now(timezone.utc)
+        now = self._now()
         if mono >= self._next_met:
             self._next_met = mono + MET_EVERY
             code = self.region_code()
@@ -279,7 +286,7 @@ class Warnings:
             self._save()
 
     def _save(self):
-        cutoff = datetime.now(timezone.utc) - timedelta(days=3)
+        cutoff = self._now() - timedelta(days=3)
         keep = {}
         for k, v in self._seen.items():
             parts = k.split("|")

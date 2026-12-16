@@ -210,6 +210,8 @@ def build_boards(cfg: dict, ctx: Context, strict: bool = True) -> List[Board]:
 
 
 class App:
+    _clean = False            # the showcase is up: no banners, looks, dressing or cut-ins over it (showcase.py)
+
     # What's on the panel: (board | live | matchday | ember, Board). Every change counts up now_seq and notes
     # the time, so the control page can tell that Next or Show now took effect, and how far into a board it is.
     @property
@@ -444,6 +446,7 @@ class App:
             scene = msg[2]
             source = msg[3] if len(msg) > 3 else "message"
             why = (source, msg[0], "", "put on the panel from the control page or a feature")
+            self._clean = source == "showcase"          # the showcase: nothing over it (showcase.py)
         else:
             try:
                 scene = message_scene(self.display.width, self.display.height, msg[0], msg[1])
@@ -457,6 +460,7 @@ class App:
             self.play([scene], transition=True, why=why)
         finally:
             self._messaging = False
+            self._clean = False
         self.current = previous
 
     @staticmethod
@@ -799,7 +803,7 @@ class App:
         """The frame in the retro look's colours (looks.py, W47/W48). Celebrations, your GIFs and
         Spotify stay in full colour."""
         from . import looks
-        if not looks.on() or getattr(self, "_celebrating", False):
+        if not looks.on() or getattr(self, "_celebrating", False) or self._clean:
             return img
         now = getattr(self, "_now", None)
         if now and now[0] == "halftime":
@@ -810,7 +814,7 @@ class App:
         """Split-flap: the flaps whose character changed since the last frame of this board fall
         over before the frame goes up (about 0.2 s). True when the board was asked to move on."""
         from . import looks
-        if looks.look() != "splitflap" or getattr(self, "_celebrating", False):
+        if looks.look() != "splitflap" or getattr(self, "_celebrating", False) or self._clean:
             return False
         prev, state["flap_prev"] = state.get("flap_prev"), base
         for f in looks.flips(prev, base):
@@ -875,7 +879,7 @@ class App:
         tok = self.ctx.flight.begin(*why[:5])
         try:
             from . import looks
-            if looks.on():                       # Teletext's page number and page search (W47)
+            if looks.on() and not self._clean:   # Teletext's page number and page search (W47)
                 scenes = looks.begin(self._now, list(scenes), why, self.display.width, self.display.height, self.ctx)
             self._play(scenes, transition)
         finally:
@@ -911,7 +915,7 @@ class App:
         has had its time): a big game elsewhere unseen for 3 minutes gets its showing, then the
         board carries on (flight log, 30 Nov: the NHL board's 5-minute turns hid 60+ games).
         `delay` is the frame just shown."""
-        if delay is None or delay < 1.0 or not state.get("shown") or self.__dict__.get("_cutting"):
+        if delay is None or delay < 1.0 or not state.get("shown") or self.__dict__.get("_cutting") or self._clean:
             return False
         if not self._now or self._now[0] != "board" or self._celebrating:
             return False
@@ -997,7 +1001,7 @@ class App:
                 if on or banner or falling:   # (and another league's goal sliding over this frame)
                     self.display.show(self._look_frame(self._with_banner(img) if on else img))
                     banner = on
-                if not self._celebrating and self.ctx.celebrations.pending():
+                if not self._celebrating and not self._clean and self.ctx.celebrations.pending():
                     self._celebrate()
                     break
                 if self._message and self.current not in ("message", "preview"):
@@ -1059,6 +1063,8 @@ class App:
     # -- what goes on top of every frame: each layer on its own, so one that fails is left off
     #    (and said once) and the frame still goes up
     def _dress(self, img):
+        if self._clean:
+            return img
         try:
             if design.occasion():
                 img = design.occasion_rail(img)
@@ -1794,6 +1800,8 @@ class App:
         return True
 
     def _banner_on(self) -> bool:
+        if self._clean:
+            return False
         if self._now and self._now[0] == "live" and self.ctx.director.on() \
                 and self.ctx.alerts.during_yours == "corner":
             al = self.ctx.alerts

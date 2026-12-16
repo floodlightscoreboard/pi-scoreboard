@@ -199,7 +199,7 @@ class Touchline:
 
     def __init__(self):
         self.subs_on = self.added_on = self.crowd_on = True
-        self.replay_on = self.shotmap_on = self.var_on = False
+        self.replay_on = self.shotmap_on = self.var_on = self.moments_on = False
         self._seen: Dict[str, Set] = {}
         self._first: Dict[str, float] = {}
 
@@ -211,6 +211,7 @@ class Touchline:
         self.replay_on = cfg.get("goalReplay", False) is True          # W08, Premium (goalreplay.py)
         self.shotmap_on = cfg.get("shotMap", False) is True            # W11, Premium
         self.var_on = cfg.get("varScreen", False) is True                # W05, Premium (varscreen.py)
+        self.moments_on = cfg.get("bigMoments", False) is True          # W137, Premium (theatre.py)
         from . import premium
         for name in ("kits", "kicktee"):                                 # W18 shirts, W06 the kicker's tee
             k = premium.module(name)
@@ -259,8 +260,10 @@ class Touchline:
             seen.add(("crowd",))
             if summ.get("attendance") or summ.get("referee"):
                 out.append(Frames(crowd_frames(summ.get("attendance"), summ.get("referee") or ""), "the crowd"))
-        if (self.replay_on or self.shotmap_on) and sport == "soccer":
-            out += self._replays(g, summ, tv, seen, now)
+        if (self.replay_on or self.shotmap_on or self.moments_on) and sport == "soccer":
+            out += self._replays(g, summ, tv, seen, now, mine)
+        if self.moments_on and sport == "soccer":
+            out += self._red_cards(g, summ, tv, seen, now, mine)
         if self.var_on and sport == "soccer":
             out += self._var(g, summ, tv, seen, now)
         if len(self._seen) > 20:                 # games long over
@@ -269,39 +272,74 @@ class Touchline:
                 self._first.pop(k, None)
         return out
 
-    def _replays(self, g, summ: dict, tv, seen: set, now: float) -> list:
+    def _replays(self, g, summ: dict, tv, seen: set, now: float, mine=None) -> list:
         """Premium (goalreplay.py): each goal in the game on a mini pitch once its shot is in ESPN's
-        commentary (W08), and every shot at half time (W11). Goals against too, in their colours."""
+        commentary (W08), and every shot at half time (W11). Goals against too, in their colours.
+        With the big moment gallery (theatre.py, W137): a penalty in three beats in place of the replay
+        (saved and missed ones too), and after a goal's replay the scorer's shirt, the scorer and the shots."""
         from . import premium
         rp = premium.module("goalreplay")
+        th = premium.module("theatre") if self.moments_on else None
         shots = summ.get("shots") or []
         if rp is None or not shots:
             return []
         if tv is not None:
             shots = tv.filter_plays(g, shots)        # never ahead of the score on your TV
         out = []
-        if self.replay_on:
+        ids = set((mine or {}).keys())
+        if self.replay_on or th is not None:
             for s in shots:
-                if s.get("kind") != "goal" or not s.get("id"):
+                pen = th is not None and s.get("pen") and s.get("kind") in ("goal", "on", "off")
+                if (s.get("kind") != "goal" and not pen) or not s.get("id"):
                     continue
                 key = ("replay", s["id"])
                 if key in seen:
                     continue
                 seen.add(key)
                 if (play_secs(s) or 0) >= now - REPLAY_STALE:
+                    got = []
                     try:
-                        sc = rp.replay_scene(g, s, summ)
+                        if pen:
+                            got = [th.penalty_scene(g, s, summ, ids)]
+                        else:
+                            got = [rp.replay_scene(g, s, summ)]
+                            if th is not None:
+                                got.append(th.goal_story(g, s, summ, ids))
                     except Exception as e:
                         log.warning("goal replay: %s", e)
-                        sc = None
-                    if sc is not None:
-                        out.append(sc)
+                    out += [sc for sc in got if sc is not None]
         if self.shotmap_on and _half_time(g) and ("shotmap",) not in seen:
             seen.add(("shotmap",))
             try:
                 sc = rp.shotmap_scene(g, shots, "HALF TIME")
             except Exception as e:
                 log.warning("shot map: %s", e)
+                sc = None
+            if sc is not None:
+                out.append(sc)
+        return out
+
+    def _red_cards(self, g, summ: dict, tv, seen: set, now: float, mine=None) -> list:
+        """Premium (theatre.py, W137): a red card in the game - the card, then the team's shape a man down."""
+        from . import premium
+        th = premium.module("theatre")
+        reds = [p for p in summ.get("plays") or [] if p.get("kind") == "red"]
+        if th is None or not reds:
+            return []
+        if tv is not None:
+            reds = tv.filter_plays(g, reds)
+        out = []
+        for p in reds:
+            key = ("red", p.get("team"), p.get("player"), p.get("clock"))
+            if key in seen:
+                continue
+            seen.add(key)
+            if (play_secs(p) or 0) < now - REPLAY_STALE:
+                continue
+            try:
+                sc = th.red_card_scene(g, p, summ, set((mine or {}).keys()))
+            except Exception as e:
+                log.warning("red card: %s", e)
                 sc = None
             if sc is not None:
                 out.append(sc)

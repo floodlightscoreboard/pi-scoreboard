@@ -165,6 +165,12 @@ IDENTITY = {
     "KIT_SAINTS_BLACK": (20, 20, 20), "KIT_SAINTS_GREEN": (0, 125, 60), "KIT_SAINTS_GOLD": (232, 185, 35),  # Saints' kit
     "KICK_POST": (230, 230, 230), "KICK_LINE": (40, 70, 45), "KICK_TEE": (255, 120, 0),          # the kicker's tee
     "KICK_UNLIT": (70, 70, 70), "VAR_SCAN": (60, 120, 255), "VAR_BAND": (25, 25, 25),             # VAR decisions
+    # match-day theatre (W132-W139, W100): the pixel stadium's sky and stands, and its people
+    "SKY_DAY_TOP": (70, 130, 210), "SKY_DAY_LOW": (150, 195, 240), "SKY_DUSK_TOP": (40, 30, 80),
+    "SKY_DUSK_LOW": (230, 120, 60), "SKY_NIGHT_TOP": (0, 0, 8), "SKY_NIGHT_LOW": (6, 10, 30),
+    "STAND_DAY": (20, 26, 44), "STAND_NIGHT": (6, 10, 26), "KO_BAND": (0, 8, 40),
+    "SPRINKLER": (205, 235, 255), "PENGUIN": (12, 12, 16), "SPRITE_HAIR": (40, 30, 24),
+    "SPRITE_BOOT": (30, 30, 34), "MOWER_WHEEL": (60, 60, 66), "KEEPER_GLOVE": (40, 200, 90),
 }
 
 

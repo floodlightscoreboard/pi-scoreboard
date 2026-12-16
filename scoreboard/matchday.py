@@ -16,6 +16,8 @@ config.yaml:
       keepAfter: "20m"         # full-time report stays this long after the final whistle
       otherBoards: []          # boards to keep in the match-day loop, e.g. [clock, spotify]
       groundWeather: true      # weather at the ground at kick-off
+      stadium: false           # Premium: the pixel stadium before kick-off (and duel, playerCards,
+                               # weatherEffects, bigMoments: match-day theatre, Dec 2026)
       sinBin: true             # live card: 10-minute yellow-card timers (rugby)
       sinBinTime: "10m"
       redCardTime: "0"         # e.g. "20m" for 20-minute red cards; 0 = just marked
@@ -123,6 +125,11 @@ class MatchDay:
         self.what_it_means = bool(cfg.get("whatItMeans", True)) and premium.installed()   # after full time (3.3; premium)
         self.tape = cfg.get("taleOfTheTape", False) is True and premium.module("tape") is not None     # W13
         self.clinched = cfg.get("clinched", False) is True and premium.module("clinched") is not None  # W21
+        th = premium.module("theatre")                   # match-day theatre (Premium, Dec 2026), all off by default
+        self.stadium = cfg.get("stadium", False) is True and th is not None              # W139
+        self.duel = cfg.get("duel", False) is True and th is not None                    # W135
+        self.player_cards = cfg.get("playerCards", False) is True and th is not None     # W132
+        self.weather_fx = cfg.get("weatherEffects", False) is True and th is not None    # W100
         self._cache = (-1e9, None)
 
     @property
@@ -312,6 +319,9 @@ class MatchDay:
                     yield from Live(draw, first, 0.06).frames(w, h)
                     yield from Live(lambda t: draw(t + first), seconds - first, 0.5).frames(w, h)
             return _Roll()
+        th = premium.module("theatre") if self.weather_fx and not hide else None
+        if th is not None and th.live_kind(g.id):
+            return Live(draw, seconds, 0.2)              # rain or snow at the ground: it falls smoothly
         return Live(draw, seconds, 0.5)
 
     def live_frame(self, g: Game, key: str, lg: League, plays: List[dict], favs: List[str],
@@ -322,7 +332,12 @@ class MatchDay:
             for side in (g.home, g.away):
                 if any(side.matches(k) for k in favs):
                     fl.remember_position(self.ctx, lg, g, side)
-            return fl.live_card(self, g, key, lg, plays, favs, t, hide)
+            img = fl.live_card(self, g, key, lg, plays, favs, t, hide)
+            if self.weather_fx and not hide:             # the weather at the ground behind the score (W100)
+                th = premium.module("theatre")
+                if th is not None:
+                    img = th.live_weather(img, g.id, t)
+            return img
         W, H = self.W, self.H
         img = render.canvas(W, H)
         left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)

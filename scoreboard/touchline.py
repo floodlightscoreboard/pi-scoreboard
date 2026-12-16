@@ -61,37 +61,94 @@ def _half(img, x0: int, x1: int, number: str, name: str, col, up: bool, lit: boo
     design.text_centre(img, x0, x1, 25, nm, "data", design.c("INK"))
 
 
+def _ease_back(t: float) -> float:
+    """0 to 1 with a slight overshoot: the board pushed up a touch too far, then settling."""
+    t = min(1.0, max(0.0, t))
+    s = 1.4
+    return 1 + (s + 1) * (t - 1) ** 3 + s * (t - 1) ** 2
+
+
+def _shifted(img: Image.Image, dy: int) -> Image.Image:
+    out = render.canvas(img.width, img.height)
+    out.paste(img, (0, dy))
+    return out
+
+
+def _rise(img: Image.Image, n: int = 12, step: float = 0.045) -> List[Tuple[Image.Image, float]]:
+    """The board held up into view from below the panel (W141)."""
+    h = img.height
+    return [(_shifted(img, int(round((1 - _ease_back(i / (n - 1))) * h))), step) for i in range(n)]
+
+
+def _drop(img: Image.Image, n: int = 8, step: float = 0.04) -> List[Tuple[Image.Image, float]]:
+    """...and lowered away."""
+    h = img.height
+    return [(_shifted(img, int(round((i / (n - 1)) ** 2 * h))), step) for i in range(1, n)]
+
+
+def _roll_in(dark: Image.Image, lit: Image.Image, y0: int, y1: int, n: int = 12,
+             step: float = 0.05) -> List[Tuple[Image.Image, float]]:
+    """The lit digits rolling up into place between rows y0 and y1 (a mechanical board's numbers)."""
+    out = []
+    band = lit.crop((0, y0, lit.width, y1))
+    hh = y1 - y0
+    for i in range(n):
+        t = 1 - (1 - i / (n - 1)) ** 2
+        img = dark.copy()
+        sh = int(round((1 - t) * hh))
+        if hh - sh > 0:
+            img.paste(band.crop((0, 0, band.width, hh - sh)), (0, y0 + sh))
+        out.append((img, step))
+    return out
+
+
 def sub_frames(sub: dict, abbr: str, w: int = 128, h: int = 32) -> List[Tuple[Image.Image, float]]:
-    """One substitution as the fourth official's board, flashing on, then held."""
+    """One substitution as the fourth official's board (W141): it rises into view, the numbers roll up,
+    flash once, hold, then the board is lowered away."""
     red, green = design.ident("CARD_RED"), design.c("LIVE")
     minute = (sub.get("clock") or "").strip()
 
     def frame(lit: bool) -> Image.Image:
         img = render.canvas(w, h)
         design.label(img, "SUBSTITUTION", ("%s %s" % (abbr, minute)).strip(), right_col=design.c("INK"),
-                     right_role="data")
+                     right_role="label" if w < 96 else "data")
         _half(img, 0, w // 2 - 2, sub.get("off_no") or "", sub.get("off") or "", red, False, lit)
         _half(img, w // 2 + 1, w - 1, sub.get("on_no") or "", sub.get("on") or "", green, True, lit)
         return img
 
     on, off = frame(True), frame(False)
-    return [(on, 0.35), (off, 0.15), (on, 0.35), (off, 0.15), (on, 4.0)]
+    return (_rise(off) + _roll_in(off, on, 8, 24) + [(off, 0.15), (on, 4.0)] + _drop(on))
 
 
 def added_frames(minutes: int, w: int = 128, h: int = 32) -> List[Tuple[Image.Image, float]]:
-    """The added-time board: framed, ADDED TIME, "+4" in big green digits, flashing on."""
-    def frame(lit: bool) -> Image.Image:
+    """The added-time board (W141): framed, ADDED TIME; it rises into view, the digits roll from +0 up to
+    +minutes, flash on, hold, then it's lowered away."""
+    x0, x1 = w // 2 - 34, w // 2 + 33
+
+    def frame(n: Optional[int]) -> Image.Image:
         img = render.canvas(w, h)
-        x0, x1 = w // 2 - 34, w // 2 + 33
         design.box(img, x0, 1, x1, h - 2, design.c("RULE"))
         design.box(img, x0 + 1, 2, x1 - 1, h - 3, (0, 0, 0))
         design.text_centre(img, x0, x1, 4, "ADDED TIME", "label", design.c("QUIET"))
-        if lit:
-            design.text_centre(img, x0, x1, 12, "+%d" % minutes, "display_xl", design.c("LIVE"))
+        if n is not None:
+            design.text_centre(img, x0, x1, 12, "+%d" % n, "display_xl", design.c("LIVE"))
         return img
 
-    on, off = frame(True), frame(False)
-    return [(on, 0.45), (off, 0.2), (on, 0.45), (off, 0.2), (on, 0.45), (off, 0.2), (on, 2.5)]
+    off = frame(None)
+    out = _rise(frame(0))
+    steps = list(range(0, minutes + 1))
+    for a, b in zip(steps, steps[1:]):                       # +0 -> +1 -> ... rolling up, quicker each time
+        pair = render.canvas(w, h * 2)
+        pair.paste(frame(a), (0, 0))
+        pair.paste(frame(b), (0, h))
+        n = 4 if minutes > 6 else 6
+        for i in range(1, n + 1):
+            sh = int(round(i / n * h))
+            img = frame(None)
+            img.paste(pair.crop((x0 + 2, 12 + sh, x1 - 1, 26 + sh)), (x0 + 2, 12))
+            out.append((img, 0.03 if minutes > 6 else 0.04))
+    on = frame(minutes)
+    return out + [(off, 0.15), (on, 0.35), (off, 0.15), (on, 2.5)] + _drop(on)
 
 
 def crowd_frames(attendance: Optional[int], referee: str, w: int = 128, h: int = 32) -> List[Tuple[Image.Image, float]]:

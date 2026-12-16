@@ -56,6 +56,13 @@ TOKENS = {
               "CHIP_GOAL": (20, 150, 65), "CHIP_TRY": (175, 100, 40), "CHIP_KICK": (120, 85, 190),
               "CHIP_FT": (95, 95, 100)},
 }
+# Colour-blind mode (W161, Settings › Look, one switch): green "for/good/live" becomes a blue that red-green
+# colour blindness keeps apart from the red "against", and form pips get shapes (a draw a bar, a loss
+# hollow). Checked with the Machado (2009) deuteranopia and protanopia simulations, 16 Dec 2026.
+CVD = {"day": {"LIVE": (40, 140, 255), "CHIP_GOAL": (0, 70, 175)},
+       "night": {"LIVE": (75, 160, 255), "CHIP_GOAL": (20, 90, 195)}}
+_cvd = False
+
 ROLES = {"display_xl": "pix5x7x2", "display": "7x13B", "data_bold": "pix5x7b", "data": "pix5x7", "label": "pix3x5"}
 CAP_PX = {"display_xl": 14, "display": 9, "data_bold": 7, "data": 7, "label": 5}
 
@@ -172,7 +179,41 @@ def pitch() -> float:
 
 def c(name: str) -> RGB:
     """A colour token in the current mode, e.g. c('QUIET')."""
+    if _cvd:
+        alt = CVD[_mode].get(name)
+        if alt is not None:
+            return alt
     return TOKENS[_mode][name]
+
+
+def set_colour_blind(on: bool) -> None:
+    global _cvd
+    _cvd = bool(on)
+
+
+def colour_blind() -> bool:
+    return _cvd
+
+
+def _lin(v: float) -> float:
+    v /= 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+_DEUT = ((0.367, 0.861, -0.228), (0.280, 0.673, 0.047), (-0.012, 0.043, 0.969))
+_PROT = ((0.152, 1.053, -0.205), (0.115, 0.786, 0.099), (-0.004, -0.048, 1.052))
+
+
+def confusable(a: RGB, b: RGB, limit: float = 0.12) -> bool:
+    """Two colours that red-green colour blindness (deuteranopia or protanopia, simulated) would show
+    as nearly the same: a red shirt against a green one."""
+    la, lb = [_lin(v) for v in a], [_lin(v) for v in b]
+    for m in (_DEUT, _PROT):
+        sa = [max(0.0, min(1.0, sum(m[i][j] * la[j] for j in range(3)))) for i in range(3)]
+        sb = [max(0.0, min(1.0, sum(m[i][j] * lb[j] for j in range(3)))) for i in range(3)]
+        if sum((x - y) ** 2 for x, y in zip(sa, sb)) ** 0.5 < limit:
+            return True
+    return False
 
 
 def font(role: str):
@@ -423,10 +464,19 @@ def colour_bar(img, x: int, y: int, cols: Sequence[RGB], h: int = 7, w: int = 2)
 
 
 def pips(img, x: int, y: int, results: str, size: int = 4, gap: int = 1):
-    """Form pips: W green, L red, anything else grey."""
+    """Form pips: W green, L red, anything else grey. In colour-blind mode (W161) the shape says it too:
+    a win solid (and blue), a draw a bar across the middle, a loss hollow."""
     for k, r in enumerate(results):
         col = {"W": c("LIVE"), "L": c("AGAINST")}.get(r.upper(), c("DRAW"))
-        box(img, x + k * (size + gap), y, x + k * (size + gap) + size - 1, y + size - 1, col)
+        x0, x1, y1 = x + k * (size + gap), x + k * (size + gap) + size - 1, y + size - 1
+        if _cvd and r.upper() == "L" and size >= 3:
+            box(img, x0, y, x1, y1, col)
+            box(img, x0 + 1, y + 1, x1 - 1, y1 - 1, (0, 0, 0))
+        elif _cvd and r.upper() != "W" and size >= 3:
+            mid = y + (size - 1) // 2
+            box(img, x0, mid, x1, mid + (1 if size >= 4 else 0), col)
+        else:
+            box(img, x0, y, x1, y1, col)
 
 
 def progress_pips(img, x: int, y: int, done: int, total: int):

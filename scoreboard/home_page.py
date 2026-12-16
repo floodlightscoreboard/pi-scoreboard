@@ -284,6 +284,11 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <details class="more prem"><summary>Watch party for another game</summary><div id="party"></div></details>
 <details class="more prem"><summary>Recording</summary><div><div id="rec"></div>
 <p class="note">Recording a game hides its result everywhere on the board (scores, tables, alerts, the match report) until you tap Watched, even days later.</p></div></details>
+<details class="more" id="showcase"><summary>Showcase</summary><div>
+<p class="note">A one-minute reel of the board’s best moments with made-up clubs, for filming or a shop window. It ends with a QR code to the project on GitHub.</p>
+<div class="duo"><button class="ghost" id="kshow" onclick="doShowcase(false)">Play once</button>
+<button class="ghost" id="kshowl" onclick="doShowcase(true)">Loop</button></div>
+<p class="note">Play once counts down 3, 2, 1 first, so you can start recording. Loop runs until you tap Next.</p></div></details>
 </section>
 
 <a class="alm o10 prem" href="/almanac" id="alm"><span class="tx"><b>Almanac</b><span id="almt">The board remembers every result it sees.</span></span><span class="gold" id="almg"></span></a>
@@ -319,6 +324,8 @@ async function getStatus(){const r=await fetch('/api/status',{cache:'no-store'})
 function lampCls(k,on){return 'lamp'+(PEND[k]==='sending'?' sending':PEND[k]==='failed'?' failed':on?' on':'')}
 function keyCls(base,k){return base+(PEND[k]==='sending'?' sending':PEND[k]==='failed'?' failed':'')}
 /* ---------------- the remote ---------------- */
+function doShowcase(loop){act(loop?'showl':'show','/api/showcase',s=>s.current==='showcase',
+ ()=>toast(loop?'Showcase on a loop: tap Next to stop':'Showcase: 3, 2, 1…'),{body:{loop:loop}})}
 function doNext(){const s0=S;act('next','/api/next',s=>s.now_seq!==s0.now_seq||s.current!==s0.current,()=>{})}
 function doHold(){if(S&&S.hold){act('hold','/api/hold?off=1',s=>!s.hold,()=>toast('Released: back to the rotation'))}
  else act('hold','/api/hold',s=>!!s.hold,s=>toast('Holding “'+s.hold.label+'”'+(s.hold.until?' until '+s.hold.until:' until you release it'),false,
@@ -442,6 +449,7 @@ function paint(){if(!S)return;
  $('flags').innerHTML=fl.map(f=>'<span class="flag">'+esc(f)+'</span>').join(' ');
  const age=$('age');age.className='age n'+(down?' stale':'');age.textContent=down?'Last frame '+Math.round((Date.now()-LAST_OK)/1000)+' s ago':'Live view';
  /* keys */
+ $('kshow').className=keyCls('ghost','show');$('kshowl').className=keyCls('ghost','showl');
  $('knext').className=keyCls('key','next');$('knext').setAttribute('aria-busy',String(PEND.next==='sending'));
  $('khold').className=keyCls('key','hold');$('lhold').className=lampCls('hold',!!S.hold);$('khold').setAttribute('aria-pressed',String(!!S.hold));
  $('kspoil').className=keyCls('key','spoil');$('lspoil').className=lampCls('spoil',!!S.spoiler);$('kspoil').setAttribute('aria-pressed',String(!!S.spoiler));

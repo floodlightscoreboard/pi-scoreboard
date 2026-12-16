@@ -13,6 +13,12 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.16.1", "Showcase: a one-minute reel for filming", [
+        "**Showcase** (Home › More): a one-minute reel of the board's best moments with made-up clubs, for a video, "
+        "a shop window or a stand. Play once counts down 3, 2, 1 so you can start recording; Loop runs until Next. "
+        "It ends with a QR code to the project on GitHub.",
+        "The Premium moments are marked with a gold PREMIUM card and a gold line along the top.",
+    ]),
     ("2026.12.13.8", "Fixes from a board's log: private links, old data and ESPN warnings", [
         "**Private links stay private**: calendar links, your FPL team number, your location and anything like a "
         "key are never written to the log, and Download the log now takes personal details out, like the "

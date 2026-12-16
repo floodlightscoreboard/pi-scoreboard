@@ -1013,6 +1013,8 @@ def serve(app, port: int):
                 return bins_post(self, u.path)
             if u.path == "/api/quiz":
                 return quiz_post(self)
+            if u.path == "/api/showcase":                    # W163: the one-minute reel (Home › More)
+                return showcase_post(self)
             if u.path in ("/api/calibration", "/api/colours/test", "/api/kits", "/api/kits/preview", "/api/testcard"):
                 return self._colours(u.path)
             if u.path == "/api/show":
@@ -1337,6 +1339,23 @@ def serve(app, port: int):
         raw = saved if saved is not None else (app.cfg.get("bins") or {})
         status = b.status(app.ctx.clock.local(app.ctx.clock.now())) if b is not None else {"next": [], "due": None}
         return {"ok": True, "bins": json.loads(json.dumps(raw, default=str)), "status": status}
+
+    def showcase_post(handler):
+        """{"loop": false} plays the reel once, after a 3-2-1; {"loop": true} runs it until Next;
+        {"stop": true} goes back to the rotation."""
+        try:
+            body = handler._body(1024) or {}
+            if body.get("stop"):
+                if app.current == "showcase":
+                    app.next_board()
+                return handler._json(200, {"ok": True})
+            from . import showcase
+            loop = bool(body.get("loop"))
+            app.show_scene(showcase.looped(app) if loop else showcase.reel(app), "showcase", "showcase")
+            log.info("showcase: %s", "looping" if loop else "once")
+            return handler._json(200, {"ok": True, "loop": loop})
+        except Exception as e:
+            return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
 
     def quiz_post(handler):
         try:

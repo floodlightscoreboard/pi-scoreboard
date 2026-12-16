@@ -680,6 +680,11 @@ class Celebrations:
         with self.lock:
             self.queue.clear()
 
+    def scene_for(self, ev: Event) -> Scene:
+        """One celebration drawn straight away, outside the queue: nothing is noted for the season reel
+        (showcase.py's made-up goals)."""
+        return self.artist.scaled(ev) if self.scale else self.artist.scene(ev)
+
     def pop_scenes(self) -> List[Scene]:
         out, played = [], []
         with self.lock:

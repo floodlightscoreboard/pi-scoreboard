@@ -569,6 +569,16 @@ def standings_scene(board, groups, live=None) -> Optional[Scene]:
     if live is not None and str(sc.get("whatYouNeed", True)).lower() not in ("false", "0", "no", "off"):
         out += need_scenes(board, live, groups)
     md = getattr(board.ctx, "matchday", None)
+    if out and md is not None and (getattr(md, "title_race", False) or getattr(md, "final_day", False)):
+        from . import premium
+        ss = premium.module("seasonstory")          # the title race (W133) and the final day (W136)
+        try:
+            if ss is not None and live is None and md.title_race:
+                out = ss.race_scenes(board.ctx, board.lg, board.key, groups, throttle=1800.0) + out
+            elif ss is not None and live is not None and md.final_day:
+                out = ss.room_scenes(board.ctx, board.lg, board.key, live) + out
+        except Exception as e:
+            log.debug("season story: %s", e)
     if out and live is None and md is not None and getattr(md, "clinched", False):
         from . import premium
         cl = premium.module("clinched")             # PLAY-OFF PLACE CLINCHED, SAFE... once a day (W21)

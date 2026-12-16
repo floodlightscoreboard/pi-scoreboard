@@ -419,6 +419,16 @@ FIELD_HELP: Dict[str, str] = {
                               "See [match-day extras](#t-matchextras).",
     "matchDay.clinched": "**Clinched and safe** (Premium): PLAY-OFF PLACE CLINCHED, SAFE and the like, once the table "
                          "makes it certain. See [match-day extras](#t-matchextras).",
+    "matchDay.stadium": "**The pixel stadium** (Premium): your ground filling up before kick-off. "
+                        "See [match-day theatre](#t-theatre).",
+    "matchDay.duel": "**Head-to-head duel** (Premium, football): a scorer against the keeper he faces, before "
+                     "kick-off. See [match-day theatre](#t-theatre).",
+    "matchDay.playerCards": "**Player cards** (Premium): the keeper, the captain and your top scorer as trading "
+                            "cards in the last 20 minutes. See [match-day theatre](#t-theatre).",
+    "matchDay.weatherEffects": "**Weather at the ground, animated** (Premium): the flag in the wind, and rain, "
+                               "snow or fog on your live card. See [match-day theatre](#t-theatre).",
+    "matchDay.bigMoments": "**Big moment gallery** (Premium, football): goals, penalties and red cards told in "
+                           "pictures. See [match-day theatre](#t-theatre).",
     "matchDay.varScreen": "**VAR decisions** (Premium, football): the decision on the big screen when ESPN reports it. "
                           "See [match-day extras](#t-matchextras).",
     "matchDay.goalReplay": "**Goal replay** (Premium, football): each goal in your games drawn on a mini pitch, "
@@ -1315,6 +1325,32 @@ Four Premium extras for your games, each switched on under **Setup › Match day
   reports decisions that changed something (and goals that stood after a check), so checks that
   changed nothing aren't shown, and there's no live "VAR CHECK" while it happens.
 """),
+    ("theatre", "Match-day theatre", """
+Five Premium extras that tell your games in pictures, each switched on under **Setup › Match day**. Everything
+is drawn by the board: no real grounds, logos drawn by hand, mascots or players' faces.
+
+- **The pixel stadium**, in the match-day show before kick-off: a roof, floodlights in the corners, a big screen
+  and two tiers in your clubs' colours, with the competition's logo on a screen of its own. Each time the show
+  comes round it moves on: about two hours out the groundsman mows the stripes, an hour out the sprinklers are
+  on, and in the last 25 minutes the ground fills, the mascot waddles past, the score goes up on the big screen
+  and *KICK-OFF*. Day, dusk or night is worked out from the kick-off time and the sunset at the ground.
+- **Head-to-head duel** (football), before kick-off only: the board picks it - your scorer (from the league's
+  top scorers) against the keeper he faces (from the team sheet), or theirs against yours. They square up, VS,
+  then their numbers: goals and his rank among the scorers, against what his side has let in this
+  season. No duel when the board hasn't the scorer, the team sheet or the table.
+- **Player cards**: in the last 20 minutes, once the team sheet is out, STARTING XI, then the keeper (the
+  fly-half in rugby), the captain and your top scorer as trading cards with their shirt, then the team.
+- **Weather at the ground, animated**: the weather card shows your club's flag blowing (harder in a wind) and
+  the rain or snow falling; during your game, rain, snow or fog falls behind the score on your live card. Only
+  empty dots are used, so nothing is covered.
+- **Big moment gallery** (football), in your live game: after a goal's replay, the camera zooms to the
+  scorer's shirt, then the scorer and the shots so far. A penalty plays in three beats - taker v keeper, the
+  kick from behind the taker, then SCORED, SAVED or MISSED and which side (ESPN gives the side of the goal, not
+  the height). A red card turns over, then the team's shape loses a player: 10 MEN.
+
+VAR decisions (under [match-day extras](#t-matchextras)) now play as the VAR room: the review, the referee's
+signal, then the decision with CONFIRMED stamped on.
+"""),
     ("replays", "Goal replays, shot maps and shirts", """
 Three Premium extras for your games, each switched on under **Setup › Match day**:
 
@@ -1901,7 +1937,8 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
 PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
-                  "nflextras", "retro", "replays", "matchextras"}
+                  "nflextras", "retro", "replays", "matchextras",
+                  "theatre"}
 
 
 def _topic(anchor: str, title: str, text: str) -> str:

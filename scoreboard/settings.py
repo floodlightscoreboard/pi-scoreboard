@@ -201,6 +201,21 @@ SECTIONS = [
         (('matchDay', 'varScreen'), 'VAR decisions (football)', 'bool',
          {'default': False, 'help': 'The decision on the big screen when ESPN reports it: overturned calls, and '
                                     'goals that stand after a check'}),
+        (('matchDay', 'stadium'), 'The pixel stadium before kick-off', 'bool',
+         {'default': False, 'help': 'Your ground fills up as kick-off nears: the groundsman mowing, then the '
+                                    'sprinklers, then a full house, the mascot and KICK-OFF'}),
+        (('matchDay', 'duel'), 'Head-to-head duel before kick-off (football)', 'bool',
+         {'default': False, 'help': "The board picks a scorer and the keeper he faces, face to face, then their "
+                                    "seasons in numbers"}),
+        (('matchDay', 'playerCards'), 'Player cards before kick-off', 'bool',
+         {'default': False, 'help': 'In the last 20 minutes: the keeper, the captain and your top scorer as '
+                                    'trading cards, then the team'}),
+        (('matchDay', 'weatherEffects'), 'Weather at the ground, animated', 'bool',
+         {'default': False, 'help': 'A flag blowing in the wind and the rain or snow falling before kick-off; '
+                                    'rain, snow or fog behind the score on your live card'}),
+        (('matchDay', 'bigMoments'), 'Big moment gallery (football)', 'bool',
+         {'default': False, 'help': "After a goal, the scorer's shirt and the shots so far; a penalty in three "
+                                    "beats; a red card and the team's new shape"}),
         (('matchDay', 'pixelKits'), 'Shirts on the scorer banners', 'bool',
          {'default': False, 'help': "The scorer's shirt, from the back, with the number, in the kit worn that day"}),
         (('matchDay', 'whatItMeans'), 'What it means, after full time', 'bool',
@@ -708,7 +723,8 @@ PREMIUM_PATHS = {
     "display.retroLook": "retro", "halfTimeBoard": "retro", "display.idents": "idents",
     "matchDay.goalReplay": "goalreplay", "matchDay.shotMap": "goalreplay", "matchDay.pixelKits": "goalreplay",
     "matchDay.kickersTee": "matchextras", "matchDay.taleOfTheTape": "matchextras", "matchDay.clinched": "matchextras",
-    "matchDay.varScreen": "matchextras",
+    "matchDay.varScreen": "matchextras", "matchDay.stadium": "theatre", "matchDay.duel": "theatre",
+    "matchDay.playerCards": "theatre", "matchDay.weatherEffects": "theatre", "matchDay.bigMoments": "theatre",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 

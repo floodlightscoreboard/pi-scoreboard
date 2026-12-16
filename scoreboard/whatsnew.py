@@ -13,6 +13,16 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.16.3", "Match-day theatre: the stadium, the duel, player cards, weather and big moments", [
+        "**The pixel stadium** (Premium, Setup › Match day): before kick-off the groundsman mows, the sprinklers "
+        "come on, then the ground fills, the mascot waddles past and it's KICK-OFF.",
+        "**Head-to-head duel** and **player cards** (Premium): a scorer against the keeper he faces, and the "
+        "keeper, captain and top scorer as trading cards in the last 20 minutes.",
+        "**Weather at the ground, animated** (Premium): the flag blowing and the rain falling, and rain, snow or "
+        "fog behind the score on your live card.",
+        "**Big moment gallery** (Premium, football): the scorer's shirt after a goal, penalties in three beats, "
+        "red cards and the team a man down. VAR decisions now play out in the VAR room.",
+    ]),
     ("2026.12.16.2", "Shop window: spins, idents, the fourth official, colour-blind mode, big events", [
         "**Crest spins and score glints** (Settings › Look): at kick-off both crests spin in; on a goal the "
         "scorer's crest spins and a glint runs across the score.",

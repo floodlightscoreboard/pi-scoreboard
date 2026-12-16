@@ -79,6 +79,10 @@ FEATURES = [
                   "matchDay.bigMoments"],
      "about": "the pixel stadium filling up, the head-to-head duel, player cards, the weather at the ground "
               "animated, and the big moment gallery: the scorer, penalties and red cards"},
+    {"key": "seasonstory", "label": "The story of the season", "modules": ["seasonstory"],
+     "settings": ["matchDay.titleRace", "matchDay.finalDay", "matchDay.recordWatch", "matchDay.rivalry"],
+     "about": "the title race and the run-in, the final day pressure room, record watch and HISTORY MADE, and "
+              "the rivalry index before a derby"},
     {"key": "idents", "label": "Station idents", "modules": ["idents"], "settings": ["display.idents"],
      "about": "on the hour, the floodlights clunk on and FLOODLIGHT lights up, like a TV channel's ident"},
     {"key": "retro", "label": "Retro looks and the half-time board", "modules": ["retro", "halftime"],

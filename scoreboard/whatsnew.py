@@ -13,6 +13,14 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.16.4", "The story of the season: the title race, the final day, record watch, rivalries", [
+        "**The title race** (Premium, Setup › Match day): in the run-in, the race at the top and the bottom on "
+        "your league boards and in the match-day show, with each side's run-in and what the leader needs.",
+        "**The final day pressure room** (Premium): IF IT STAYS LIKE THIS, with the table moving as the goals go in.",
+        "**Record watch** (Premium): RECORD WATCH when a club record is in reach, HISTORY MADE when it falls.",
+        "**The rivalry index** (Premium): before a derby, how heated it is out of 100, the head-to-head and the "
+        "last six meetings.",
+    ]),
     ("2026.12.16.3", "Match-day theatre: the stadium, the duel, player cards, weather and big moments", [
         "**The pixel stadium** (Premium, Setup › Match day): before kick-off the groundsman mows, the sprinklers "
         "come on, then the ground fills, the mascot waddles past and it's KICK-OFF.",

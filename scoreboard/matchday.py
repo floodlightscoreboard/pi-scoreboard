@@ -130,6 +130,11 @@ class MatchDay:
         self.duel = cfg.get("duel", False) is True and th is not None                    # W135
         self.player_cards = cfg.get("playerCards", False) is True and th is not None     # W132
         self.weather_fx = cfg.get("weatherEffects", False) is True and th is not None    # W100
+        ss = premium.module("seasonstory")              # the story of the season (Premium, Dec 2026), all off
+        self.title_race = cfg.get("titleRace", False) is True and ss is not None         # W133
+        self.record_watch = cfg.get("recordWatch", False) is True and ss is not None     # W134
+        self.final_day = cfg.get("finalDay", False) is True and ss is not None           # W136
+        self.rivalry = cfg.get("rivalry", False) is True and ss is not None              # W138
         self._cache = (-1e9, None)
 
     @property

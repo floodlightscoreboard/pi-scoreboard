@@ -429,6 +429,14 @@ FIELD_HELP: Dict[str, str] = {
                                "snow or fog on your live card. See [match-day theatre](#t-theatre).",
     "matchDay.bigMoments": "**Big moment gallery** (Premium, football): goals, penalties and red cards told in "
                            "pictures. See [match-day theatre](#t-theatre).",
+    "matchDay.titleRace": "**The title race** (Premium): the race at the top and bottom in the run-in. "
+                          "See [the story of the season](#t-seasonstory).",
+    "matchDay.finalDay": "**The final day pressure room** (Premium): the last day's table as it stands. "
+                         "See [the story of the season](#t-seasonstory).",
+    "matchDay.recordWatch": "**Record watch** (Premium): club records in reach, and HISTORY MADE. "
+                            "See [the story of the season](#t-seasonstory).",
+    "matchDay.rivalry": "**The rivalry index** (Premium): before a derby, how heated it is. "
+                        "See [the story of the season](#t-seasonstory).",
     "matchDay.varScreen": "**VAR decisions** (Premium, football): the decision on the big screen when ESPN reports it. "
                           "See [match-day extras](#t-matchextras).",
     "matchDay.goalReplay": "**Goal replay** (Premium, football): each goal in your games drawn on a mini pitch, "
@@ -1325,6 +1333,30 @@ Four Premium extras for your games, each switched on under **Setup › Match day
   reports decisions that changed something (and goals that stood after a check), so checks that
   changed nothing aren't shown, and there's no live "VAR CHECK" while it happens.
 """),
+    ("seasonstory", "The story of the season", """
+Four Premium extras about the season as a whole, each switched on under **Setup › Match day**:
+
+- **The title race**, in the run-in (12 games or fewer left) while two or more sides can still finish top: on
+  the league boards (at most every half hour) and in the match-day show. Each contender's points as a bar, with
+  a dotted line on to the most it can still reach; THE RUN-IN, each side's games left, away games in red and
+  home games in grey; WHAT IT TAKES, the leader's wins that settle it whatever the others do (plain maths, no
+  odds); and THE SURVIVAL RACE at the bottom with the safety line, where the league has relegation. The
+  fixtures come from ESPN in the background; until they're in, the run-in page is left out.
+- **The final day pressure room**: on a league's last day, while its games are on, the league board leads with
+  IF IT STAYS LIKE THIS - the sides in the race, their live points and their own game's score. When a goal
+  changes the order the rows slide into place, then who's champion (or staying up) as it stands.
+- **Record watch**, in the match-day show: RECORD WATCH when one of your club's records is within two (goals in
+  a league season, league wins in a row, league clean sheets in a row), and HISTORY MADE the first time the board
+  sees it broken, with the old record crossed out. A few records are built in (Manchester United's 32 league
+  goals in a season and 14 league clean sheets in a row, checked December 2026). Add your own in
+  `data/records.csv`, one a line: `team,kind,value,holder,when` - kind is `league_goals_season`,
+  `league_wins_row` or `league_clean_sheets_row`. Runs count the games the Almanac has.
+- **The rivalry index**, in the match-day show before a game against a club on your rivals list: a score out of
+  100 - how even the record is, how close the last six were and how near you are in the table - and why; the
+  head-to-head in league games since ESPN's records begin (2004 at the earliest) with the biggest win each way;
+  and the last six meetings. The first time, the past seasons take a minute or so to come in, a request every
+  two seconds; after that they're kept.
+"""),
     ("theatre", "Match-day theatre", """
 Five Premium extras that tell your games in pictures, each switched on under **Setup › Match day**. Everything
 is drawn by the board: no real grounds, logos drawn by hand, mascots or players' faces.
@@ -1938,7 +1970,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
 PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
-                  "theatre"}
+                  "theatre", "seasonstory"}
 
 
 def _topic(anchor: str, title: str, text: str) -> str:

@@ -216,6 +216,18 @@ SECTIONS = [
         (('matchDay', 'bigMoments'), 'Big moment gallery (football)', 'bool',
          {'default': False, 'help': "After a goal, the scorer's shirt and the shots so far; a penalty in three "
                                     "beats; a red card and the team's new shape"}),
+        (('matchDay', 'titleRace'), 'The title race', 'bool',
+         {'default': False, 'help': 'In the run-in, on the league boards and in the match-day show: the points '
+                                    'race, the run-in, what it takes, and the survival race'}),
+        (('matchDay', 'finalDay'), 'The final day pressure room', 'bool',
+         {'default': False, 'help': "On a league's last day: IF IT STAYS LIKE THIS, the table moving as the goals "
+                                    "go in, and who's champion or down as it stands"}),
+        (('matchDay', 'recordWatch'), 'Record watch', 'bool',
+         {'default': False, 'help': 'RECORD WATCH when a club record is in reach, HISTORY MADE when it falls. '
+                                    'Add your own records in data/records.csv'}),
+        (('matchDay', 'rivalry'), 'The rivalry index before a derby', 'bool',
+         {'default': False, 'help': 'Against a club on your rivals list: a score out of 100, the head-to-head '
+                                    'and the last six meetings'}),
         (('matchDay', 'pixelKits'), 'Shirts on the scorer banners', 'bool',
          {'default': False, 'help': "The scorer's shirt, from the back, with the number, in the kit worn that day"}),
         (('matchDay', 'whatItMeans'), 'What it means, after full time', 'bool',
@@ -725,6 +737,8 @@ PREMIUM_PATHS = {
     "matchDay.kickersTee": "matchextras", "matchDay.taleOfTheTape": "matchextras", "matchDay.clinched": "matchextras",
     "matchDay.varScreen": "matchextras", "matchDay.stadium": "theatre", "matchDay.duel": "theatre",
     "matchDay.playerCards": "theatre", "matchDay.weatherEffects": "theatre", "matchDay.bigMoments": "theatre",
+    "matchDay.titleRace": "seasonstory", "matchDay.finalDay": "seasonstory", "matchDay.recordWatch": "seasonstory",
+    "matchDay.rivalry": "seasonstory",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 

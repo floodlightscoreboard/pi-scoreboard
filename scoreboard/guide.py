@@ -166,7 +166,7 @@ SECTION_HELP: Dict[str, str] = {
     "Celebrations and alerts": "Animations when one of your favourite teams scores or wins; a slim banner over "
                                "whatever is showing when someone scores in other games; and Rival watch.",
     "Match day": "The match-day show around your teams' games: the teams that have a **countdown** board.",
-    "Around the house": "Weather warnings and floods, and On this day in sport. Bin night and Quiz night are "
+    "Around the house": "Weather warnings and floods, On this day in sport and Big events ahead. Bin night and Quiz night are "
                         "on Home, and Your calendar is a board.",
     "Smart features": "The Director (airtime follows stakes), big days (finals, derbies, deciders) and the Almanac "
                       "(the board's memory - memories are added on the Almanac page, under Board).",
@@ -441,6 +441,18 @@ FIELD_HELP: Dict[str, str] = {
                        "bottom of every board and its page marks take that team's colour, from the morning to "
                        "midnight (Floodlight style). A final or another big day keeps its gold. With two of your "
                        "teams playing, the one that's live, or next to kick off, sets the colour.",
+    "display.motion": "**Crest spins and score glints**: on your live card, both crests spin in like coins at "
+                      "kick-off, and when a goal goes in the scorer's crest spins and a glint of light runs across "
+                      "the score as it rolls over.",
+    "display.colourBlind": "**Colour-blind mode**: about 1 in 12 men have red-green colour blindness, which turns "
+                           "the board's green (a win, good news) and red (a loss) into the same olive. This swaps the "
+                           "green for a blue, gives the form pips shapes (a win solid, a draw a bar, a loss hollow), "
+                           "and when two teams' shirts would look alike, the away side's colour on the live card "
+                           "turns white.",
+    "display.idents": "**Station idents** (Premium): once an hour, in the first ten minutes past, by day, the board "
+                      "shows a few seconds of its own ident, like a TV channel's: two floodlights clunk on and "
+                      "FLOODLIGHT lights up, with the time underneath. In December it snows; on match day it's in "
+                      "your club's colour with the kick-off time. Never during your game.",
     "seasonal.snow": "**Snow in December**: from 1 December to 6 January, snow falls on the quiet boards - the "
                      "clock, the weather and *Coming up* - with a bank of snow along the bottom edge. It never "
                      "falls on live scores, tables or celebrations, and it's drawn behind the board, so the time "
@@ -546,6 +558,11 @@ FIELD_HELP: Dict[str, str] = {
     "onThisDay.enabled": "**On this day in sport**: once a day the board picks a sporting moment and a sportsperson "
                          "born today from Wikipedia, preferring your sports and British and Irish names. See "
                          "[On this day](#t-onthisday).",
+    "bigEvents.enabled": "**Big events ahead**: countdowns to the big days in the sports on your boards - the Six "
+                         "Nations, the Super Bowl, the Masters, cup finals and more. A card for each of the next "
+                         "three (the days to go ticking over), then COMING UP: all three as bars, nearest first. "
+                         "Only sports you have a board for; the dates come with board updates.",
+    "bigEvents.every": "How often it can come round, between 08:30 and 22:00.",
     "onThisDay.every": "How often it can come round, between 08:30 and 22:00 (the moment and the birthday take turns).",
     "almanac.enabled": "**The Almanac**: the board keeps every final result it sees (and every score, card "
                        "and full time for 60 days) in `data/almanac.db`, and turns it into moments on a card "

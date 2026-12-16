@@ -289,6 +289,9 @@ class App:
         from . import datefmt, design
         datefmt.configure(self.cfg)              # day-month or month-day (Setup › Where you are)
         design.set_pitch((self.cfg.get("display") or {}).get("pitchMm", 4))
+        design.set_colour_blind(bool((self.cfg.get("display") or {}).get("colourBlind", False)))     # W161
+        from . import motion
+        motion.configure(self.cfg.get("display"))                                                     # W148
         design.set_style((self.cfg.get("display") or {}).get("boardStyle", "floodlight"))
         from . import looks
         if looks.configure(self.cfg) != "none":
@@ -387,6 +390,10 @@ class App:
             from .onthisday import OnThisDay
             self.ctx.onthisday = OnThisDay(self.ctx, os.path.join(self.ctx.data_dir, "onthisday.json"))   # W65
         self.ctx.onthisday.configure(self.cfg.get("onThisDay"), self.cfg)
+        if getattr(self.ctx, "bigevents", None) is None:
+            from .bigevents import BigEvents
+            self.ctx.bigevents = BigEvents(self.ctx)                     # big events ahead (W151)
+        self.ctx.bigevents.configure(self.cfg.get("bigEvents"), self.cfg)
         if getattr(self.ctx, "quiz", None) is None:
             from .quiz import Quiz
             self.ctx.quiz = Quiz(os.path.join(self.ctx.data_dir, "quiz.json"))                   # W44
@@ -1275,7 +1282,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("quiz", "warnings", "bins", "onthisday", "reel", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("quiz", "warnings", "bins", "ident", "onthisday", "bigevents", "reel", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1411,6 +1418,77 @@ class App:
         w.shown(time.monotonic())
         self.current = "weather warnings"
         self.play([Frames(seq)], transition=True, why=("warnings", "weather warnings", "warnings", "in force"))
+        return True
+
+    # ---- station idents (W147, the pack's idents.py): on the hour, a few seconds of FLOODLIGHT
+    def _ident_due(self) -> bool:
+        if not bool((self.cfg.get("display") or {}).get("idents", False)):
+            return False
+        if not self.screen_on() or self._period() != "day":
+            return False
+        now = self.ctx.clock.local(self.ctx.clock.now())
+        if now.minute >= 10 or self.__dict__.get("_ident_hour") == (now.date(), now.hour):
+            return False
+        from . import premium
+        if premium.module("idents") is None:
+            return False
+        md = self.ctx.matchday.current() if getattr(self.ctx, "matchday", None) else None
+        return not (md and md[0] == "live")                  # never during your game
+
+    def _ident_spot(self) -> bool:
+        if self.wake.is_set() or not self._ident_due():
+            return False
+        from . import premium, seasonal
+        from .bins import Frames
+        now = self.ctx.clock.local(self.ctx.clock.now())
+        h24 = bool((self.cfg.get("sportsDefaults") or {}).get("enable24Hour", True))
+
+        def hour(t) -> str:
+            return t.strftime("%H:%M") if h24 else (t.strftime("%I%p").lstrip("0") if t.minute == 0
+                                                     else t.strftime("%I:%M%p").lstrip("0"))
+        from .datefmt import wdm
+        variant, colour = "plain", None
+        sub = "%s · %s" % (hour(now.replace(minute=0)), wdm(now.date(), zero=False))
+        md = self.ctx.matchday.current() if getattr(self.ctx, "matchday", None) else None
+        if md and md[0] == "pre":
+            fx = md[1]
+            from .cards import club_colour
+            mine = next((t for t in (fx.game.home, fx.game.away) if t.matches(fx.team)), fx.game.home)
+            variant, colour = "match", club_colour(mine, fx.lg.sport)
+            sub = "MATCH DAY · %s" % hour(self.ctx.clock.local(fx.game.start))
+        elif self.seasonal.snow_enabled and seasonal.snow_season(now.date()):
+            variant = "december"
+        try:
+            seq = premium.module("idents").frames(variant, self.display.width, self.display.height, sub.upper(),
+                                                  colour)
+        except Exception as e:
+            log.debug("ident: %s", e)
+            return False
+        self._ident_hour = (now.date(), now.hour)
+        if not seq:
+            return False
+        self.current = "ident"
+        self.play([Frames(seq)], transition=True, why=("ident", variant, "ident", sub))
+        return True
+
+    # ---- big events ahead (W151, bigevents.py)
+    def _bigevents_due(self) -> bool:
+        b = getattr(self.ctx, "bigevents", None)
+        return b is not None and self.screen_on() and self._period() == "day" and b.due(time.monotonic())
+
+    def _bigevents_spot(self) -> bool:
+        if self.wake.is_set() or not self._bigevents_due():
+            return False
+        from .bins import Frames
+        try:
+            seq = self.ctx.bigevents.next_frames(self.display.width, self.display.height)
+        except Exception as e:
+            log.debug("big events: %s", e)
+            return False
+        if not seq:
+            return False
+        self.current = "big events"
+        self.play([Frames(seq)], transition=True, why=("bigevents", "big events ahead", "bigevents", ""))
         return True
 
     # ---- on this day in sport (W65, onthisday.py)

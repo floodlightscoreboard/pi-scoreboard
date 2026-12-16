@@ -227,8 +227,11 @@ def moments(app) -> List[_Moment]:
         m("walk-out", lambda: wo.frames(ctx, pre, "epl", FOOT, "Harbour Park", W, H), 3.5, True)
 
     # the match: the live card, a goal and its replay, 1-1 at 90', the fourth official, a late winner
+    ko = _game("kick", HAR, IRO, "0", "0", now, clock="1'", period=1)
+    m("kick-off", lambda: [(mday.live_frame(ko, "epl", FOOT, [], [HAR.abbr], i * 0.06), 0.06) for i in range(20)]
+      + [(mday.live_frame(ko, "epl", FOOT, [], [HAR.abbr], 2.0), 0.5)])
     live0 = _game("live0", HAR, IRO, "0", "0", now, clock="22'", period=1)
-    m("live card", lambda: [(mday.live_frame(live0, "epl", FOOT, [], [HAR.abbr], t), 0.5) for t in (3.0, 3.5, 4.0, 4.5)])
+    m("live card", lambda: [(mday.live_frame(live0, "epl", FOOT, [], [HAR.abbr], t), 0.5) for t in (3.0, 3.5)])
     p1 = [_play("goal", HAR, "Ryan Okafor", 23)]
     live1 = _game("live1", HAR, IRO, "1", "0", now, clock="23'", period=1, plays=p1)
     m("goal", celebration(live1, "epl", "soccer", "GOAL", "GOAL! 23'", "Ryan Okafor", "23'", p1), 5.0, full)
@@ -240,7 +243,7 @@ def moments(app) -> List[_Moment]:
     live2 = _game("live2", HAR, IRO, "1", "1", now, clock="90'", period=2, plays=p2)
     m("90 minutes", lambda: [(mday.live_frame(live2, "epl", FOOT, p2, [HAR.abbr], 3.0), 1.2)])
     from . import touchline
-    m("fourth official", lambda: touchline.added_frames(4, W, H), 3.0)
+    m("fourth official", lambda: touchline.added_frames(4, W, H), 4.6)
     p3 = p2 + [_play("goal", HAR, "Theo Dubois", 93, 2)]
     live3 = _game("live3", HAR, IRO, "2", "1", now, clock="90+3'", period=2, plays=p3, note="UP TO 2ND")
     m("late winner", celebration(live3, "epl", "soccer", "GOAL", "GOAL! 90+3'", "Theo Dubois", "90+3'", p3), 5.0, full)
@@ -260,7 +263,7 @@ def moments(app) -> List[_Moment]:
                          "points": str(pts), "bp": "", "pf": "", "tries": ""})
         cols = {t.abbr: [render.hex_color(t.color)] for t in world["teams"]}
         kit = lambda r: cols.get(r.get("abbr"), [render.GREY])   # noqa: E731
-        return [(tables.window_frame("LEAGUE", rows, kit, [HAR.abbr], W, H), 2.5)]
+        return [(tables.window_frame("LEAGUE", rows, kit, [HAR.abbr], W, H), 2.0)]
     m("table", table)
 
     # rugby: a try, then the kicker's tee (Premium)
@@ -309,7 +312,7 @@ def moments(app) -> List[_Moment]:
             design.text_right(img, W - 2, 3, design.fit(t.strftime("%a %d %b").upper(), "data_bold", W - 72),
                               "data_bold", c("QUIET"))
         sn = seasonal.Snow(W, H)
-        return [(sn.under(img.convert("RGB"), i), 0.08) for i in range(30)]
+        return [(sn.under(img.convert("RGB"), i), 0.08) for i in range(24)]
     m("snow", snow)
 
     # the same score in the retro looks (Premium)
@@ -331,6 +334,9 @@ def frames(app, countdown_first: bool = True) -> Iterator[Tuple[Image.Image, flo
     W, H = app.display.width, app.display.height
     keep = design.style()
     design.set_style("floodlight")
+    from . import motion
+    spins = motion.forced()                          # crest spins and the score glint, always (W148)
+    spins.__enter__()
     try:
         if countdown_first:
             yield from countdown(W, H)
@@ -349,6 +355,7 @@ def frames(app, countdown_first: bool = True) -> Iterator[Tuple[Image.Image, flo
             for img, d in got:
                 yield (_top_line(img) if mo.premium else img.convert("RGB")), d
     finally:
+        spins.__exit__(None, None, None)
         design.set_style(keep)
 
 

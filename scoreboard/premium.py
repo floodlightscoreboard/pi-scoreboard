@@ -74,6 +74,8 @@ FEATURES = [
     {"key": "goalreplay", "label": "Goal replay, shot map and pixel kits", "modules": ["goalreplay", "kits"],
      "settings": ["matchDay.goalReplay", "matchDay.shotMap", "matchDay.pixelKits"],
      "about": "each goal on a mini pitch, every shot at half time and full time, and the scorer's shirt"},
+    {"key": "idents", "label": "Station idents", "modules": ["idents"], "settings": ["display.idents"],
+     "about": "on the hour, the floodlights clunk on and FLOODLIGHT lights up, like a TV channel's ident"},
     {"key": "retro", "label": "Retro looks and the half-time board", "modules": ["retro", "halftime"],
      "settings": ["display.retroLook", "halfTimeBoard"],
      "about": "the whole board as Teletext, an amber dot-matrix or split-flaps, and the half-time scores slotted in"},

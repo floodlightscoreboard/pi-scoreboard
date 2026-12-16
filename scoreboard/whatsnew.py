@@ -13,6 +13,16 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.16.2", "Shop window: spins, idents, the fourth official, colour-blind mode, big events", [
+        "**Crest spins and score glints** (Settings › Look): at kick-off both crests spin in; on a goal the "
+        "scorer's crest spins and a glint runs across the score.",
+        "**The fourth official's board** now rises into view, the numbers roll on, and it's lowered away.",
+        "**Colour-blind mode** (Settings › Look): blue for wins instead of green, shapes on the form pips, and "
+        "red v green shirts told apart.",
+        "**Big events ahead** (Settings › Around the house): countdowns to the Six Nations, the Super Bowl, the "
+        "Masters, the cup finals and more, for the sports on your boards.",
+        "**Station idents** (Premium, Settings › Look): a few seconds of FLOODLIGHT on the hour.",
+    ]),
     ("2026.12.16.1", "Showcase: a one-minute reel for filming", [
         "**Showcase** (Home › More): a one-minute reel of the board's best moments with made-up clubs, for a video, "
         "a shop window or a stand. Play once counts down 3, 2, 1 so you can start recording; Loop runs until Next. "

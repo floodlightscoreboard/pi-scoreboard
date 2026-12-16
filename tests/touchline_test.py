@@ -119,15 +119,25 @@ def pixels(im):
 
 # ---------------------------------------------------------------- the boards
 fr = touchline.sub_frames(subs[0], "MUN")
-on = fr[-1][0]
+held = max(fr, key=lambda f: f[1])
+on = held[0]
 red = [p for p in pixels(on) if p == design.ident("CARD_RED")]
 green = [p for p in pixels(on) if p == design.c("LIVE")]
-check("the sub board: 37 off in red, 7 on in green, held 4 s after flashing on",
-      len(red) > 30 and len(green) > 20 and fr[-1][1] == 4.0 and len(fr) == 5)
-check("...flashing: the dark frames have no numbers", not [p for p in pixels(fr[1][0]) if p == design.ident("CARD_RED")])
+check("the sub board: 37 off in red, 7 on in green, held 4 s", len(red) > 30 and len(green) > 20 and held[1] == 4.0)
+check("...it rises into view: the first frame is below the panel's top half",
+      fr[0][0].getbbox() is None or fr[0][0].getbbox()[1] >= 16)
+check("...the numbers roll up into place before it's held (no red in the first rolling frame's top rows)",
+      not [p for p in pixels(fr[12][0].crop((0, 8, 64, 16))) if p == design.ident("CARD_RED")])
+check("...and it's lowered away at the end", fr[-1][0].getbbox() is None or fr[-1][0].getbbox()[1] >= 20)
+check("...all in about 6 seconds", 5.0 <= sum(d for _, d in fr) <= 7.0)
 fr = touchline.added_frames(6)
-check("the added-time board: +6 in green, held 2.5 s", fr[-1][1] == 2.5 and
-      sum(1 for p in pixels(fr[-1][0]) if p == design.c("LIVE")) > 20)
+held = max(fr, key=lambda f: f[1])
+check("the added-time board: +6 in green, held 2.5 s", held[1] == 2.5 and
+      sum(1 for p in pixels(held[0]) if p == design.c("LIVE")) > 20)
+ys = [f[0].getbbox()[1] for f in fr[:12] if f[0].getbbox()]
+check("...rising into view first (%s)" % ys[:4], ys and ys[0] > 10 and min(ys) <= 1)
+check("...the digits roll from +0 up to +6, then it's lowered away", fr[-1][0].getbbox() is None
+      or fr[-1][0].getbbox()[1] >= 20)
 fr = touchline.crowd_frames(73814, "Anthony Taylor")
 check("the crowd card, 6 s", len(fr) == 1 and fr[0][1] == 6.0 and fr[0][0].getbbox() is not None)
 check("the referee as A. TAYLOR", touchline._ref("Anthony Taylor") == "A. TAYLOR")

@@ -367,6 +367,42 @@ def message_card(board, msg: str) -> Image.Image:
 
 
 # ------------------------------------------------------------------ your team's live card
+def _kicked_off(g) -> bool:
+    """The first minute of the game: the live card's crests spin in (W148)."""
+    if g.state != "in" or (g.period or 0) != 1:
+        return False
+    clock = (g.clock or "").replace("'", "").strip()
+    return clock.isdigit() and int(clock) <= 1
+
+
+def _motion(img, mday, g, key: str, left, right, roll, t: float):
+    """W148: at kick-off both crests spin in; on a goal the scorer's crest spins and a glint runs across
+    the score (motion.py, Settings › Look, off by default)."""
+    from . import motion
+    if not motion.on():
+        return img
+    W = img.width
+    spots = {"left": (left, 2), "right": (right, W - CREST - 2)}
+    turns = {}
+    if roll:
+        a = motion.goal_angle(roll["age"])
+        if a is not None:
+            ol, orr = roll["from"]
+            turns["left" if (left.score or "0") != ol else "right"] = a
+        pos = motion.glint_pos(roll["age"])
+        if pos is not None:
+            img = motion.glint(img, (X0, 8, X1 + 1, 24), pos)
+    elif _kicked_off(g):
+        a = motion.kickoff_angle(t)
+        if a is not None:
+            turns = {"left": a, "right": a + 0.35}
+    for side, a in turns.items():
+        team, x = spots[side]
+        box(img, x, 1, x + CREST - 1, CREST, (0, 0, 0))
+        img.paste(motion.spun(crest(mday.ctx, team, key), a), (x, 1))
+    return img
+
+
 def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: float = 0.0,
               hide: bool = False) -> Image.Image:
     from . import looks
@@ -380,7 +416,10 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
     W, H = mday.W, mday.H
     img = render.canvas(W, H)
     left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)
-    design.touchlines(img, club_colour(left, lg.sport), club_colour(right, lg.sport))
+    lcol, rcol = club_colour(left, lg.sport), club_colour(right, lg.sport)
+    if design.colour_blind() and design.confusable(lcol, rcol):
+        rcol = c("INK")                              # W161: red v green shirts, told apart (the away side in white)
+    design.touchlines(img, lcol, rcol)
     crests(img, mday.ctx, left, right, key)
     you = "left" if any(left.matches(k) for k in favs) else ("right" if any(right.matches(k) for k in favs) else "")
     cards = mday.cards(g, plays, lg.sport)
@@ -412,6 +451,7 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
             from . import moments
             flare(img, side, club_colour(left if side == "left" else right, lg.sport), roll,
                   moments.FLARE.get(g.id, "normal"))
+        img = _motion(img, mday, g, key, left, right, roll, t)
     # bottom line: sin-bin timers take turns, else red cards and the last score
     teams = {g.home.id: g.home, g.away.id: g.away}
     line: List[Tuple[str, tuple]] = []

@@ -1345,12 +1345,18 @@ Four Premium extras about the season as a whole, each switched on under **Setup 
 - **The final day pressure room**: on a league's last day, while its games are on, the league board leads with
   IF IT STAYS LIKE THIS - the sides in the race, their live points and their own game's score. When a goal
   changes the order the rows slide into place, then who's champion (or staying up) as it stands.
-- **Record watch**, in the match-day show: RECORD WATCH when one of your club's records is within two (goals in
-  a league season, league wins in a row, league clean sheets in a row), and HISTORY MADE the first time the board
-  sees it broken, with the old record crossed out. A few records are built in (Manchester United's 32 league
-  goals in a season and 14 league clean sheets in a row, checked December 2026). Add your own in
-  `data/records.csv`, one a line: `team,kind,value,holder,when` - kind is `league_goals_season`,
-  `league_wins_row` or `league_clean_sheets_row`. Runs count the games the Almanac has.
+- **Record watch**, in the match-day show: RECORD WATCH when one of your club's records is within two, and
+  HISTORY MADE the first time the board sees it broken, with the old record crossed out. A few records are built
+  in (Manchester United's 32 league goals in a season and 14 league clean sheets in a row, checked December
+  2026). Add your own in `data/records.csv` (in the board's folder, usually `~/pi-scoreboard/data/`), one a
+  line: `team,kind,value,holder,when`. The team is its name as ESPN gives it (as in Setup › Teams). A line for a
+  team and kind that's built in replaces the built-in one. The kinds:
+  - `league_goals_season` - a player's league goals in a season (football; he must be in the league's top six
+    scorers);
+  - `league_touchdowns_season` - a player's touchdowns in a season (NFL), and `league_tries_season` - a
+    player's league tries in a season (rugby): the board counts them from each of your games' match pages, in
+    the background (one page a game, the first time);
+  - `league_wins_row` and `league_clean_sheets_row` - runs, counted from the games the Almanac has.
 - **The rivalry index**, in the match-day show before a game against a club on your rivals list: a score out of
   100 - how even the record is, how close the last six were and how near you are in the table - and why; the
   head-to-head in league games since ESPN's records begin (2004 at the earliest) with the biggest win each way;

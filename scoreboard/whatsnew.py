@@ -13,6 +13,12 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.17.1", "Record watch: touchdowns, tries, and your own records first", [
+        "**Record watch** (Premium) now tracks touchdowns in an NFL season and tries in a rugby league season, "
+        "counted from your games' match pages.",
+        "A record in your `data/records.csv` now replaces the built-in one for the same team, so nothing shows "
+        "twice.",
+    ]),
     ("2026.12.16.4", "The story of the season: the title race, the final day, record watch, rivalries", [
         "**The title race** (Premium, Setup › Match day): in the run-in, the race at the top and the bottom on "
         "your league boards and in the match-day show, with each side's run-in and what the leader needs.",

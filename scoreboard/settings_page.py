@@ -51,6 +51,11 @@ a.ghost,button.ghost{position:relative;min-height:48px;border-radius:10px;border
 .saved.idle i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--edge)}
 .gsec{margin-top:22px}
 .gsec h2{margin:0 0 2px;font-size:13px;font-weight:700;color:var(--t2);letter-spacing:.01em}
+.gsec h2 .fold{all:unset;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;cursor:pointer}
+.gsec h2 .fold::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--t3);border-bottom:2px solid var(--t3);transform:rotate(45deg);transition:transform .15s}
+.gsec.shut h2 .fold::after{transform:rotate(-45deg)}
+.gsec.shut>:not(h2){display:none}
+.gsec h2 .fold:focus-visible{outline:2px solid var(--live);outline-offset:2px;border-radius:4px}
 .gsec>.note{margin:0 0 4px}
 .note{margin:0;font-size:13px;color:var(--t3)}
 .rows{display:flex;flex-direction:column}
@@ -141,6 +146,8 @@ a.ghost,button.ghost{position:relative;min-height:48px;border-radius:10px;border
 .bc{border-top:1px solid var(--rule)}
 .bc:first-child{border-top:0}
 .bh{display:flex;align-items:center;gap:6px;min-height:56px}
+.bh .cr{width:32px;height:32px;flex:none;object-fit:contain}
+.bh .cr.none{visibility:hidden}
 .bh .t{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;border:0;background:none;text-align:left;padding:6px 0;min-height:44px;font-weight:400;border-radius:0}
 .bh .t:active{transform:none}
 .bh .t b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -345,8 +352,16 @@ function field(gid,f){
  const wrap=el('div',{class:'ctl'},ctl);if(!row.classList.contains('stack'))wrap.style.display='contents';
  if(noPack(f.premium)){row.classList.add('prem');ctl.disabled=true;ctl.setAttribute('aria-disabled','true')}
  row.append(lab,wrap);return row}
-function section(gid,s,skip){const box=el('div',{class:'gsec'},el('h2',{},s.title),s.note?el('p',{class:'note'},s.note):null);
- const rows=el('div',{class:'rows'});for(const f of s.fields){if(skip&&skip(f))continue;rows.append(field(gid,f))}box.append(rows);return box}
+/* sections fold away (17 Dec 2026): tap a heading; the board remembers which are open in this browser */
+function folds(){try{return JSON.parse(localStorage.getItem('setupFolds')||'{}')}catch(e){return {}}}
+function foldable(box,title,first){const k=title,st=folds();const open=k in st?st[k]:!!first;
+ const h=box.querySelector('h2');const b=el('button',{class:'fold',type:'button','aria-expanded':String(open)},title);
+ h.textContent='';h.append(b);box.classList.toggle('shut',!open);
+ b.onclick=()=>{const o=box.classList.toggle('shut');b.setAttribute('aria-expanded',String(!o));
+  const s2=folds();s2[k]=!o;try{localStorage.setItem('setupFolds',JSON.stringify(s2))}catch(e){}};return box}
+function section(gid,s,skip,first){const box=el('div',{class:'gsec'},el('h2',{},s.title),s.note?el('p',{class:'note'},s.note):null);
+ const rows=el('div',{class:'rows'});for(const f of s.fields){if(skip&&skip(f))continue;rows.append(field(gid,f))}box.append(rows);
+ return foldable(box,s.title,first)}
 function secs(gid){const g=D.groups.find(x=>x.id===gid);return g.sections.map(t=>D.sections.find(s=>s.title===t)).filter(Boolean)}
 /* ---------------- the index ---------------- */
 function drawIndex(){const G=$('groups');G.innerHTML='';
@@ -372,7 +387,8 @@ function route(){if(!D)return;
  if(!g){document.title='Setup';return}
  if(changed)drawGroup();
  const t=h[1]&&document.getElementById(h[1]);
- if(t){t.scrollIntoView({block:'center'});t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');const c=t.querySelector('button,select,input');if(c)c.focus({preventScroll:true})}
+ if(t){const sh=t.closest('.gsec.shut');if(sh){const fb=sh.querySelector('.fold');if(fb)fb.click()}
+  t.scrollIntoView({block:'center'});t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');const c=t.querySelector('button,select,input');if(c)c.focus({preventScroll:true})}
  else if(changed&&!DESK.matches){window.scrollTo(0,0);$('gname').focus({preventScroll:true})}}
 window.onSetupHash=route;
 window.addEventListener('hashchange',route);
@@ -384,7 +400,7 @@ function drawGroup(){const g=D.groups.find(x=>x.id===GID);document.title=g.name+
  if(noPack(g.premium)){B.append(el('div',{class:'gsec'},el('h2',{},g.name,ptag()),...(g.help||[]).map(t=>el('p',{class:'note'},t)),
   el('p',{class:'note'},el('b',{},'Part of the Premium pack.'),' Health › Updates says how to add it.')));dockMode();drawLed(true);return}
  (BUILD[g.id]||generic)(B,g);dockMode();drawLed(true)}
-function generic(B,g){for(const s of secs(g.id))B.append(section(g.id,s))}
+function generic(B,g,noneOpen){secs(g.id).forEach((s,i)=>B.append(section(g.id,s,null,!noneOpen&&i===0)))}
 /* ---------------- help ---------------- */
 function help(gid){const g=D.groups.find(x=>x.id===gid);if(!g)return;$('hkick').textContent='Help · '+g.name;
  $('htitle').textContent={look:'Calibrating the panel',adv:'Control page PIN',modes:'Modes',tv:'TV Sync'}[g.id]||g.name;
@@ -471,7 +487,7 @@ BUILD.teams=(B,g)=>{const s=secs('teams')[0];const tf=s&&s.fields.find(f=>f.kind
  for(const o of secs('teams').slice(1))B.append(section('teams',o))};
 /* Boards and rotation */
 let OPENB=new Set(),CAT=null,PICK=null;
-BUILD.boards=(B,g)=>{generic(B,g);
+BUILD.boards=(B,g)=>{
  const box=el('div',{class:'gsec',id:'boards-h'},el('h2',{},'Your boards'),el('p',{class:'note'},'Shown in this order, top to bottom. Open one for its own options.'));
  const ab=el('button',{class:'go',type:'button','aria-expanded':'false'},'+ Add a board');const q=el('input',{type:'search',placeholder:'Find a board','aria-label':'Find a board'});
  const add=el('div',{id:'add',hidden:true});const list=el('div',{class:'bl',id:'blist'});const undo=el('div',{id:'undo',role:'status'},el('span',{id:'undot'}),el('button',{type:'button',onclick:()=>boards('undo',{},'Put back')},'Undo'));
@@ -480,6 +496,7 @@ BUILD.boards=(B,g)=>{generic(B,g);
  ab.onclick=async()=>{if(!add.hidden){add.hidden=true;ab.setAttribute('aria-expanded','false');return}
   try{if(!CAT)CAT=await (await fetch('/api/boards/catalogue')).json()}catch(e){toast(FAIL,true);return}
   PICK=null;drawAdd();add.hidden=false;ab.setAttribute('aria-expanded','true');add.scrollIntoView({block:'nearest'})};
+ foldable(box,'Your boards',true);generic(B,g,true);
  drawBoards()};
 function drawBoards(){const list=$('blist');if(!list)return;list.innerHTML='';const n=D.boards.length;
  for(const b of D.boards){const on=b.fields[0],rest=b.fields.slice(1);
@@ -488,12 +505,15 @@ function drawBoards(){const list=$('blist');if(!list)return;list.innerHTML='';co
   const sw=field('boards',on).querySelector('.sw');sw.setAttribute('aria-label',b.title+' on the board');
   const open=OPENB.has(b.index);
   const t=el('button',{class:'t',type:'button','aria-expanded':String(open)},el('b',{},b.title),el('small',{},b.kind+(rest.length?' · '+rest.length+' options':'')));
+  const src=b.league?'/api/teamcrest.png?league='+encodeURIComponent(b.league):(b.team?'/api/teamcrest.png?name='+encodeURIComponent(b.team):'');
+  const cr=el('img',{class:'cr'+(src?'':' none'),alt:'',loading:'lazy',width:32,height:32});
+  if(src){cr.src=src;cr.onerror=()=>cr.classList.add('none')}
   const up=el('button',{class:'mv',type:'button','aria-label':'Move '+b.title+' up',disabled:b.index===0},'▲');
   const dn=el('button',{class:'mv',type:'button','aria-label':'Move '+b.title+' down',disabled:b.index===n-1},'▼');
   up.onclick=()=>move(b.index,-1);dn.onclick=()=>move(b.index,1);
   const body=el('div',{class:'bb',hidden:!open});const rows=el('div',{class:'rows'});for(const f of rest)rows.append(field('boards',f));body.append(rows,footer(b));
   t.onclick=()=>{const o=body.hidden;body.hidden=!o;t.setAttribute('aria-expanded',String(o));o?OPENB.add(b.index):OPENB.delete(b.index)};
-  card.append(el('div',{class:'bh'},t,up,dn,sw),body);list.append(card)}
+  card.append(el('div',{class:'bh'},cr,t,up,dn,sw),body);list.append(card)}
  const u=$('undo');if(u){if(D.undo){$('undot').textContent='Removed '+D.undo+'.';u.classList.add('show')}else u.classList.remove('show')}}
 function footer(b){const f=el('div',{class:'bf'});
  const dup=el('button',{type:'button',onclick:()=>boards('duplicate',{index:b.index},'Copied, just below')},'Duplicate');
@@ -640,7 +660,7 @@ BUILD.look=(B)=>{const pv=el('div',{class:'lookpv gsec'},el('canvas',{class:'led
   const draw=()=>{seg.innerHTML='';for(const [v,t] of st.options){const on=st.value===v;const b=el('button',{type:'button',class:on?'on':'','aria-pressed':String(on)},t.split(' (')[0]);
    b.onclick=async()=>{if(on||seg.dataset.busy)return;seg.dataset.busy=1;b.classList.add('sending');await saveField('look',st,v);delete seg.dataset.busy;draw()};seg.append(b)}};draw();
   B.append(el('div',{class:'gsec'},el('h2',{},'Board style'),seg,el('p',{class:'note',style:'margin-top:8px'},st.help||'')))}
- B.append(section('look',look,f=>f===st));
+ B.append(section('look',look,f=>f===st,true));
  // calibration: the preview changes while you drag; the panel takes it when you let go
  const get=k=>cal.fields.find(f=>f.path[1]===k);const gm=get('gamma'),rd=get('redLevel'),gn=get('greenLevel'),bl=get('blueLevel');
  CAL={gamma:+(gm.value||1),red:+(rd.value||100),green:+(gn.value||100),blue:+(bl.value||100)};

@@ -131,6 +131,9 @@ SECTIONS = [
          {'default': True}),
         (('celebrations', 'missedConversions'), 'Show missed conversions', 'bool',
          {'default': True}),
+        (('celebrations', 'helmets'), 'NFL: the helmet style', 'bool',
+         {'default': False, 'help': 'Touchdowns and field goals: two helmets in the team\'s colours, the crest over '
+                                    'the team\'s name, then the scorer'}),
         (('celebrations', 'scale'), 'Big moments look big', 'bool',
          {'default': True, 'help': 'A late equaliser gets more; a consolation less. Never brighter at night'}),
         (('alerts', 'enabled'), 'Banner when someone scores', 'bool',
@@ -730,6 +733,7 @@ PREMIUM_PATHS = {
     "matchDay.whatItMeans": "matchday", "display.companion": "panels", "display.companionSide": "panels",
     "display.tallLayouts": "panels", "profiles": "profiles", "tvSync": "tvsync",
     "celebrations.replayBanner": "celebrations", "celebrations.scale": "celebrations",
+    "celebrations.helmets": "celebrations",
     "matchDay.startBefore": "matchday", "matchDay.keepAfter": "matchday", "matchDay.autoMode": "matchday",
     "matchDay.cardTime": "matchday", "matchDay.groundWeather": "matchday", "matchDay.otherBoards": "matchday",
     "display.retroLook": "retro", "halfTimeBoard": "retro", "display.idents": "idents",
@@ -805,6 +809,8 @@ def describe(cfg: dict, live: Optional[dict] = None) -> dict:
                                  guide.board_anchor(kind, _path(p)) if kind in guide.BOARDS else "",
                                  board_effect(kind, _path(p), extra)))
         boards.append({"index": i, "title": board_title(b), "kind": kind, "fields": fields,
+                       "league": str(b.get("league") or "") if kind == "league" else "",
+                       "team": str(b.get("team") or "") if kind == "countdown" else "",
                        "guide": guide.board_anchor(kind) if kind in guide.BOARDS else "",
                        "warn": boardlist.warning(cfg, i)})
     groups = [dict(g, sum=summary(g["id"], cfg, boards, live or {}), premium=PREMIUM_GROUPS.get(g["id"], ""))

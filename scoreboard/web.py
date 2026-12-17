@@ -437,7 +437,10 @@ def serve(app, port: int):
                 try:
                     if not k and qq.get("name"):            # one of your teams, by the name you gave it
                         k = home.crest_for_name(app, qq["name"][0][:80], qq.get("sport", [""])[0][:20]) or ""
-                    body = home.crest_png(app, k) if k else None
+                    if qq.get("league"):                     # a competition's logo, for Setup's board list
+                        body = home.league_crest_png(app, qq["league"][0][:40])
+                    else:
+                        body = home.crest_png(app, k) if k else None
                 except Exception as e:
                     log.warning("team crest %s: %s", k, e)
                     body = None

@@ -189,6 +189,36 @@ def crest_for_name(app, name: str, sport: str = "") -> Optional[str]:
 _CREST_PNG: Dict[str, bytes] = {}
 
 
+def league_crest_png(app, key: str) -> Optional[bytes]:
+    """A competition's logo (yours if you've replaced it on the Crests page, else ESPN's), 96 px with a
+    see-through background, for Setup's board list (17 Dec 2026). None until the board has seen it."""
+    ck = "league:" + key
+    if ck in _CREST_PNG:
+        return _CREST_PNG[ck]
+    logos = app.ctx.logos
+    url = (getattr(logos, "leagues_seen", {}) or {}).get(key)
+    if not url:
+        return None
+    src = logos.source(url, "league", key, "")
+    if src is None:
+        return None
+    import io
+    from PIL import Image
+    im = src.convert("RGBA")
+    bb = im.getbbox()
+    if bb:
+        im = im.crop(bb)
+    im.thumbnail((96, 96), Image.LANCZOS)
+    pad = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    pad.paste(im, ((96 - im.width) // 2, (96 - im.height) // 2), im)
+    buf = io.BytesIO()
+    pad.save(buf, "PNG", optimize=True)
+    if len(_CREST_PNG) > 64:
+        _CREST_PNG.clear()
+    _CREST_PNG[ck] = buf.getvalue()
+    return _CREST_PNG[ck]
+
+
 def crest_png(app, k: str) -> Optional[bytes]:
     """The club's own crest (yours if you've replaced it on the Crests page, else ESPN's, the dark-background
     version where there is one), 96 px, for Home's game cards. None if there isn't one."""

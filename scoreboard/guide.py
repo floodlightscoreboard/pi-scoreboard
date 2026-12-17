@@ -49,7 +49,7 @@ other settings open in Setup, and the guide's answers open to read. On a compute
 | Place | What it's for |
 |---|---|
 | **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. |
-| **Setup** | The rules the board keeps, in eight groups: **Teams**, **Boards and rotation** (with your boards: **+ Add a board**, ▲ ▼ to reorder, open one for its options, **Duplicate** or **Remove** it; a removal can be undone for ten minutes), **Modes** (what each does, and the schedule), **TV Sync**, **Panel look** (the style, calibration with a preview, test cards, and links to **Crests**, **Colours and tests** and the **Gallery**), **Match day and alerts**, **Night and power** and **Advanced** (the PIN, the panel's size, wiring and refresh). Each group says what it's set to, saves as you change it, and has a **?**. **Run setup again** walks through your panel, teams, town and boards in five steps. See [Setup](#t-setup). |
+| **Setup** | The rules the board keeps, in eight groups: **Teams**, **Boards and rotation** (your boards first, each competition with its crest: **+ Add a board**, ▲ ▼ to reorder, open one for its options, **Duplicate** or **Remove** it; a removal can be undone for ten minutes), **Modes** (what each does, and the schedule), **TV Sync**, **Panel look** (the style, calibration with a preview, test cards, and links to **Crests**, **Colours and tests** and the **Gallery**), **Match day and alerts**, **Night and power** and **Advanced** (the PIN, the panel's size, wiring and refresh). Each group says what it's set to, saves as you change it, and has a **?**; tap a section's heading to fold it away (the board remembers which are open on that phone or computer). **Run setup again** walks through your panel, teams, town and boards in five steps. See [Setup](#t-setup). |
 | **Health** | Its title is the board's status: *All good*, or what's wrong now, with a line saying why and what the board does meanwhile. Then temperature, power, data sources, results and tables, what the board showed, recent problems (and the log to download), **Updates** (install a new version from the zip, or go back one), smoothness tests, match recordings, restarts and phone shortcuts. The small light beside search at the top of every page shows the same status: green, amber or red; tap it to open Health. |
 
 The pages kept their addresses, so bookmarks and Shortcuts still work.
@@ -403,6 +403,12 @@ FIELD_HELP: Dict[str, str] = {
                         "have a countdown board.",
     "matchDay.startBefore": "How long before kick-off the show takes over.",
     "matchDay.keepAfter": "How long the full-time report, form and table stay after the final whistle.",
+    "celebrations.helmets": "**NFL: the helmet style** (Premium). An extra style for your NFL team's touchdowns and "
+                            "field goals: two helmets in the team's own helmet colour with the crest on the side "
+                            "slide in, TOUCHDOWN (or the ball through the posts, then FIELD GOAL) between them; then "
+                            "the team's name in big outlined letters with the crest on top; then the scorer, the "
+                            "score and the clock. The helmet colours are each team's main helmet (alternates "
+                            "aren't followed); the crests are the board's own. Off: the usual celebration.",
     "celebrations.scale": "**Big moments look big.** Your celebrations follow the moment: a consolation (still more "
                           "than one score behind, or the game already won) plays faster; a goal or try that levels "
                           "it or takes the lead late on (football 75', rugby 65'), or any score in a derby, a final or "

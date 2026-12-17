@@ -242,6 +242,9 @@ class Celebrations:
         self.replay = bool(cfg.get("replayBanner", True))
         self.conversions = bool(cfg.get("missedConversions", True))
         self.scale = cfg.get("scale", True) is not False            # big moments look big (audit P3)
+        # NFL touchdowns and field goals in the helmet style (Premium, 17 Dec 2026): an extra option
+        self.helmets = cfg.get("helmets", False) is True and self.full is not None
+        self.artist.helmets = self.helmets
         from . import moments
         moments.enabled = self.scale
         themes = cfg.get("themes")

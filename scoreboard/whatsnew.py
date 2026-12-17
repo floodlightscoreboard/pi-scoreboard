@@ -13,6 +13,12 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.17.2", "The helmet celebration, and a tidier Setup page", [
+        "**NFL: the helmet style** (Premium, Setup › Match day and alerts): touchdowns and field goals with two "
+        "helmets in your team's colours, the crest over the team's name, then the scorer.",
+        "**Setup › Boards and rotation** starts with your boards, each competition with its crest (and a countdown "
+        "with its team's). Every section folds away: tap its heading.",
+    ]),
     ("2026.12.17.1", "Record watch: touchdowns, tries, and your own records first", [
         "**Record watch** (Premium) now tracks touchdowns in an NFL season and tries in a rugby league season, "
         "counted from your games' match pages.",

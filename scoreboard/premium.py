@@ -59,7 +59,7 @@ FEATURES = [
      "settings": ["profiles", "profileSchedule"], "about": "Match day, Work, Night...; and \"I'm recording the 3pm\""},
     {"key": "programme", "label": "The Programme and While You Were Out", "modules": ["programme", "whileout", "walkout"],
      "settings": ["programme", "whileOut", "walkout"], "about": "Today, Tonight, This weekend; what you missed while out"},
-    {"key": "celebrations", "label": "Full celebrations", "modules": ["fullcelebrate"], "settings": ["celebrations.replayBanner",
+    {"key": "celebrations", "label": "Full celebrations", "modules": ["fullcelebrate", "helmets"], "settings": ["celebrations.helmets", "celebrations.replayBanner",
                                                                                    "celebrations.scale"],
      "about": "tries, goals and wins animated in your club's style, scorer banners and big finales"},
     {"key": "nfl", "label": "NFL drive tracker and Super Bowl week", "modules": ["drivetracker", "superbowl"],

@@ -110,7 +110,7 @@ with sync_playwright() as p:
 
     # Health: Check for updates answers
     pg = browser.new_page(viewport={"width": 390, "height": 844})
-    pg.goto(BASE + "/health")
+    pg.goto(BASE + "/health#updates")
     pg.wait_for_timeout(1000)
     pg.click("button#chk")
     pg.wait_for_function("document.getElementById('chks').textContent.length > 0", timeout=5000)

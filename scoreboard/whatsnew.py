@@ -13,6 +13,16 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.18.1", "A tidier Home, Health in three tabs, and a shorter Crests page", [
+        "**Home**: Screen off sits beside the brightness, Mode is one menu, and the message's time is a menu "
+        "beside Send. What's coming up and every board fold into **Rotation**; the Almanac, the prediction "
+        "league, watch party, recording and the showcase fold into **Extras**.",
+        "**Health** has three tabs: **Status**, **Updates** and **Checks**. Each check is one line with its "
+        "result, and the data sources are one line while they're all answering.",
+        "**Crests** is one line per club with **Change**, and a competition menu beside the search.",
+        "**Almanac** (Premium): the season reels' two buttons line up, and adding a memory and importing fold "
+        "away at the bottom, with an example file to copy.",
+    ]),
     ("2026.12.17.2", "The helmet celebration, and a tidier Setup page", [
         "**NFL: the helmet style** (Premium, Setup › Match day and alerts): touchdowns and field goals with two "
         "helmets in your team's colours, the crest over the team's name, then the scorer.",

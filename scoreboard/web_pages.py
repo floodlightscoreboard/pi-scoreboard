@@ -437,15 +437,46 @@ CRESTS_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Crests</title>""" + APP_HEAD + """
 <style>""" + _BASE_CSS + """
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-.cr{background:#1b1b1b;border:1px solid #2c2c2c;border-radius:8px;padding:8px;text-align:center}
-.cr .pair{display:flex;gap:4px;justify-content:center}
-.cr .pair div{flex:1;cursor:pointer;border:2px solid transparent;border-radius:6px;padding:3px 1px}
-.cr .pair div.on{border-color:#2fb36b;background:#13221a}
-.cr img{width:100%;max-width:64px;height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:4px}
-.cr .t{font-weight:600;margin-top:4px}.cr .l{color:#8a8a8a;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cr .tu,.cr .rp{margin-top:6px;padding:6px 10px;font-size:13px}
-.cr .yl{font-size:12px;color:#e8c25a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+/* one row per club: the crest in use, its name and Change; the versions open under it */
+.clubs{display:flex;flex-direction:column}
+.cl{border-top:1px solid var(--rule)}
+.cl:first-child{border-top:0}
+.ch{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 0;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left}
+.ch:active{transform:none}
+.ch .im{width:40px;height:40px;flex:none;border-radius:8px;background:var(--s2);display:grid;place-items:center;overflow:hidden}
+.ch .im img{width:36px;height:36px;image-rendering:pixelated}
+.ch .nm{flex:1;min-width:0}
+.ch .nm b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .nm small{display:block;font-size:13px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .nm small.y{color:var(--you)}
+.ch .go2{font-size:14px;font-weight:600;color:var(--t2);flex:none}
+.cl.open .ch .go2{color:var(--ink)}
+.cb{display:none;padding:0 0 14px}
+.cl.open .cb{display:block}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.pair button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;min-height:44px;border:2px solid var(--rule);border-radius:10px;background:var(--s1);color:var(--ink);font-size:13px;font-weight:600}
+.pair button.on{border-color:var(--live)}
+.pair img{width:100%;max-width:56px;height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:4px}
+.pair .y{color:var(--you)}
+.cacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.cnote{font-size:13px;color:var(--you);margin:8px 0 0}
+.filt{display:flex;gap:8px;margin-bottom:6px}
+.filt input{flex:1;min-width:0}.filt select{flex:none;max-width:48%}
+.mainst{display:flex;align-items:center;gap:10px;min-height:52px;color:var(--t2);font-size:14px}
+.mainst span{flex:1}
+.cr{background:var(--s1);border:1px solid var(--rule);border-radius:10px;padding:8px;text-align:center}
+.cr .t{font-weight:600;margin-top:4px}
+.cr .rp{margin-top:6px;padding:6px 10px;font-size:13px}
+.cr .yl{font-size:12px;color:var(--you)}
+details.lgs{border-top:1px solid var(--rule);margin-top:4px}
+details.lgs>summary{display:flex;align-items:center;gap:8px;min-height:60px;list-style:none;cursor:pointer}
+details.lgs>summary::-webkit-details-marker{display:none}
+details.lgs>summary span{flex:1}details.lgs>summary b{display:block;font-weight:600}
+details.lgs>summary small{display:block;font-size:13px;color:var(--t3);font-weight:400}
+details.lgs>summary::after{content:"+";color:var(--t3);font-size:18px}
+details.lgs[open]>summary::after{content:"\2212"}
+details.lgs>div{padding:0 0 14px}
 .lg img{max-width:150px}
 #rep{display:none;position:fixed;z-index:60;left:0;right:0;bottom:0;background:#1b1b1b;border-top:1px solid #444;padding:14px 16px 22px;
  box-shadow:0 -6px 20px #000a;max-width:760px}
@@ -469,18 +500,17 @@ input[type=color]{width:34px;height:34px;border:0;background:none;padding:0}
 """ + nav("/crests") + """
 <div id="list">
 <h1>Crests &amp; logos</h1>
-<p class="dim">Every crest the board has drawn so far, three ways. Tap the version you like best for each club
-(green = what the panel uses). <b>Touch up</b> lets you fix a crest dot by dot.</p>
-<div class="card"><div class="row"><span class="k">Main setting (clubs you haven't picked)</span>
-<select id="style" onchange="setStyle(this.value)"><option value="smooth">Smooth</option><option value="sharp">Sharp</option><option value="crisp">Pixel art</option></select></div></div>
-<div id="lmsg" style="color:#e8c25a;min-height:18px;margin-bottom:6px"></div>
-<input id="q" placeholder="Find a team, e.g. NOR or Premier League" oninput="filter()">
-<div class="grid" id="grid"></div>
+<p class="dim">Pick how each club's crest is drawn. Tap a club to see its versions. <a href="/guide#t-logos">How this works</a></p>
+<div class="filt"><input id="q" type="search" placeholder="Find a team" aria-label="Find a team" oninput="filter()">
+<select id="lgf" aria-label="Competition" onchange="filter()"><option value="">All competitions</option></select></div>
+<div class="mainst"><span>Clubs you haven't picked</span>
+<select id="style" aria-label="How to draw clubs you haven't picked" onchange="setStyle(this.value)"><option value="smooth">Smooth</option><option value="sharp">Sharp</option><option value="crisp">Pixel art</option></select></div>
+<div id="lmsg" class="cnote" role="status"></div>
+<div class="clubs" id="grid"></div>
 <p class="dim" id="none" style="display:none">No crests yet - they appear here once the board has shown them.</p>
 <p><button id="older" style="display:none" onclick="older()"></button></p>
-<h2>Competition logos</h2>
-<p class="dim">Logos for the league cards, golf and F1. <b>Replace</b> any of them with your own picture.</p>
-<div class="grid" id="lgrid"></div>
+<details class="lgs" id="lgd"><summary><span><b>Competition logos</b><small>For the league cards, golf and F1. Replace any with your own picture.</small></span></summary>
+<div><div class="grid" id="lgrid"></div></div></details>
 </div>
 <div id="rep"><h3 id="rt">Replace</h3>
 <p class="dim" style="margin:0 0 8px">Choose a picture from your phone, or paste a picture's web address (press and hold the
@@ -520,25 +550,36 @@ const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function img(c,m){return '/api/crest.png?k='+encodeURIComponent(c.key)+'&s=30x30&m='+m+'&v='+c.v}
 let OLD=false;
+const NAMES={smooth:'Smooth',sharp:'Sharp',crisp:'Pixel art',yours:'Your touch-up'};
+let OPEN='';
 async function list(){
  const d=await (await fetch('/api/crests')).json();all=d.crests;DEF=d.style;document.getElementById('style').value=d.style;
  const g=document.getElementById('grid');g.innerHTML='';document.getElementById('none').style.display=all.length?'none':'block';
  const nOld=all.filter(c=>c.old).length,ob=document.getElementById('older');
  ob.style.display=nOld?'':'none';ob.textContent=(OLD?'Hide ':'Show ')+nOld+' club'+(nOld==1?'':'s')+' not on the board in the last 30 days';
- const names={smooth:'smooth',sharp:'sharp',crisp:'pixel',yours:'yours'};
- for(const c of all){const el=document.createElement('div');el.className='cr';
-  el.dataset.q=(c.abbr+' '+(c.name||'')+' '+c.league).toLowerCase();if(c.old)el.dataset.old='1';
-  const modes=['smooth','sharp','crisp'].concat(c.edited.length?['yours']:[]);
+ const lf=document.getElementById('lgf'),lv=lf.value,LG=[...new Set(all.map(c=>c.league).filter(Boolean))].sort();
+ lf.innerHTML='<option value="">All competitions</option>'+LG.map(l=>'<option'+(l===lv?' selected':'')+'>'+esc(l)+'</option>').join('');
+ for(const c of all){const el=document.createElement('div');el.className='cl'+(c.key===OPEN?' open':'');
+  el.dataset.q=(c.abbr+' '+(c.name||'')+' '+c.league).toLowerCase();el.dataset.lg=c.league||'';if(c.old)el.dataset.old='1';
   const on=c.edited.length?'yours':(c.style||DEF);
-  el.innerHTML='<div class="pair">'+modes.map(m=>'<div data-m="'+m+'" class="'+(m===on?'on':'')+'"><img src="'+img(c,m)+
-   '" alt="" width="90" height="90" loading="lazy" decoding="async"><div class="tag'+(m==='yours'?' y':'')+'">'+names[m]+'</div></div>').join('')+'</div><div class="t">'+esc(c.abbr)+
-   '</div><div class="l">'+(c.name?esc(c.name)+' · ':'')+esc(c.league)+'</div>'+(c.logo?'<div class="yl">your picture</div>':'')+
-   (c.missing?'<div class="yl">ESPN has no crest for this club: Replace to add one</div>':'')+
-   '<button class="tu">Touch up</button> <button class="rp">Replace</button>';
-  el.querySelector('.rp').onclick=()=>openRep('team',c.key,c.abbr,c.logo);
-  for(const d of el.querySelectorAll('.pair div'))d.onclick=()=>pick(c,d.dataset.m,el);
-  el.querySelector('.tu').onclick=()=>openEd(c);g.append(el)}
+  const what=c.logo?'your picture':c.missing?'no crest from ESPN: Replace to add one':NAMES[on];
+  el.innerHTML='<button class="ch" type="button" aria-expanded="'+(c.key===OPEN)+'"><span class="im"><img src="'+img(c,on)+'" alt="" width="36" height="36" loading="lazy" decoding="async"></span>'+
+   '<span class="nm"><b>'+esc(c.name||c.abbr)+'</b><small class="'+(c.missing?'y':'')+'">'+esc(c.league)+' · '+esc(what)+'</small></span><span class="go2">Change</span></button>'+
+   '<div class="cb"></div>';
+  el.querySelector('.ch').onclick=()=>toggle(c,el);g.append(el);if(c.key===OPEN)versions(c,el)}
  filter()}
+function toggle(c,el){const open=!el.classList.contains('open');
+ for(const o of document.querySelectorAll('.cl.open')){o.classList.remove('open');o.querySelector('.ch').setAttribute('aria-expanded','false')}
+ OPEN=open?c.key:'';if(open){el.classList.add('open');el.querySelector('.ch').setAttribute('aria-expanded','true');versions(c,el)}}
+function versions(c,el){const modes=['smooth','sharp','crisp'].concat(c.edited.length?['yours']:[]);
+ const on=c.edited.length?'yours':(c.style||DEF);const b=el.querySelector('.cb');
+ b.innerHTML='<div class="pair" role="group" aria-label="Versions of '+esc(c.abbr)+'">'+modes.map(m=>'<button type="button" data-m="'+m+'" class="'+(m===on?'on':'')+'" aria-pressed="'+(m===on)+'"><img src="'+img(c,m)+
+   '" alt="" width="56" height="56" loading="lazy" decoding="async"><span class="'+(m==='yours'?'y':'')+'">'+NAMES[m]+'</span></button>').join('')+'</div>'+
+  '<div class="cacts"><button type="button" class="tu">Touch up</button><button type="button" class="rp">Replace</button></div>'+
+  (c.logo?'<p class="cnote">Showing your own picture.</p>':'');
+ b.querySelector('.rp').onclick=()=>openRep('team',c.key,c.abbr,c.logo);
+ for(const d of b.querySelectorAll('.pair button'))d.onclick=()=>pick(c,d.dataset.m,el);
+ b.querySelector('.tu').onclick=()=>openEd(c)}
 let DEF='smooth',RK=null;
  lists();
 async function lists(){const d=await (await fetch('/api/logos')).json();const g=document.getElementById('lgrid');g.innerHTML='';
@@ -565,10 +606,12 @@ async function unRep(){if(!RK)return;try{await done(await fetch('/api/logo/remov
  catch(x){rnote(x.message,true)}}
 async function pick(c,m,el){if(m==='yours')return;if(c.edited.length){note2('This club has a touch-up - use Back to automatic in Touch up first');return}
  await fetch('/api/crest/style',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:c.key,s:'30x30',style:m===DEF?'':m})});
- c.style=m===DEF?'':m;for(const d of el.querySelectorAll('.pair div'))d.classList.toggle('on',d.dataset.m===m)}
+ c.style=m===DEF?'':m;for(const d of el.querySelectorAll('.pair button')){d.classList.toggle('on',d.dataset.m===m);d.setAttribute('aria-pressed',String(d.dataset.m===m))}
+ el.querySelector('.im img').src=img(c,m);el.querySelector('.nm small').textContent=c.league+' · '+NAMES[m]}
 function note2(t){const m=document.getElementById('lmsg');m.textContent=t;setTimeout(()=>m.textContent='',5000)}
-function filter(){const q=document.getElementById('q').value.toLowerCase();
- for(const e of document.querySelectorAll('.cr,.lg'))e.style.display=e.dataset.q.includes(q)&&(OLD||!e.dataset.old)?'':'none'}
+function filter(){const q=document.getElementById('q').value.toLowerCase(),lg=document.getElementById('lgf').value;
+ for(const e of document.querySelectorAll('.cl'))e.style.display=e.dataset.q.includes(q)&&(!lg||e.dataset.lg===lg)&&(OLD||!e.dataset.old)?'':'none';
+ for(const e of document.querySelectorAll('.lg'))e.style.display=e.dataset.q.includes(q)?'':'none'}
 function older(){OLD=!OLD;list()}
 async function setStyle(v){await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({path:['crestStyle'],value:v})});setTimeout(list,600)}

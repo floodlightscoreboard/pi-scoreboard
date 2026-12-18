@@ -50,7 +50,7 @@ other settings open in Setup, and the guide's answers open to read. On a compute
 |---|---|
 | **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. |
 | **Setup** | The rules the board keeps, in eight groups: **Teams**, **Boards and rotation** (your boards first, each competition with its crest: **+ Add a board**, ▲ ▼ to reorder, open one for its options, **Duplicate** or **Remove** it; a removal can be undone for ten minutes), **Modes** (what each does, and the schedule), **TV Sync**, **Panel look** (the style, calibration with a preview, test cards, and links to **Crests**, **Colours and tests** and the **Gallery**), **Match day and alerts**, **Night and power** and **Advanced** (the PIN, the panel's size, wiring and refresh). Each group says what it's set to, saves as you change it, and has a **?**; tap a section's heading to fold it away (the board remembers which are open on that phone or computer). **Run setup again** walks through your panel, teams, town and boards in five steps. See [Setup](#t-setup). |
-| **Health** | Its title is the board's status: *All good*, or what's wrong now, with a line saying why and what the board does meanwhile. Then temperature, power, data sources, results and tables, what the board showed, recent problems (and the log to download), **Updates** (install a new version from the zip, or go back one), smoothness tests, match recordings, restarts and phone shortcuts. The small light beside search at the top of every page shows the same status: green, amber or red; tap it to open Health. |
+| **Health** | Three tabs. **Status**: the board's status as the title (*All good*, or what's wrong now, with a line saying why and what the board does meanwhile), temperature and power, the data sources (one line when they're all answering; one that isn't gets its own row), recent problems and the log, what the board showed, the Pi, the backup, and the restart buttons at the bottom. **Updates**: install a new version (from GitHub or a zip), go back one, What's new and Premium. **Checks**: results and tables, smoothness and its panel tests, the 72-hour run, the Director, match recordings and the phone shortcuts, each one line with its result; tap it for the detail. The tab gets a dot when a check needs a look. The small light beside search at the top of every page shows the same status: green, amber or red; tap it to open Health. |
 
 The pages kept their addresses, so bookmarks and Shortcuts still work.
 
@@ -68,24 +68,27 @@ Home answers *what's happening, and what's on the panel?* before anything else.
   stops answering, the line under it says how long ago the last picture came, and the headline says *The
   board isn't answering*.
 - **The rail** under it is the rotation: the board before, the one on now (its line fills as its time runs)
-  and the next few. Tap one to show it now. **Coming up on the panel** lists the rest; **All boards** (near
-  the bottom) has every board, including ones not in the rotation.
+  and the next few. Tap one to show it now. **Rotation** (folded, near the bottom) lists what's coming up
+  with a **Show now** on each, then every board, including ones not in the rotation.
 - **While your team is live**, your game comes first: the score as the panel has it (after the TV Sync
   delay), **Just saw it on TV**, **Pause**, **Back 30 s** and **Catch up** (see [TV Sync](#t-tvsync)), then
   the remote.
 - **The remote:** **Next**, **Hold** (keeps the board on; the message after says how long, with other
   choices) and **Spoilers**, then brightness. A key's small light comes on only once the Pi says it's done; a
   dashed edge means it's on its way; if the Pi doesn't answer within 4 seconds the key goes red, it says
-  *The Pi didn't answer. Nothing changed*, and nothing did.
+  *The Pi didn't answer. Nothing changed*, and nothing did. **Screen off** sits beside the brightness; it lasts
+  until you turn it on, and the message after has an **Undo**.
 - **Your next game** shows the countdown with **I'm recording this** and **Watch party** on it.
 - **This week**: the next seven days in the competitions you follow. A yellow dot is one of your teams' games, a
   grey one other games; tap a day for its fixtures and **Show board** to put that competition up now. It lists
   fixtures only, never scores, so it can't spoil anything.
-- **Message the panel:** type it and Send. A **|** starts the second line. *Show for* picks how long.
-- **Mode:** Match day, Work, Watch party, Night, Weekday or Normal (see [Modes](#t-profiles)); the message after
-  offers *For 3 h* or *Until morning*. **Edit modes** opens Setup › Modes.
-- **Almanac** and **Screen off** are at the bottom. Screen off lasts until you turn it on, and the message
-  after has an **Undo**.
+- **Message the panel:** type it and Send. A **|** starts the second line. The menu beside it (*Usual*, 1, 5 or 15
+  min) picks how long.
+- **Mode:** one menu under the remote: Match day, Work, Watch party, Night, Weekday or Normal (see
+  [Modes](#t-profiles)); the message after offers *For 3 h* or *Until morning*. **Edit modes** opens Setup › Modes.
+- **Extras** (folded, at the bottom): the Almanac (its line says when there's something *On this day*), the
+  prediction league, a watch party for another game, Recording and the Showcase. **TV Sync settings** is under it.
+- **While your team is live** This week steps aside until full time, so the game and the remote are all you see.
 
 On a computer Home is two columns: the headline, panel and remote on the left; your games, what's coming
 up and the rest on the right.
@@ -599,7 +602,7 @@ FIELD_HELP: Dict[str, str] = {
                        "Almanac has last season's games: import them as a CSV to have it now). **The season "
                        "reel:** the morning after each of your teams' last game of the season (England's after "
                        "each tournament) the board plays the season back, one game a beat: the result and its "
-                       "biggest moment. The Almanac page has *Play the reel* and *Download GIF* for every season it "
+                       "biggest moment. The Almanac page has *Play on the panel* and *Download GIF* for every season it "
                        "has. See *The Almanac* in the features below.",
     "programme.enabled": "**The Programme** (Floodlight style): the fixtures that matter, ranked, at the moments "
                          "you'd want them. **TODAY** (08:00-13:00, today's games still to come), **TONIGHT** "
@@ -1522,12 +1525,14 @@ the Heat's after the last playoff game), the board plays the season back: a titl
 competition, the result in your colour for a win, and the game's biggest moment (*TRY HENDY 79'*; *AT HOME* / *AWAY* for
 games before the board began noting celebrations on 8 Nov 2026) - and the final record and place, about a minute in
 all. A season longer than 36 games keeps the wins and the games with a moment. It plays by itself once; on the
-Almanac page, *Season reels* has **Play the reel** and **Download GIF** (the panel's dots enlarged, to send on) for
+Almanac page, *Season reels* has **Play on the panel** and **Download GIF** (the panel's dots enlarged, to send on) for
 every season the Almanac has.
 
 **Your memories.** On the **Almanac** page (under Home), *Add a memory* takes a date, a team and what
-happened (*PREMIERSHIP FINAL*, optionally the score) - it comes up as *ON THIS DAY* every year. To add a lot at
-once, import a CSV (a spreadsheet saved as CSV) with this first line:
+happened (*PREMIERSHIP FINAL*, optionally the score) - it comes up as *ON THIS DAY* every year. The page lists
+today's moments, then your latest five memories (**Show all** for the rest), then the season reels; *Add a memory*
+and *Import and backup* are folded at the bottom. To add a lot at once, import a CSV (a spreadsheet saved as CSV;
+*Download an example file* gives one to copy) with this first line:
 
 ```
 date,team,opponent,for,against,competition,note,kind
@@ -1646,14 +1651,17 @@ The Six Nations board only appears around the tournament (usually late January t
 The same before/after window works on any league board with [Only around the tournament](#board-league-seasonOnly).
 """),
     ("logos", "Logos and crests", """
-Logos download from ESPN automatically. On the **Crests** page (under Setup):
+Logos download from ESPN automatically. The **Crests** page (under Setup) has one line per club: the crest
+the panel uses, its competition and **Change**. Find a club by name, or pick a competition from the menu
+beside the search.
 
-- **Smooth / Sharp / Pixel art:** tap the version you like for each club. Clubs you haven't picked use
-  [Club crests](#set-crestStyle).
+- **Smooth / Sharp / Pixel art:** tap a club to see its versions, then tap the one you like. Clubs you haven't
+  picked use the menu at the top ([Club crests](#set-crestStyle)).
 - **Touch up:** fix a crest dot by dot (paint, fill, pick colour, undo), see it on the panel, then **Save**.
 - **Replace:** use your own picture for a club crest or competition logo, from your phone or a web address.
   PNG or JPG; plain white or black backgrounds are cleared.
 - **Back to automatic / Back to ESPN's** undoes either.
+- **Competition logos** are folded at the bottom, each with its own **Replace**.
 
 Your touch-ups and pictures are kept through updates. Club crests belong to their clubs: fine for your own
 display, but don't pass the pictures on.

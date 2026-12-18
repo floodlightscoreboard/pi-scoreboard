@@ -68,6 +68,14 @@ button.seg:active{transform:none}
 .bright .v{min-width:66px;display:flex;align-items:center;justify-content:flex-end;gap:7px;white-space:nowrap}
 .bright .v b{color:var(--ink);font-size:15px}
 .bright .v .lamp{position:static}
+.brow{display:flex;align-items:center;gap:12px;margin-top:6px}.brow .bright{flex:1;min-width:0;margin-top:0}
+.brow>button{flex:none;min-height:44px;padding:0 14px;font-size:14px}
+.brow>button.off{border-color:var(--against);color:var(--against)}
+.mrow{display:flex;align-items:center;gap:12px;min-height:52px}
+.mrow label{font-weight:700;font-size:15px}
+.mrow a{font-size:13px;font-weight:600;color:var(--t2);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+.mrow select{min-height:44px;border-radius:999px;padding:0 14px;width:auto;min-width:0;max-width:52%;flex:0 1 auto}
+.mrow select.sending{border-style:dashed}
 /* your game */
 .hero{display:flex;flex-direction:column;gap:12px}
 .hero .glab{font-size:13px;color:var(--t2);margin:0;display:flex;gap:8px;align-items:center}
@@ -106,6 +114,7 @@ body.islive #lglab{display:none}
 /* message */
 .msg{display:flex;gap:8px}
 .msg input{flex:1;min-width:0}
+.msg select{flex:none;min-height:48px;max-width:28%;color:var(--t2)}
 .msg button{min-height:48px;padding:0 20px;background:var(--ink);border-color:var(--ink);color:#000;font-weight:700}
 .msg button:disabled{background:var(--s3);border-color:var(--s3);color:var(--t2);opacity:1}
 .msg button.sending{background:#C9C9C4;border-color:#C9C9C4}
@@ -142,16 +151,11 @@ body.islive #lglab{display:none}
 a.sh{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;text-decoration:none;color:inherit;border:1px solid var(--rule)}
 .pt{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--rule);font-size:15px}
 .pt .n{color:var(--t2)}.pt b.n{color:inherit}.pt.lead{color:var(--you)}
-/* modes, almanac, power */
-.modes .chip{font-size:14px;padding:0 15px;min-height:44px}
-.alm{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--rule);text-decoration:none;color:inherit}
+/* almanac */
+.alm{display:flex;align-items:center;gap:12px;padding:6px 0;text-decoration:none;color:inherit;min-height:48px}
 .alm .tx{flex:1;font-size:14px;color:var(--t2)}
 .alm .tx b{display:block;color:var(--ink)}
 .alm .gold{color:var(--honour);font-size:13px;font-weight:700}
-.power{display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid var(--rule)}
-.power .tx{flex:1;font-size:13px;color:var(--t2)}
-.power .tx b{display:block;color:var(--ink);font-size:14px}
-.power button.off{border-color:var(--against);color:var(--against)}
 /* folded sections: what moves to Setup in the next step */
 details.more{border-top:1px solid var(--rule)}
 details.more>summary{display:flex;align-items:center;gap:8px;font-weight:600;list-style:none}
@@ -159,6 +163,12 @@ details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:"+";margin-left:auto;color:var(--t3);font-size:18px}
 details.more[open]>summary::after{content:"\2212"}
 details.more>div{padding:4px 0 16px;display:flex;flex-direction:column;gap:10px}
+.folds>details.more>summary{min-height:60px}
+.folds>details.more:last-of-type{border-bottom:1px solid var(--rule)}
+.folds .st{flex:1;min-width:0}.folds .st b{display:block;font-weight:600}
+.folds .st small{display:block;font-size:13px;font-weight:400;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h3.sub{font-size:14px;margin:8px 0 0}
+body.islive #week{display:none}
 a.more.tvl2{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 0;font-weight:600;text-decoration:none;border-top:1px solid var(--rule)}
 a.more.tvl2 span:last-child{color:var(--t3);font-size:18px}
 details.more .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -226,28 +236,23 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <button class="key" id="khold" onclick="doHold()" aria-pressed="false"><span class="lamp" id="lhold" aria-hidden="true"></span>Hold</button>
 <button class="key" id="kspoil" onclick="doSpoil()" aria-pressed="false"><span class="lamp" id="lspoil" aria-hidden="true"></span>Spoilers</button>
 </div>
-<label class="bright"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"></path></svg>
+<div class="brow"><label class="bright"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"></path></svg>
 <span class="vh">Brightness</span><input id="b" type="range" min="5" max="100" oninput="brMove()" onchange="brSend()"><span class="v n"><b id="bv"></b><span class="lamp" id="lb" aria-hidden="true"></span><span class="vh" id="bvh"></span></span></label>
+<button type="button" id="kpower" onclick="doPower()">Screen off</button></div>
+</section>
+
+<section class="o4 modes prem" aria-label="Mode">
+<div class="mrow"><label for="modesel">Mode</label><a href="/settings#modes">Edit modes</a><span class="sp"></span><select id="modesel" onchange="pickMode(this)"></select></div>
+<p class="note" id="modewhy" hidden></p>
 </section>
 
 <section class="o6" aria-label="Message the panel">
 <h2 class="lab">Message the panel</h2>
 <div class="msg"><input id="msg" type="text" maxlength="120" placeholder="Dinner’s ready | come down" aria-label="Message for the panel. Type | where the second line should start." oninput="msgState()" onkeydown="if(event.key==='Enter'){event.preventDefault();sendMsg()}">
+<select id="dur" aria-label="Show it for" onchange="DUR=+this.value"><option value="0">Usual</option><option value="60">1 min</option><option value="300">5 min</option><option value="900">15 min</option></select>
 <button id="send" onclick="sendMsg()" disabled>Send</button></div>
-<div class="chips dur" role="group" aria-label="Show it for"><span>Show for</span>
-<button class="chip on" data-s="0" aria-pressed="true" onclick="pickDur(this)">Usual</button><button class="chip" data-s="60" aria-pressed="false" onclick="pickDur(this)">1 min</button>
-<button class="chip" data-s="300" aria-pressed="false" onclick="pickDur(this)">5 min</button><button class="chip" data-s="900" aria-pressed="false" onclick="pickDur(this)">15 min</button></div>
 </section>
 
-<section class="o8 modes prem" aria-label="Mode">
-<h2 class="lab">Mode<span class="sp"></span><a href="/settings#modes">Edit modes</a></h2>
-<div class="chips" id="modes"></div><p class="note" id="modewhy" hidden></p>
-</section>
-
-<section class="power o11" aria-label="Screen">
-<span class="tx"><b id="pwt">Panel on</b><span id="pws">Screen off lasts until you turn it on</span></span>
-<button id="kpower" onclick="doPower()">Screen off</button>
-</section>
 </div>
 
 <div class="colR">
@@ -258,29 +263,26 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <button class="ghost" id="kparty" onclick="doParty()" aria-pressed="false"><span class="lamp" id="lparty" aria-hidden="true"></span><span id="partylab">Watch party</span></button></div>
 </section>
 
-<section class="o5 prem" id="predict" aria-label="Prediction league" hidden>
-<h2 class="lab" id="prh">Prediction league</h2>
-<div class="list" id="prlist"></div>
-<div class="list" id="prtable"></div>
-</section>
-
-<section class="o5" id="week" aria-label="This week" hidden>
+<section class="o7" id="week" aria-label="This week" hidden>
 <h2 class="lab">This week</h2>
 <div class="week" id="wkdays" role="group" aria-label="Pick a day"></div>
 <div class="list" id="wklist" aria-live="polite"></div>
 </section>
 
-<section class="o7" aria-label="Coming up on the panel">
-<h2 class="lab">Coming up on the panel</h2>
+<section class="o7 folds" aria-label="More">
+<details class="more" id="rot"><summary><span class="st"><b>Rotation</b><small id="rots">The boards the panel goes round</small></span></summary><div>
 <div class="list" id="queue"></div>
 <p class="note">The rotation, as it usually runs. The Director can skip a board with nothing new.</p>
-</section>
-
-<section class="o9" aria-label="More">
-<details class="more"><summary>All boards</summary><div>
+<h3 class="sub">All boards</h3>
 <input id="bq" type="search" placeholder="Find a board" aria-label="Find a board" oninput="drawAll()">
 <div id="allb"></div><a class="note" href="/gallery" style="display:inline-flex;align-items:center;min-height:44px">Every board as it last looked: Gallery</a></div></details>
-<a class="more tvl2 prem" href="/settings#tv">TV Sync settings<span class="sp"></span><span aria-hidden="true">›</span></a>
+<details class="more" id="extras"><summary><span class="st"><b>Extras</b><small id="exs">Watch party, recording, showcase and the Almanac</small></span></summary><div>
+<a class="alm prem" href="/almanac" id="alm"><span class="tx"><b>Almanac</b><span id="almt">The board remembers every result it sees.</span></span><span class="gold" id="almg"></span></a>
+<section class="prem" id="predict" aria-label="Prediction league" hidden>
+<h3 class="sub" id="prh">Prediction league</h3>
+<div class="list" id="prlist"></div>
+<div class="list" id="prtable"></div>
+</section>
 <details class="more prem"><summary>Watch party for another game</summary><div id="party"></div></details>
 <details class="more prem"><summary>Recording</summary><div><div id="rec"></div>
 <p class="note">Recording a game hides its result everywhere on the board (scores, tables, alerts, the match report) until you tap Watched, even days later.</p></div></details>
@@ -289,9 +291,9 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <div class="duo"><button class="ghost" id="kshow" onclick="doShowcase(false)">Play once</button>
 <button class="ghost" id="kshowl" onclick="doShowcase(true)">Loop</button></div>
 <p class="note">Play once counts down 3, 2, 1 first, so you can start recording. Loop runs until you tap Next.</p></div></details>
+</div></details>
+<a class="more tvl2 prem" href="/settings#tv">TV Sync settings<span class="sp"></span><span aria-hidden="true">›</span></a>
 </section>
-
-<a class="alm o10 prem" href="/almanac" id="alm"><span class="tx"><b>Almanac</b><span id="almt">The board remembers every result it sees.</span></span><span class="gold" id="almg"></span></a>
 </div>
 </main>
 <div id="toast" role="status" aria-live="polite"><span class="tx" id="toastt"></span><span id="toastb"></span></div>
@@ -347,9 +349,9 @@ function setMode(k,name){act('mode'+k,'/api/profile?name='+encodeURIComponent(k)
 function setModeFor(k,name,h){act('mode'+k,'/api/profile?name='+encodeURIComponent(k)+'&hours='+h,s=>s.profiles&&s.profiles.current===k&&!!s.profiles.until,
  s=>toast(name+' until '+new Date(s.profiles.until*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})))}
 function untilMorning(){const d=new Date(),m=new Date(d);m.setHours(8,0,0,0);if(m<=d)m.setDate(m.getDate()+1);return Math.max(1,Math.round((m-d)/36e5*10)/10)}
+function pickMode(m){const o=m.options[m.selectedIndex];if(!o)return;m.dataset.k='';m.blur();setMode(o.value,o.textContent)}
 /* ---------------- message ---------------- */
 let DUR=0;
-function pickDur(b){DUR=+b.dataset.s;document.querySelectorAll('.dur .chip').forEach(c=>{c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',String(c===b))})}
 function msgState(){$('send').disabled=!$('msg').value.trim()&&PEND.msg!=='sending'}
 function sendMsg(){const t=$('msg').value.trim();if(!t)return;let seen=false;
  act('msg','/api/message',s=>{if(s.message_waiting)seen=true;return s.current==='message'||(seen&&!s.message_waiting)},
@@ -411,7 +413,9 @@ function almLoad(){fetch('/api/almanac?brief=1').then(r=>r.json()).then(a=>{
  if(!a.enabled){$('almt').textContent='The Almanac is off (Setup › Boards and rotation).';$('almg').textContent='';return}
  const n=(a.today||[]).length;
  $('almt').textContent=n?a.today.map(m=>m.title).join(' · '):(a.results+' results remembered, '+a.memories_total+' memories');
- $('alm').querySelector('b').textContent=n?'On this day':'Almanac';$('almg').textContent=n?n+' moment'+(n>1?'s':'')+' today':''}).catch(()=>{})}
+ $('alm').querySelector('b').textContent=n?'On this day':'Almanac';$('almg').textContent=n?n+' moment'+(n>1?'s':'')+' today':'';ALMN=n;exSum()}).catch(()=>{})}
+let ALMN=0;function exSum(){const P=H&&H.predictions,b=[];if(ALMN)b.push('On this day: '+ALMN+' moment'+(ALMN>1?'s':''));if(P&&P.on)b.push('prediction league');
+ const fr=S&&S.premium===false;$('exs').textContent=b.length?b.join(' · ')+(fr?' · showcase':' · watch party, recording, showcase'):(fr?'Showcase':'Watch party, recording, showcase and the Almanac')}
 /* ---------------- Home's data ---------------- */
 let HT=0;
 async function loadHome(){try{H=await (await fetch('/api/home',{cache:'no-store'})).json()}catch(e){}paint()}
@@ -458,13 +462,12 @@ function paint(){if(!S)return;
  $('lb').className='lamp'+(PEND.bright==='sending'?' sending':PEND.bright==='failed'?' failed':same?' on':'');
  $('bvh').textContent=PEND.bright==='sending'?'Sending to the panel':same?'The panel is at '+S.brightness+'%':'Let go to send';
  /* power */
- $('pwt').textContent=S.screen?'Panel on':'Panel off';$('pws').textContent=S.screen?'Screen off lasts until you turn it on':'Nothing is showing';
  $('kpower').textContent=PEND.power==='sending'?'Sending…':S.screen?'Screen off':'Turn on';$('kpower').className=keyCls(S.screen?'':'off','power');
  /* modes */
- const P=S.profiles;if(P){const m=$('modes');const k=JSON.stringify([P.profiles,P.current,P.manual,PEND]);if(m.dataset.k!==k){m.dataset.k=k;
-  m.innerHTML=(P.profiles||[]).map(o=>{const on=o.key===P.current;return '<button class="chip'+(on?' on':'')+(PEND['mode'+o.key]==='sending'?' sending':'')+'" aria-pressed="'+on+'" data-k="'+esc(o.key)+'" data-n="'+esc(o.name)+'">'+esc(o.name)+'</button>'}).join('')+
-   (P.manual?'<button class="chip'+(PEND.modeauto==='sending'?' sending':'')+'" data-k="auto" data-n="Back to the schedule">Back to the schedule</button>':'');
-  m.querySelectorAll('button').forEach(x=>x.onclick=()=>{if(x.classList.contains('on'))return;setMode(x.dataset.k,x.dataset.n)})}
+ const P=S.profiles;if(P){const m=$('modesel');const busy=Object.keys(PEND).some(x=>x.indexOf('mode')===0&&PEND[x]==='sending');
+  const k=JSON.stringify([P.profiles,P.current,P.manual,busy]);if(m.dataset.k!==k&&document.activeElement!==m){m.dataset.k=k;
+  m.innerHTML=(P.profiles||[]).map(o=>'<option value="'+esc(o.key)+'"'+(o.key===P.current?' selected':'')+'>'+esc(o.name)+'</option>').join('')+
+   (P.manual?'<option value="auto">Back to the schedule</option>':'');m.className=busy?'sending':''}
   const mw=$('modewhy');if(mw){mw.hidden=!P.why;mw.textContent=P.why?'Match day by itself, for '+P.why+' (until 20 minutes after full time)':''}}
  /* message */
  const sd=$('send');sd.textContent=PEND.msg==='sending'?'Sending…':'Send';sd.className=PEND.msg==='sending'?'sending':'';msgState();
@@ -494,7 +497,7 @@ function paint(){if(!S)return;
  /* the folded sections */
  drawRec(S.recording,S.recordable);drawPredict();if(WK&&!WK.loading)drawWeek();$('setupban').classList.toggle('show',S.setup===false);
  if(JSON.stringify(S.boards)!==ALLK){ALLK=JSON.stringify(S.boards);drawAll()}}
-function drawPredict(){const P=H&&H.predictions;const el=$('predict');el.hidden=!(P&&P.on);if(!P||!P.on)return;
+function drawPredict(){const P=H&&H.predictions;const el=$('predict');el.hidden=!(P&&P.on);exSum();if(!P||!P.on)return;
  $('prh').textContent='Prediction league '+(P.season||'');
  const R=P.rounds||[];
  const lh=R.length?R.map(r=>{const ko=new Date(r.start);return '<div class="fr"><span class="t n">'+esc(ko.toLocaleDateString([], {weekday:'short'})+' '+ko.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+'</span><span class="m"><b>'+esc(r.label)+'</b><small>'+(r.n?r.n+' in':'No predictions yet')+'</small></span><a class="sh" href="'+esc(r.url)+'">Predict</a></div>'}).join('')
@@ -517,6 +520,8 @@ function drawRail(){const R=H&&H.rotation;if(!R)return;const items=R.items||[];
   const q=[];let acc=0;
   if(cur>=0&&list[cur]){const el=R.since?Math.max(0,Date.now()/1000-OFF-R.since):0;acc=Math.max(0,list[cur].secs-el);q.push({i:list[cur].i,title:list[cur].title,when:'Now',now:true})}
   const fc=full.indexOf(list[cur]);for(let n=1;n<Math.min(full.length,5);n++){const x=full[((fc<0?0:fc)+n)%full.length];if(x.i<0)continue;q.push({i:x.i,title:x.title,when:'in about '+mmss(acc)});acc+=x.secs}
+  const nx=q.find(x=>!x.now),nb=((S&&S.boards)||[]).filter(b=>b.on).length;
+  $('rots').textContent=(nb?nb+' boards':'The boards the panel goes round')+(nx?' · next up '+nx.title+', '+nx.when:'');
   $('queue').innerHTML=q.length?q.map(x=>'<div class="fr"><span class="t n">'+esc(x.when)+'</span><span class="m"><b>'+esc(x.title)+'</b></span>'+(x.now?'<span class="onnow">ON NOW</span>':'<button class="sh'+(PEND['show'+x.i]==='sending'?' sending':'')+'" data-i="'+x.i+'" data-t="'+esc(x.title)+'"><span class="'+lampCls('show'+x.i,false)+'" aria-hidden="true"></span>Show now</button>')+'</div>').join(''):'<p class="note">Nothing in the rotation right now.</p>';
   $('queue').querySelectorAll('.sh').forEach(b=>b.onclick=()=>showNow(+b.dataset.i,b.dataset.t))}}
 function tickRail(){const R=H&&H.rotation;const f=$('rfill');if(!R||!f)return;const items=R.items||[];

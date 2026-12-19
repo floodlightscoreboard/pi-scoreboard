@@ -444,6 +444,16 @@ FIELD_HELP: Dict[str, str] = {
                          "See [the story of the season](#t-seasonstory).",
     "matchDay.recordWatch": "**Record watch** (Premium): club records in reach, and HISTORY MADE. "
                             "See [the story of the season](#t-seasonstory).",
+    "matchDay.cupDraw": "**The cup draw reveal** (Premium): when your next cup tie appears, the draw on the panel, "
+                        "then the tie once an hour for 24 hours. See [the draw, the diamond and lights out](#t-drawdiamond).",
+    "matchDay.diamond": "**MLB: the diamond** (Premium): your baseball games with the bases, the count, each pitch in "
+                        "the strike zone, a home run in the ballpark and the line score. "
+                        "See [the draw, the diamond and lights out](#t-drawdiamond).",
+    "matchDay.lightsOut": "**F1: lights out** (Premium): the start of each Grand Prix, then who gained on lap 1. "
+                          "See [the draw, the diamond and lights out](#t-drawdiamond).",
+    "matchDay.lightsOutAfter": "How long after the race's start time the lights go out, 150 s by default (the "
+                               "formation lap); your TV Sync delay is added. If the panel's lights go out before "
+                               "the TV's, make it longer.",
     "matchDay.rivalry": "**The rivalry index** (Premium): before a derby, how heated it is. "
                         "See [the story of the season](#t-seasonstory).",
     "matchDay.varScreen": "**VAR decisions** (Premium, football): the decision on the big screen when ESPN reports it. "
@@ -1342,6 +1352,32 @@ Four Premium extras for your games, each switched on under **Setup › Match day
   reports decisions that changed something (and goals that stood after a check), so checks that
   changed nothing aren't shown, and there's no live "VAR CHECK" while it happens.
 """),
+    ("drawdiamond", "The cup draw, the MLB diamond and F1 lights out", """
+Three Premium extras, each switched on under **Setup › Match day and alerts**:
+
+- **The cup draw reveal.** When your team's next tie appears in a cup on its countdown board (the FA Cup, the
+  Carabao Cup, the Champions Cup...), the panel stages the draw: the pot, a numbered ball that opens on the home
+  club's crest, WILL PLAY . . ., the second ball, then the tie with home or away and the date. Against a club on
+  your rivals list the second ball rings blue and it says A DERBY. A two-legged tie is one reveal with both dates.
+  Afterwards the tie comes round once an hour for 24 hours. It can't play with the TV draw: the board looks at
+  your cups every 15 minutes for three weeks after one of your ties (every six hours otherwise) and plays it
+  when ESPN adds the fixture, which can be minutes or hours later. It waits for daytime and never interrupts
+  your game. The first look only notes what's there, so turning it on doesn't replay old ties, and a whole
+  fixture list at once (a league phase, the pools) isn't a draw.
+- **The MLB diamond.** Your baseball game's live card: the scorebug in team colours (the side batting lit, with
+  the batter's name; the other with the pitcher's), the diamond with the bases lit gold and runners moving round
+  them, the inning, the outs as dots, a strike zone with this at-bat's pitches (green a ball, amber a strike,
+  blue in play), the count and the last pitch's speed and type (98 MPH, 84 SL). After a hit the batter's line
+  says what happened. Your home run is a celebration in a night ballpark (GRAND SLAM and WALK-OFF get their own
+  words), and after the game the match-day show has the line score with R H E. The pitches come from the match
+  page and never show more than the (TV-synced) count. Without the diamond, runs now say RUN SCORES and a home
+  run HOME RUN, not GOAL.
+- **F1 lights out.** With the F1 board on, each Grand Prix starts on the panel: FORMATION LAP with the front of
+  the grid, the five red lights one a second, a held breath, LIGHTS OUT and the cars away. About two and a half
+  minutes later, LAP 1: the top three with the places they gained or lost, and the best start. ESPN doesn't send
+  the moment the lights go out, so it's the start time plus *F1: lights out after the start time* (150 s) plus
+  your TV Sync delay; if it's early or late against your TV, change that setting.
+"""),
     ("seasonstory", "The story of the season", """
 Four Premium extras about the season as a whole, each switched on under **Setup › Match day**:
 
@@ -1988,7 +2024,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

@@ -190,6 +190,14 @@ def current_drive(data: dict) -> dict:
             "plays": cur.get("offensivePlays") or 0, "yards": cur.get("yards") or 0, "id": str(cur.get("id") or "")}
 
 
+MLB_KEEP = 120
+
+
+def _baseball(plays: list) -> bool:
+    last = plays[-1] if plays else None
+    return isinstance(last, dict) and ("atBatId" in last or "pitchCount" in last or "pitchCoordinate" in last)
+
+
 def _summary(data: dict) -> None:
     if data.get("commentary") and "_addedTime" not in data:
         data["_addedTime"] = added_time(data)
@@ -200,6 +208,9 @@ def _summary(data: dict) -> None:
     if data.get("drives") and "_drive" not in data:
         data["_drive"] = current_drive(data)
     _drop(data, SUMMARY_DROP)
+    plays = data.get("plays")
+    if isinstance(plays, list) and len(plays) > MLB_KEEP and _baseball(plays):
+        del plays[:-MLB_KEEP]                            # MLB: every pitch of the game; the diamond reads the last at-bat
     for r in data.get("rosters") or []:                  # line-ups: the name, number and place are all that's read
         if not isinstance(r, dict):
             continue

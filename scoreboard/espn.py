@@ -222,12 +222,20 @@ def _team(c: dict) -> Team:
         record=_s(rec),
         rank=rank,
         winner=bool(c.get("winner")),
-        stats={s.get("name"): s.get("displayValue") for s in c.get("statistics") or []
-               if isinstance(s, dict) and s.get("name")},
+        stats=_stats(c),
         periods=_periods(c.get("linescores")),
         sport=sport_of_uid(t.get("uid") or c.get("uid") or ""),
         shootout=_int_or_none(c.get("shootoutScore")),
     )
+
+
+def _stats(c: dict) -> dict:
+    out = {s.get("name"): s.get("displayValue") for s in c.get("statistics") or []
+           if isinstance(s, dict) and s.get("name")}
+    for k in ("hits", "errors"):                     # MLB: R H E for the line score (W34)
+        if c.get(k) not in (None, "") and k not in out:
+            out[k] = str(c.get(k))
+    return out
 
 
 def _int_or_none(v) -> Optional[int]:
@@ -791,6 +799,12 @@ def _situation(comp: dict) -> dict:
         who = [a.get("displayName") for a in lp.get("athletesInvolved") or [] if isinstance(a, dict) and a.get("displayName")]
         if who:
             out["lastPlay"]["player"] = who[0]
+    for k in ("batter", "pitcher"):                  # MLB: who's up and who's pitching (the diamond, W34)
+        a = si.get(k)
+        ath = (a.get("athlete") or {}) if isinstance(a, dict) else {}
+        name = ath.get("displayName") or ath.get("shortName") or ""
+        if name:
+            out[k] = str(name)
     return out
 
 

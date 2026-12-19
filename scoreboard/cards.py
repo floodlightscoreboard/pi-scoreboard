@@ -410,6 +410,17 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
         alt = looks.live_card(mday, g, key, lg, favs, t, hide)
         if alt is not None:
             return alt
+    if lg.sport == "baseball" and getattr(mday, "diamond", False) and not hide:   # the MLB diamond (W34)
+        from . import premium
+        dm = premium.module("diamond")
+        if dm is not None:
+            try:
+                img = dm.card(mday, g, key, lg, favs, t)
+                if img is not None:
+                    return img
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).debug("diamond: %s", e)
     if lg.sport in ("football", "basketball", "hockey"):  # the US sports' own (uscards.py)
         from .uscards import live_card as us_card
         return us_card(mday, g, key, lg, favs, t, hide)

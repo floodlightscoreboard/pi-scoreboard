@@ -83,6 +83,13 @@ FEATURES = [
      "settings": ["matchDay.titleRace", "matchDay.finalDay", "matchDay.recordWatch", "matchDay.rivalry"],
      "about": "the title race and the run-in, the final day pressure room, record watch and HISTORY MADE, and "
               "the rivalry index before a derby"},
+    {"key": "cupdraw", "label": "The cup draw reveal", "modules": ["cupdraw"], "settings": ["matchDay.cupDraw"],
+     "about": "your next cup tie drawn from the pot on the panel: the balls, the crests, WILL PLAY, the tie"},
+    {"key": "diamond", "label": "The MLB diamond", "modules": ["diamond"], "settings": ["matchDay.diamond"],
+     "about": "baseball's bases, count and pitches in the strike zone, a home run in the ballpark, the line score"},
+    {"key": "lightsout", "label": "F1 lights out", "modules": ["lightsout"],
+     "settings": ["matchDay.lightsOut", "matchDay.lightsOutAfter"],
+     "about": "the start of each Grand Prix: five red lights, LIGHTS OUT, the cars away, then lap 1's gains"},
     {"key": "idents", "label": "Station idents", "modules": ["idents"], "settings": ["display.idents"],
      "about": "on the hour, the floodlights clunk on and FLOODLIGHT lights up, like a TV channel's ident"},
     {"key": "retro", "label": "Retro looks and the half-time board", "modules": ["retro", "halftime"],

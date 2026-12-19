@@ -13,6 +13,15 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.19.1", "The cup draw, the MLB diamond and F1 lights out", [
+        "**The cup draw reveal** (Premium, Setup › Match day): your next cup tie drawn from the pot on the panel, "
+        "then the tie once an hour for 24 hours.",
+        "**MLB: the diamond** (Premium): the bases, the count, each pitch in the strike zone, a home run in the "
+        "ballpark and the line score at the end.",
+        "**F1: lights out** (Premium): the five red lights at the start of each Grand Prix, the cars away, then "
+        "who gained on lap 1.",
+        "Baseball runs now say RUN SCORES and a home run HOME RUN, never GOAL.",
+    ]),
     ("2026.12.18.1", "A tidier Home, Health in three tabs, and a shorter Crests page", [
         "**Home**: Screen off sits beside the brightness, Mode is one menu, and the message's time is a menu "
         "beside Send. What's coming up and every board fold into **Rotation**; the Almanac, the prediction "

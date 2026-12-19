@@ -135,6 +135,11 @@ class MatchDay:
         self.record_watch = cfg.get("recordWatch", False) is True and ss is not None     # W134
         self.final_day = cfg.get("finalDay", False) is True and ss is not None           # W136
         self.rivalry = cfg.get("rivalry", False) is True and ss is not None              # W138
+        # Premium, Dec 2026, off by default: the MLB diamond (W34), the cup draw (W153), F1 lights out (W101)
+        self.diamond = cfg.get("diamond", False) is True and premium.module("diamond") is not None
+        self.cup_draw = cfg.get("cupDraw", False) is True and premium.module("cupdraw") is not None
+        self.lights_out = cfg.get("lightsOut", False) is True and premium.module("lightsout") is not None
+        self.lights_after = duration(cfg.get("lightsOutAfter"), 150.0)
         self._cache = (-1e9, None)
 
     @property
@@ -324,6 +329,8 @@ class MatchDay:
                     yield from Live(draw, first, 0.06).frames(w, h)
                     yield from Live(lambda t: draw(t + first), seconds - first, 0.5).frames(w, h)
             return _Roll()
+        if getattr(self, "diamond", False) and lg.sport == "baseball" and not hide and self.W >= 128:
+            return Live(draw, seconds, 0.1)              # the diamond: runners and pitches move smoothly
         th = premium.module("theatre") if self.weather_fx and not hide else None
         if th is not None and th.live_kind(g.id):
             return Live(draw, seconds, 0.2)              # rain or snow at the ground: it falls smoothly

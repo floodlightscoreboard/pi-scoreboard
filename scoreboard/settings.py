@@ -231,6 +231,18 @@ SECTIONS = [
         (('matchDay', 'rivalry'), 'The rivalry index before a derby', 'bool',
          {'default': False, 'help': 'Against a club on your rivals list: a score out of 100, the head-to-head '
                                     'and the last six meetings'}),
+        (('matchDay', 'cupDraw'), 'The cup draw reveal', 'bool',
+         {'default': False, 'help': "When your team's next cup tie appears: the pot, the balls and the tie. Then "
+                                    "the tie once an hour for 24 hours"}),
+        (('matchDay', 'diamond'), 'MLB: the diamond', 'bool',
+         {'default': False, 'help': 'Your baseball games: the bases, the count, each pitch in the strike zone, a '
+                                    'home run in the ballpark, and the line score at the end'}),
+        (('matchDay', 'lightsOut'), 'F1: lights out', 'bool',
+         {'default': False, 'help': 'Each Grand Prix: the formation lap, the five red lights, LIGHTS OUT and the '
+                                    'cars away, then who gained places on lap 1. Needs the F1 board'}),
+        (('matchDay', 'lightsOutAfter'), 'F1: lights out after the start time', 'duration',
+         {'default': '150s', 'help': "How long after the race's start time the lights go out (the formation "
+                                     "lap). Your TV Sync delay is added"}),
         (('matchDay', 'pixelKits'), 'Shirts on the scorer banners', 'bool',
          {'default': False, 'help': "The scorer's shirt, from the back, with the number, in the kit worn that day"}),
         (('matchDay', 'whatItMeans'), 'What it means, after full time', 'bool',
@@ -742,7 +754,8 @@ PREMIUM_PATHS = {
     "matchDay.varScreen": "matchextras", "matchDay.stadium": "theatre", "matchDay.duel": "theatre",
     "matchDay.playerCards": "theatre", "matchDay.weatherEffects": "theatre", "matchDay.bigMoments": "theatre",
     "matchDay.titleRace": "seasonstory", "matchDay.finalDay": "seasonstory", "matchDay.recordWatch": "seasonstory",
-    "matchDay.rivalry": "seasonstory",
+    "matchDay.rivalry": "seasonstory", "matchDay.cupDraw": "cupdraw", "matchDay.diamond": "diamond",
+    "matchDay.lightsOut": "lightsout", "matchDay.lightsOutAfter": "lightsout",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 

@@ -86,6 +86,7 @@ class Event:
     level: str = "normal"     # small / normal / big (moments.py, audit P3 #19)
     final: str = ""           # a win in a final: its title ("SUPER BOWL LXI"), for the confetti (premium)
     final_word: str = ""      # ...and the word under the winners' name ("CHAMPIONS")
+    extra: dict = field(default_factory=dict)      # sport-specific detail (MLB: runs, distance, inning)
 
 
 class Animation(Scene):
@@ -287,6 +288,8 @@ class Celebrations:
             return self._scored_us(g, league, sport, home_first, fav_home, scorer_home, delta, summary)
         if sport == "hockey":
             return self._scored_nhl(g, league, home_first, fav_home, scorer_home, summary)
+        if sport == "baseball":
+            return self._scored_mlb(g, league, home_first, fav_home, scorer_home, delta)
         if not ours and not self.opposition:
             return
         side = g.home if scorer_home else g.away
@@ -333,6 +336,43 @@ class Celebrations:
             except ValueError:
                 return
             self._pending_conv[(g.id, scorer_home)] = {"score": n, "clock": g.clock_secs, "mono": time.monotonic()}
+
+    # ------------------------------------------------------------- MLB (the diamond, W34, 19 Dec 2026)
+    def _scored_mlb(self, g: Game, league: str, home_first: bool, fav_home: bool, scorer_home: bool, delta: int):
+        """A run (or runs) in your baseball game. A home run is HOME RUN (GRAND SLAM with the bases loaded,
+        WALK-OFF when it ends the game in the 9th or later); other runs say RUN SCORES / 2 RUNS SCORE, never
+        GOAL. With the diamond on (Premium) your home run is the ballpark celebration (diamond.py)."""
+        from . import ussports
+        ours = scorer_home == fav_home
+        if not ours and not self.opposition:
+            return
+        side = g.home if scorer_home else g.away
+        other = g.away if scorer_home else g.home
+        lp = (getattr(g, "situation", None) or {}).get("lastPlay") or {}
+        kind = str(lp.get("type") or "").lower()
+        words = (kind + " " + str(lp.get("text") or "")).lower()
+        homer = "home run" in kind or "homer" in words or "grand slam" in words
+        try:
+            ss, os_ = int(float(side.score or 0)), int(float(other.score or 0))
+        except ValueError:
+            ss = os_ = 0
+        inning = ussports.clock_text(g, "baseball").upper()
+        walkoff = homer and scorer_home and int(g.period or 0) >= 9 and ss > os_ and \
+            (g.state == "post" or inning.startswith("BOT"))
+        if homer:
+            what = "WALK-OFF" if walkoff else ("GRAND SLAM" if delta >= 4 or "grand slam" in words else "HOME RUN")
+        else:
+            what = "RUN SCORES" if delta <= 1 else "%d RUNS SCORE" % delta
+        player = str(lp.get("player") or "")
+        tag = ("%s %s" % (what, inning)) if ours else "%s %s" % (side.abbr, "HOMER" if homer else what)
+        ev = self._event(g, league, "baseball", home_first, fav_home, "score" if ours else "conceded", what,
+                         tag.strip(), scorer_home)
+        ev.scorer, ev.minute, ev.replay = player if homer else "", inning, self.replay and homer
+        from re import search
+        m = search(r"\((\d{3})\s*(?:feet|ft)\)", str(lp.get("text") or ""))
+        ev.extra = {"runs": max(1, min(4, delta)), "distance": int(m.group(1)) if m else 0, "inning": inning,
+                    "homer": homer}
+        self._push(ev, (g.id, g.home.score, g.away.score))
 
     # ------------------------------------------------------------- the NHL (decided 12 Nov 2026)
     def _scored_nhl(self, g: Game, league: str, home_first: bool, fav_home: bool, scorer_home: bool, summary=None):

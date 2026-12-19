@@ -236,9 +236,9 @@ q.act({"do": "timer", "seconds": 60})
 t_img = quiz.draw(q, 128, 32)
 check("the timer takes the panel: big digits and the Rail", design.c("INK") in pixels(t_img.crop((20, 8, 108, 30)))
       and q.state()["timer"] in (59, 60))
-up = quiz.draw(q, 128, 32, mono=time.monotonic() + 61.0)
-check("then TIME'S UP (in red, flashing)", design.c("AGAINST") in pixels(up) or
-      design.c("AGAINST") in pixels(quiz.draw(q, 128, 32, mono=time.monotonic() + 61.4)))
+base = time.monotonic()                       # it flashes three times a second: one of these is lit
+check("then TIME'S UP (in red, flashing)", any(design.c("AGAINST") in pixels(quiz.draw(q, 128, 32, mono=base + 61.0 + k))
+                                              for k in (0.0, 0.15, 0.3, 0.45)))
 after = quiz.draw(q, 128, 32, mono=time.monotonic() + 70)
 check("...then back to the scores", design.ident(quiz.COLOURS[0]) in pixels(after))
 q.act({"do": "winners"})

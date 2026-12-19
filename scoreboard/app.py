@@ -31,6 +31,12 @@ AHEAD = 0.1        # frames this short (scrolling, rolls) have the next one draw
 SNOW_TICK = 0.08   # December: a new frame of the snow loop under a held quiet board this often
 
 
+def premium_tv(ctx) -> bool:
+    """TV Sync is the pack's: a delay only counts when it's installed."""
+    from . import premium
+    return premium.installed() and getattr(ctx, "tvsync", None) is not None
+
+
 class Context:
     """Shared services handed to every board."""
 
@@ -332,6 +338,8 @@ class App:
             self.ctx.pulse.favs = list(mine)
         self.ctx.match_detail = MatchDetail(self.cfg.get("matchDetail"), favs)
         self.ctx.matchday.configure(self.cfg.get("matchDay"))
+        cel = self.ctx.celebrations                          # the home run in the ballpark (MLB diamond, W34)
+        cel.artist.diamond = bool(self.ctx.matchday.diamond and getattr(cel, "full", None) is not None)
         self.ctx.alerts.configure(self.cfg.get("alerts"),
                                   [b.key for b in self.boards if b.kind == "league" and b.enabled],
                                   [t for t in favs if yt.on(t, "celebrate")])      # celebrated: no banner
@@ -1282,7 +1290,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("quiz", "warnings", "bins", "ident", "onthisday", "bigevents", "reel", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1470,6 +1478,182 @@ class App:
         self.current = "ident"
         self.play([Frames(seq)], transition=True, why=("ident", variant, "ident", sub))
         return True
+
+    # ---- the cup draw reveal (W153, the pack's cupdraw.py): a new tie for one of your teams
+    def _cupdraw_due(self) -> bool:
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "cup_draw", False):
+            return False
+        if not self.screen_on() or self._period() != "day":
+            return False
+        now = md.current()
+        if now and now[0] == "live":
+            return False                                     # never during your game
+        from . import premium
+        cd = premium.module("cupdraw")
+        return cd is not None and cd.watcher(self.ctx).due() is not None
+
+    def _cupdraw_spot(self) -> bool:
+        if self.wake.is_set() or not self._cupdraw_due():
+            return False
+        from . import premium
+        from .bins import Frames
+        cd = premium.module("cupdraw")
+        w = cd.watcher(self.ctx)
+        tie = w.due()
+        if tie is None:
+            return False
+        rivals = list(getattr(self.ctx.occasions, "rivals", None) or []) if getattr(self.ctx, "occasions", None) else []
+        try:
+            seq = cd.frames(self.ctx, tie, self.display.width, self.display.height, rivals)
+        except Exception as e:
+            log.debug("cup draw: %s", e)
+            return False
+        first = not tie.get("revealed")
+        w.shown(tie)
+        if not seq:
+            return False
+        self.current = "cup draw"
+        what = "%s %s v %s" % (tie.get("cup", ""), tie["home"].get("abbr", ""), tie["away"].get("abbr", ""))
+        self.play([Frames(seq)], transition=True, why=("cupdraw", "the draw" if first else "the tie", "cupdraw", what))
+        return True
+
+    def _cupdraw_tick(self):
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "cup_draw", False):
+            return
+        from . import premium
+        cd = premium.module("cupdraw")
+        if cd is not None:
+            cd.watcher(self.ctx).tick(self.boards)
+
+    # ---- F1 lights out (W101, the pack's lightsout.py): the start, at the start
+    def _lights_out(self):
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "lights_out", False) or (self._now and self._now[0] == "live"):
+            return
+        if self._lights_board() is None:
+            return
+        from . import premium
+        lo = premium.module("lightsout")
+        if lo is None:
+            return
+        st = self.__dict__.setdefault("_lights", {})
+        try:
+            plan = self._lights_plan(lo, md)
+        except Exception as e:
+            log.debug("lights out: %s", e)
+            return
+        if not plan:
+            return
+        key, race, lights_at = plan
+        now = self.ctx.clock.now().timestamp()
+        hold = 0.6 + (int(lights_at) % 17) / 10.0             # the held breath: 0.6-2.2 s, like the real thing
+        start_at = lights_at - lo.FORMATION_CARD - 4.6 - hold
+        if st.get("start") != key and start_at <= now < start_at + 6:
+            st["start"] = key
+            front = self._lights_front()
+            lead = max(0.0, now - start_at)
+            seq = lo.start_frames(race, front, hold, "", max(0.5, lo.FORMATION_CARD - lead))
+            seq = lo.fit(seq, self.display.width, self.display.height)
+            if seq:
+                from .bins import Frames
+                self.show_scene(Frames(seq), "lights out", "lightsout")
+        if st.get("lap1") != key and lights_at + lo.LAP1_AFTER <= now < lights_at + lo.LAP1_AFTER + 60:
+            st["lap1"] = key
+            seq = lo.fit(self._lap1(lo), self.display.width, self.display.height)
+            if seq:
+                from .bins import Frames
+                self.show_scene(Frames(seq), "lap 1", "lightsout")
+
+    def _lights_plan(self, lo, md):
+        """(race key, its name, when the lights go out as a timestamp) for a race starting within the hour."""
+        from .f1weekend import F1Weekend, sessions, short_name
+        wk = F1Weekend(self.ctx, tyres=False)
+        race = wk.weekend()
+        if not race:
+            return None
+        start = next((t for label, t in sessions(race) if label == "RACE"), None)
+        if start is None:
+            return None
+        delay = 0.0
+        try:
+            delay = float(self.ctx.tvsync.delay("f1")) if premium_tv(self.ctx) else 0.0
+        except Exception:
+            delay = 0.0
+        at = start.timestamp() + md.lights_after + delay
+        now = self.ctx.clock.now().timestamp()
+        if not (at - 3600 <= now <= at + lo.LAP1_AFTER + 120):
+            return None
+        name = (race.get("raceName") or short_name(race) or "GRAND PRIX").upper()
+        return "%s-%s" % (race.get("season", ""), race.get("round", "")), name, at
+
+    def _lights_board(self):
+        return next((b for b in self.boards if getattr(b, "kind", "") == "leaderboard" and getattr(b, "enabled", True)
+                     and getattr(getattr(b, "lg", None), "espn", "") == "f1"), None)
+
+    def _lights_front(self):
+        """The front of the grid (Jolpica's qualifying), as codes."""
+        from .f1weekend import F1Weekend
+        wk = F1Weekend(self.ctx, tyres=False)
+        race = wk.weekend()
+        out = []
+        for r in (wk.grid(race) if race else [])[:5]:
+            d = r.get("Driver") or {}
+            out.append(str(d.get("code") or d.get("familyName", "")[:3]).upper())
+        return out
+
+    def _lap1(self, lo):
+        """LAP 1: ESPN's running order against the qualifying order."""
+        from .f1weekend import F1Weekend
+        from .boards.leaderboard import f1_colour, _plain, _surname
+        wk = F1Weekend(self.ctx, tyres=False)
+        race = wk.weekend()
+        if not race:
+            return []
+        grid = {}
+        rnd = race.get("round")
+        d = wk._get("/current/%s/qualifying.json" % rnd, 600.0) if rnd else {}
+        races = ((d.get("MRData") or {}).get("RaceTable") or {}).get("Races") or []
+        by_name = {}
+        for r in (races[0].get("QualifyingResults") or []) if races else []:
+            dv = r.get("Driver") or {}
+            code = str(dv.get("code") or "").upper()
+            try:
+                pos = int(r.get("position"))
+            except (TypeError, ValueError):
+                continue
+            if code:
+                grid[code] = pos
+            by_name[_plain(str(dv.get("familyName") or "")).split()[-1:][0] if dv.get("familyName") else ""] = pos
+        b = self._lights_board()
+        if b is None:
+            return []
+        data = self.ctx.espn.leaderboard(b.lg)
+        comps = ((data.get("events") or [{}])[0] or {}).get("competitions") or []
+        live = [cp for cp in comps if ((cp.get("status") or {}).get("type") or {}).get("state") == "in"]
+        if not live:
+            return []
+        order, cols = [], {}
+        for cpt in live[-1].get("competitors") or []:
+            code, col = f1_colour(cpt, getattr(b, "driver_teams", None))
+            try:
+                pos = int(cpt.get("order"))
+            except (TypeError, ValueError):
+                continue
+            code = str(code or "").upper()[:3]
+            sur = _plain(_surname(cpt.get("athlete") or {})).split()[-1:] if cpt.get("athlete") else []
+            if code not in grid and sur and sur[0] in by_name:
+                grid[code] = by_name[sur[0]]
+            order.append((code, pos))
+            cols[code] = col
+        if not order or not grid:
+            return []
+        rows, best = lo.gains(order, grid)
+        for r in rows:
+            r["colour"] = cols.get(r["code"]) or design.c("QUIET")
+        laps = ""
+        return lo.lap1_frames(rows, best, laps)
 
     # ---- big events ahead (W151, bigevents.py)
     def _bigevents_due(self) -> bool:
@@ -1983,11 +2167,19 @@ class App:
             membership.tick(lambda: self.cfg)        # the daily look at the Premium membership
         except Exception as e:
             log.debug("membership: %s", e)
+        try:
+            self._cupdraw_tick()                     # the cup draw (W153): a background look at your cups
+        except Exception as e:
+            log.debug("cup draw: %s", e)
         if self.screen_on():
             try:
                 self._new_year()
             except Exception as e:
                 log.debug("new year: %s", e)
+            try:
+                self._lights_out()                   # F1 lights out (W101)
+            except Exception as e:
+                log.debug("lights out: %s", e)
             try:
                 self.ctx.events.poll()
             except Exception as e:

@@ -171,6 +171,17 @@ IDENTITY = {
     "STAND_DAY": (20, 26, 44), "STAND_NIGHT": (6, 10, 26), "KO_BAND": (0, 8, 40),
     "SPRINKLER": (205, 235, 255), "PENGUIN": (12, 12, 16), "SPRITE_HAIR": (40, 30, 24),
     "SPRITE_BOOT": (30, 30, 34), "MOWER_WHEEL": (60, 60, 66), "KEEPER_GLOVE": (40, 200, 90),
+    # the cup draw reveal (W153): the pot and the numbers on its balls
+    "DRAW_POT": (26, 26, 30), "BALL_NUMBER": (20, 20, 24),
+    # the MLB diamond (W34): the infield, the strike zone, and the ballpark for a home run
+    "BASE_EMPTY": (16, 16, 20), "BASE_PATH": (34, 28, 22), "MOUND": (60, 48, 36), "ZONE_GRID": (28, 28, 34),
+    "OUTFIELD_WALL": (12, 70, 40), "GRASS_LIGHT": (10, 52, 22), "GRASS_DARK": (8, 42, 18),
+    "LIGHT_TOWER": (60, 60, 66), "LIGHT_BANK": (255, 250, 220),
+    # F1 lights out (W101): the gantry, and side-on cars in made-up liveries
+    "GANTRY": (18, 18, 22), "GANTRY_TOP": (40, 40, 46), "GANTRY_PANEL": (10, 10, 12), "LIGHT_UNLIT": (34, 8, 8),
+    "LIGHT_GLINT": (255, 200, 190), "CAR_TYRE": (14, 14, 16), "CAR_HUB": (110, 110, 118), "CAR_COCKPIT": (5, 5, 8),
+    "CAR_BLUE": (47, 127, 224), "CAR_ORANGE": (232, 160, 32), "CAR_RED": (208, 48, 58), "CAR_GREEN": (32, 160, 112),
+    "CAR_WHITE": (240, 240, 240), "CAR_BLACK": (20, 20, 20),
 }
 
 

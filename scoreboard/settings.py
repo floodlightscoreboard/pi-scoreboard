@@ -211,8 +211,8 @@ SECTIONS = [
          {'default': False, 'help': "The board picks a scorer and the keeper he faces, face to face, then their "
                                     "seasons in numbers"}),
         (('matchDay', 'playerCards'), 'Player cards before kick-off', 'bool',
-         {'default': False, 'help': 'In the last 20 minutes: the keeper, the captain and your top scorer as '
-                                    'trading cards, then the team'}),
+         {'default': False, 'help': 'In the last 20 minutes: a trading card for every starter, '
+                                    'keeper to forwards, then the team'}),
         (('matchDay', 'weatherEffects'), 'Weather at the ground, animated', 'bool',
          {'default': False, 'help': 'A flag blowing in the wind and the rain or snow falling before kick-off; '
                                     'rain, snow or fog behind the score on your live card'}),

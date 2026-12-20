@@ -591,8 +591,9 @@ BOARD_FIELDS: Dict[str, list] = {
          {"default": True, "help": "The table moves live during a round"}),
         (("standings", "whatYouNeed"), "What You Need card", "bool",
          {"default": True, "help": "Your team's place and gaps, e.g. 1 PT OFF TOP"}),
-        ("topScorers", "Football: top scorers", "bool",
-         {"default": True, "help": "With the table: the Golden Boot race and the top six, your team's players in yellow"}),
+        ("topScorers", "Top scorers", "bool",
+         {"default": True, "sports": ["soccer"],
+          "help": "With the table: the Golden Boot race and the top six, your team's players in yellow"}),
         ("seasonOnly", "Only around the tournament", "bool",
          {"help": "Shown from shortly before the first match until a week after the last"}),
         ("seasonBefore", "...starting this long before", "duration", {"default": "14d", "help": "e.g. 14d"}),
@@ -817,7 +818,10 @@ def describe(cfg: dict, live: Optional[dict] = None) -> dict:
         kind = str(b.get("type", "")).lower()
         eff = cfgmod.deep_merge(defaults, b) if kind == "league" else b
         fields = [_field(("boards", i, "enabled"), "On", "bool", {}, b.get("enabled", True))]
+        sport = getattr(LEAGUES.get(str(b.get("league") or "")), "sport", "") if kind == "league" else ""
         for p, label, k, extra in BOARD_FIELDS.get(kind, []):
+            if extra.get("sports") and sport not in extra["sports"]:
+                continue                                 # e.g. Top scorers: ESPN only has them for football
             fields.append(_field(("boards", i) + _path(p), label, k, extra, yamledit.get_value(eff, _path(p)),
                                  guide.board_anchor(kind, _path(p)) if kind in guide.BOARDS else "",
                                  board_effect(kind, _path(p), extra)))

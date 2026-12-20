@@ -1416,7 +1416,8 @@ is drawn by the board: no real grounds, logos drawn by hand, mascots or players'
   and two tiers in your clubs' colours, with the competition's logo on a screen of its own. Each time the show
   comes round it moves on: about two hours out the groundsman mows the stripes, an hour out the sprinklers are
   on, and in the last 25 minutes the ground fills, the mascot waddles past, the score goes up on the big screen
-  and *KICK-OFF*. Day, dusk or night is worked out from the kick-off time and the sunset at the ground.
+  and *KICK-OFF* (*KICKOFF* for the NFL, *FIRST PITCH* for MLB; not for the NBA or NHL, which play in arenas).
+  Day, dusk or night is worked out from the kick-off time and the sunset at the ground.
 - **Head-to-head duel** (football), before kick-off only: the board picks it - your scorer (from the league's
   top scorers) against the keeper he faces (from the team sheet), or theirs against yours. They square up, VS,
   then their numbers: goals and his rank among the scorers, against what his side has let in this

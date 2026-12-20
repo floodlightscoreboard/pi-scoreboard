@@ -432,8 +432,8 @@ FIELD_HELP: Dict[str, str] = {
                         "See [match-day theatre](#t-theatre).",
     "matchDay.duel": "**Head-to-head duel** (Premium, football): a scorer against the keeper he faces, before "
                      "kick-off. See [match-day theatre](#t-theatre).",
-    "matchDay.playerCards": "**Player cards** (Premium): the keeper, the captain and your top scorer as trading "
-                            "cards in the last 20 minutes. See [match-day theatre](#t-theatre).",
+    "matchDay.playerCards": "**Player cards** (Premium): a trading card for every starter, keeper to forwards, "
+                            "in the last 20 minutes. See [match-day theatre](#t-theatre).",
     "matchDay.weatherEffects": "**Weather at the ground, animated** (Premium): the flag in the wind, and rain, "
                                "snow or fog on your live card. See [match-day theatre](#t-theatre).",
     "matchDay.bigMoments": "**Big moment gallery** (Premium, football): goals, penalties and red cards told in "
@@ -1424,8 +1424,9 @@ is drawn by the board: no real grounds, logos drawn by hand, mascots or players'
   top scorers) against the keeper he faces (from the team sheet), or theirs against yours. They square up, VS,
   then their numbers: goals and his rank among the scorers, against what his side has let in this
   season. No duel when the board hasn't the scorer, the team sheet or the table.
-- **Player cards**: in the last 20 minutes, once the team sheet is out, STARTING XI, then the keeper (the
-  fly-half in rugby), the captain and your top scorer as trading cards with their shirt, then the team.
+- **Player cards**: in the last 20 minutes, once the team sheet is out, STARTING XI, then a trading card
+  for every starter with their shirt (keeper to forwards; 1 to 15 in rugby), then the team. The captain has a C,
+  and any of the league's top six scorers shows their goals.
 - **Weather at the ground, animated**: the weather card shows your club's flag blowing (harder in a wind) and
   the rain or snow falling; during your game, rain, snow or fog falls behind the score on your live card. Only
   empty dots are used, so nothing is covered.

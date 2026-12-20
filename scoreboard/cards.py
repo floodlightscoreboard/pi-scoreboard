@@ -367,15 +367,40 @@ def message_card(board, msg: str) -> Image.Image:
 
 
 # ------------------------------------------------------------------ your team's live card
-def _kicked_off(g) -> bool:
-    """The first minute of the game: the live card's crests spin in (W148)."""
+def _kicked_off(g, sport: str = "soccer") -> bool:
+    """The first minute of the game: the live card's crests spin in (W148). The US sports' clocks count
+    down, so for them it's the first minute played (ussports.elapsed); baseball has no clock: the first
+    batter of the top of the 1st, nobody out."""
     if g.state != "in" or (g.period or 0) != 1:
         return False
+    from . import ussports
+    if sport == "baseball":
+        si = getattr(g, "situation", None) or {}
+        try:
+            outs = int(si.get("outs") or 0)
+        except (TypeError, ValueError):
+            outs = 0
+        return str(g.detail or "").lower().startswith("top") and outs == 0 and not any(
+            si.get(k) for k in ("onFirst", "onSecond", "onThird"))
+    if ussports.is_us(sport):
+        secs = ussports.elapsed(g, sport)
+        return secs is not None and secs <= 60
     clock = (g.clock or "").replace("'", "").strip()
     return clock.isdigit() and int(clock) <= 1
 
 
-def _motion(img, mday, g, key: str, left, right, roll, t: float):
+def spinning(g, sport: str, roll: Optional[dict], t: float) -> bool:
+    """Is a crest spin running on this frame (the kick-off's, or the scorer's)? The NFL's drive tracker,
+    which has no crests, steps aside for it."""
+    from . import motion
+    if not motion.on():
+        return False
+    if roll:
+        return motion.goal_angle(roll["age"]) is not None
+    return _kicked_off(g, sport) and motion.kickoff_angle(t) is not None
+
+
+def _motion(img, mday, g, key: str, left, right, roll, t: float, sport: str = "soccer"):
     """W148: at kick-off both crests spin in; on a goal the scorer's crest spins and a glint runs across
     the score (motion.py, Settings › Look, off by default)."""
     from . import motion
@@ -392,7 +417,7 @@ def _motion(img, mday, g, key: str, left, right, roll, t: float):
         pos = motion.glint_pos(roll["age"])
         if pos is not None:
             img = motion.glint(img, (X0, 8, X1 + 1, 24), pos)
-    elif _kicked_off(g):
+    elif _kicked_off(g, sport):
         a = motion.kickoff_angle(t)
         if a is not None:
             turns = {"left": a, "right": a + 0.35}
@@ -410,7 +435,9 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
         alt = looks.live_card(mday, g, key, lg, favs, t, hide)
         if alt is not None:
             return alt
-    if lg.sport == "baseball" and getattr(mday, "diamond", False) and not hide:   # the MLB diamond (W34)
+    # the MLB diamond (W34); it steps aside for the crests spinning in at the first pitch (it has its own
+    # moment for a run: the runners come home and the score pops)
+    if lg.sport == "baseball" and getattr(mday, "diamond", False) and not hide and not spinning(g, lg.sport, None, t):
         from . import premium
         dm = premium.module("diamond")
         if dm is not None:
@@ -462,7 +489,7 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
             from . import moments
             flare(img, side, club_colour(left if side == "left" else right, lg.sport), roll,
                   moments.FLARE.get(g.id, "normal"))
-        img = _motion(img, mday, g, key, left, right, roll, t)
+        img = _motion(img, mday, g, key, left, right, roll, t, lg.sport)
     # bottom line: sin-bin timers take turns, else red cards and the last score
     teams = {g.home.id: g.home, g.away.id: g.away}
     line: List[Tuple[str, tuple]] = []

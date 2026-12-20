@@ -83,6 +83,53 @@ with motion.forced():
     bright = [sum(1 for p in pixels(f.crop((32, 8, 96, 24))) if p == (255, 255, 255) or min(p) > 200) for f in frames]
     check("...a glint runs across the score (brighter dots mid-way)", max(bright[2:10]) > bright[-1])
 
+# ---------------------------------------------------------------- the US sports' live cards (20 Dec)
+from scoreboard import cards  # noqa: E402
+from scoreboard.espn import Game, Team  # noqa: E402
+from scoreboard.leagues import LEAGUES  # noqa: E402
+
+CHM, LKP = Team(id="901", abbr="CHM", name="Chimney Hill", score="0"), Team(id="902", abbr="LKP", name="Lakeport", score="0")
+
+
+def us_game(gid, clock, period=1, detail="", home="0", away="0", situation=None):
+    g = Game(id=gid, start=app.ctx.clock.now(), state="in", detail=detail, clock=clock, period=period,
+             home=Team(**{**CHM.__dict__, "score": home}), away=Team(**{**LKP.__dict__, "score": away}))
+    g.situation = situation or {}
+    return g
+
+
+for key, clock, later in (("nfl", "14:40", "9:12"), ("nba", "11:30", "6:00"), ("nhl", "19:20", "8:40")):
+    lg = LEAGUES[key]
+    g = us_game("us-" + key, clock)
+    with motion.forced():
+        spun = {tuple(pixels(mday.live_frame(g, key, lg, [], ["Lakeport"], i * 0.1).crop((0, 0, 32, 30))))
+                for i in range(11)}
+        still = mday.live_frame(g, key, lg, [], ["Lakeport"], 3.0)
+        g2 = us_game("us2-" + key, later)
+        l0 = mday.live_frame(g2, key, lg, [], ["Lakeport"], 0.3)
+        l1 = mday.live_frame(g2, key, lg, [], ["Lakeport"], 3.0)
+    check("%s: the crests spin in at the start (%d different frames)" % (key.upper(), len(spun)), len(spun) >= 5)
+    check("%s: ...and not later in the first period (%s on the clock)" % (key.upper(), later), pixels(l0) == pixels(l1))
+    off0 = mday.live_frame(us_game("us3-" + key, clock), key, lg, [], ["Lakeport"], 0.3)
+    off1 = mday.live_frame(us_game("us3-" + key, clock), key, lg, [], ["Lakeport"], 3.0)
+    check("%s: off (the default): still" % key.upper(), pixels(off0) == pixels(off1))
+with motion.forced():
+    nfl = LEAGUES["nfl"]
+    s0 = us_game("us-score", "8:00")
+    mday.live_frame(s0, "nfl", nfl, [], ["Lakeport"], 5.0)
+    s1 = us_game("us-score", "7:40", away="7")
+    fr = [mday.live_frame(s1, "nfl", nfl, [], ["Lakeport"], 5.0 + i * 0.1) for i in range(10)]
+    sides = [{tuple(pixels(f.crop(b))) for f in fr} for b in ((0, 0, 32, 30), (96, 0, 128, 30))]
+    check("NFL: a score spins the scorer's crest only", (len(sides[0]) >= 5) != (len(sides[1]) >= 5))
+    mlb = LEAGUES["mlb"]
+    first = us_game("us-mlb", "", 1, "Top 1st", situation={"outs": 0})
+    check("MLB: the first batter of the game counts as the start", cards._kicked_off(first, "baseball"))
+    check("...one out later it doesn't", not cards._kicked_off(us_game("us-mlb2", "", 1, "Top 1st",
+                                                                         situation={"outs": 1}), "baseball"))
+    bs = {tuple(pixels(mday.live_frame(first, "mlb", mlb, [], ["Lakeport"], i * 0.1).crop((0, 0, 32, 30))))
+          for i in range(11)}
+    check("MLB: the crests spin in at the first pitch (%d different frames)" % len(bs), len(bs) >= 5)
+
 # ---------------------------------------------------------------- W161 colour-blind mode
 check("off: green is green", design.c("LIVE") == (40, 220, 90))
 design.set_colour_blind(True)

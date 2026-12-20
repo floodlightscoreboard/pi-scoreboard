@@ -13,6 +13,11 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.20.2", "Crest spins for the US sports", [
+        "With *Crest spins and score glints* on (Setup › Look), the NFL, NBA, NHL and MLB live cards spin both "
+        "crests in at the start and the scorer's crest on a score, like football and rugby. The NFL drive "
+        "tracker and the MLB diamond (Premium) step aside for the second the crests spin.",
+    ]),
     ("2026.12.20.1", "Fixes: the NFL walk-out and stadium, Top scorers", [
         "The kick-off walk-out now plays at NFL, NBA and NHL games too: their clock counts down from 15:00, "
         "which the board read as 15 minutes in.",

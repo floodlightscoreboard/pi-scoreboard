@@ -480,7 +480,9 @@ FIELD_HELP: Dict[str, str] = {
                        "teams playing, the one that's live, or next to kick off, sets the colour.",
     "display.motion": "**Crest spins and score glints**: on your live card, both crests spin in like coins at "
                       "kick-off, and when a goal goes in the scorer's crest spins and a glint of light runs across "
-                      "the score as it rolls over.",
+                      "the score as it rolls over. The NFL, NBA, NHL and MLB cards too: at the kickoff, tip-off, "
+                      "puck drop or first pitch, and on every score (the NFL drive tracker and the MLB diamond step "
+                      "aside for the second the crests spin; the diamond only at the first pitch).",
     "display.colourBlind": "**Colour-blind mode**: about 1 in 12 men have red-green colour blindness, which turns "
                            "the board's green (a win, good news) and red (a loss) into the same olive. This swaps the "
                            "green for a blue, gives the form pips shapes (a win solid, a draw a bar, a loss hollow), "

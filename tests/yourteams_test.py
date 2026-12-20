@@ -173,11 +173,19 @@ from scoreboard.app import App  # noqa: E402
 from scoreboard.espn import Game, Team  # noqa: E402
 
 
+def _offline(url):
+    raise ConnectionError("offline (the test never asks ESPN)")
+
+
 def app_for(text):
     d = tempfile.mkdtemp()
     p = os.path.join(d, "c.yaml")
     open(p, "w").write(text + "\ndataDir: %s\nwebUI: {enabled: false}\n" % os.path.join(d, "data"))
-    return App(p, preview=True)
+    app_ = App(p, preview=True)
+    # /api/status reads your countdown boards' next games (Mark as recorded): with the internet there (on
+    # GitHub), a slow ESPN made the request time out (20 Dec). The test needs none of it.
+    app_.ctx.http.override = _offline
+    return app_
 
 
 def game(h, a):

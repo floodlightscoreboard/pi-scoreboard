@@ -13,6 +13,13 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.20.1", "Fixes: the NFL walk-out and stadium, Top scorers", [
+        "The kick-off walk-out now plays at NFL, NBA and NHL games too: their clock counts down from 15:00, "
+        "which the board read as 15 minutes in.",
+        "**The pixel stadium** (Premium) is in the NFL and MLB match-day show, with KICKOFF or FIRST PITCH.",
+        "Setup's *Top scorers* option is called that, and only football league boards offer it (ESPN has them "
+        "for football only).",
+    ]),
     ("2026.12.19.1", "The cup draw, the MLB diamond and F1 lights out", [
         "**The cup draw reveal** (Premium, Setup › Match day): your next cup tie drawn from the pot on the panel, "
         "then the tie once an hour for 24 hours.",

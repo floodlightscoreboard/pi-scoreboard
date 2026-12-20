@@ -107,5 +107,13 @@ check("a homer that wins it in the 9th: WALK-OFF", pushed[-1].what == "WALK-OFF"
 app_src = open(os.path.join(os.path.dirname(HERE), "scoreboard", "app.py")).read()
 check("the celebration artist is told when the diamond is on", "cel.artist.diamond = bool(self.ctx.matchday.diamond" in app_src)
 
+# Top scorers (20 Dec): ESPN has them for football only, so only football league boards offer it
+cfg2 = {"boards": [{"type": "league", "league": "epl"}, {"type": "league", "league": "prem"},
+                   {"type": "league", "league": "nfl"}]}
+d = settings.describe(cfg2)
+labels = [[f["label"] for f in b["fields"]] for b in d["boards"]]
+check("Top scorers, so called, on a football league board", "Top scorers" in labels[0]
+      and not any("Football: top scorers" in x for x in labels))
+check("...and not on rugby or NFL boards", "Top scorers" not in labels[1] and "Top scorers" not in labels[2])
 print("all good" if good else "PROBLEMS")
 sys.exit(0 if good else 1)

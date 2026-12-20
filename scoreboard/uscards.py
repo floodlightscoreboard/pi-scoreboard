@@ -21,7 +21,7 @@ from typing import List, Optional
 from PIL import Image
 
 from . import design, render, ussports
-from .cards import CREST, X0, X1, _bottom_line, centre_fit, club_colour, crests, flare, \
+from .cards import CREST, X0, X1, _bottom_line, _motion, spinning, centre_fit, club_colour, crests, flare, \
     roll_state, score_roll, surname
 from .design import box, c
 
@@ -80,7 +80,10 @@ def _rail(img, g, lg, ticks=()):
 def live_card(mday, g, key: str, lg, favs: List[str], t: float = 0.0, hide: bool = False,
               rail: bool = True) -> Image.Image:
     W, H = mday.W, mday.H
-    if lg.sport == "football" and not hide:
+    left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)
+    ls, rs = left.score or "0", right.score or "0"
+    roll = None if hide else roll_state(g.id, (ls, rs), t)
+    if lg.sport == "football" and not hide and not spinning(g, lg.sport, roll, t):
         from . import premium
         dt = premium.module("drivetracker")          # the NFL drive tracker (premium, Dec 2026)
         if dt is not None:
@@ -91,7 +94,6 @@ def live_card(mday, g, key: str, lg, favs: List[str], t: float = 0.0, hide: bool
             except Exception as e:
                 log.debug("drive tracker: %s", e)
     img = render.canvas(W, H)
-    left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)
     design.touchlines(img, club_colour(left, lg.sport), club_colour(right, lg.sport))
     crests(img, mday.ctx, left, right, key)
     you = "left" if any(left.matches(k) for k in favs) else ("right" if any(right.matches(k) for k in favs) else "")
@@ -101,14 +103,13 @@ def live_card(mday, g, key: str, lg, favs: List[str], t: float = 0.0, hide: bool
         score_pair(img, 8, "?", "?", c("QUIET"), c("QUIET"))
         _bottom_line(img, [("SPOILER MODE", c("HIDDEN"))])
         return img
-    ls, rs = left.score or "0", right.score or "0"
-    roll = roll_state(g.id, (ls, rs), t)
     score_roll(img, 8, ls, rs, c("YOU") if you == "left" else c("INK"), c("YOU") if you == "right" else c("INK"), roll)
     if roll:
         side = "left" if ls != roll["from"][0] else "right"
         from . import moments
         flare(img, side, club_colour(left if side == "left" else right, lg.sport), roll,
               moments.FLARE.get(g.id, "normal"))
+    img = _motion(img, mday, g, key, left, right, roll, t, lg.sport)      # crest spins (W148, Settings › Look)
     if lg.sport == "football":
         _nfl(img, mday, g, lg, left, right, t)
     elif lg.sport == "basketball":

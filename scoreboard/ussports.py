@@ -65,6 +65,24 @@ def _period_len(g, sport: str, league: str = "") -> int:
     return PERIOD.get(sport, (900, 4))[0]
 
 
+def playoff(g) -> bool:
+    """A best-of-seven (or five, or three) playoff game: ESPN gives its series."""
+    return bool(getattr(g, "series", None))
+
+
+def ot_len(g, sport: str) -> int:
+    """An overtime period's length: hockey's is 5 minutes in the season, a full 20 in the playoffs."""
+    if sport == "hockey" and playoff(g):
+        return 1200
+    return 600 if sport == "football" else 300
+
+
+def shootout_time(g) -> bool:
+    """An NHL game in (or decided by) a shootout: the fifth period, but never in the playoffs, where sudden
+    death goes on period after period."""
+    return int(getattr(g, "period", 0) or 0) >= 5 and not playoff(g)
+
+
 def elapsed(g, sport: str, league: str = "") -> Optional[float]:
     """Game time played, in seconds (overtime counts on from regulation)."""
     per = int(getattr(g, "period", 0) or 0)
@@ -75,7 +93,7 @@ def elapsed(g, sport: str, league: str = "") -> Optional[float]:
     plen = _period_len(g, sport, league)
     if per <= n:
         return (per - 1) * plen + (plen - left)
-    ot = 600 if sport == "football" else 300
+    ot = ot_len(g, sport)
     return n * plen + (per - n - 1) * ot + (ot - left)
 
 
@@ -375,10 +393,10 @@ NO_PP = ("misconduct", "match", "shot")       # misconducts and penalty shots le
 PP_MINUTES = frozenset([2, 4, 5])             # a minor, a double minor, a major
 
 
-def _at(period: int, clock: str) -> Optional[float]:
+def _at(period: int, clock: str, ot: int = 300) -> Optional[float]:
     """Game time of an NHL play from the match page's period and clock. The page counts UP in each
     period ("3:28" is three and a half minutes in), unlike the scoreboard's clock, which counts down
-    as on TV (20-minute periods, a 5-minute overtime)."""
+    as on TV (20-minute periods, a 5-minute overtime; ot=1200 in the playoffs)."""
     try:
         m, sec = (clock or "").split(":") if ":" in (clock or "") else ("0", clock or "")
         into = int(m) * 60 + float(sec)
@@ -386,17 +404,18 @@ def _at(period: int, clock: str) -> Optional[float]:
         return None
     if period <= 3:
         return (period - 1) * 1200 + into
-    return 3600 + (period - 4) * 300 + into
+    return 3600 + (period - 4) * ot + into
 
 
-def tv_clock(period: int, clock: str) -> str:
+def tv_clock(period: int, clock: str, ot: int = 300) -> str:
     """A match-page time as the TV clock showed it then: 3:28 into the 3rd -> "P3 16:32"."""
-    at = _at(period, clock)
+    at = _at(period, clock, ot)
     if at is None:
         return ""
-    plen = 1200 if period <= 3 else 300
-    left = max(0, int(round(plen - (at - ((period - 1) * 1200 if period <= 3 else 3600 + (period - 4) * 300)))))
-    return "%s %d:%02d" % (("P%d" % period) if period <= 3 else "OT", left // 60, left % 60)
+    plen = 1200 if period <= 3 else ot
+    left = max(0, int(round(plen - (at - ((period - 1) * 1200 if period <= 3 else 3600 + (period - 4) * ot)))))
+    tag = ("P%d" % period) if period <= 3 else ("OT" if period == 4 else "%dOT" % (period - 3))
+    return "%s %d:%02d" % (tag, left // 60, left % 60)
 
 
 def _goal_player(lp: dict) -> str:
@@ -428,7 +447,7 @@ def observe(g):
                                     "ptype": lp.get("ptype", ""), "at": at, "player": lp.get("player", "")}
         return
     typ = (lp.get("type") or "").lower()
-    if per >= 5:
+    if shootout_time(g):
         if typ in ("goal", "shot", "missed") or "attempt" in typ:
             if not any(a["id"] == lp["id"] for a in st["so"]):
                 team = lp.get("team", "")
@@ -440,7 +459,8 @@ def observe(g):
     if typ == "goal":
         key = (str(g.home.score), str(g.away.score))      # (the score it made: shown with it)
         at = elapsed(g, "hockey")                     # (kept as the match page has it: time into the period)
-        into = (at - ((per - 1) * 1200 if per <= 3 else 3600 + (per - 4) * 300)) if at is not None else None
+        into = (at - ((per - 1) * 1200 if per <= 3 else 3600 + (per - 4) * ot_len(g, "hockey"))) if at is not None \
+            else None
         st["goals"].setdefault(lp["id"], {"id": lp["id"], "team": lp.get("team", ""), "player": _goal_player(lp),
                                           "period": per, "home": key[0], "away": key[1], "strength": "",
                                           "clock": ("%d:%02d" % divmod(int(into), 60)) if into is not None else ""})
@@ -483,7 +503,7 @@ def penalties(g, summ: dict) -> list:
     now = elapsed(g, "hockey")
     out = []
     for p in _hockey(summ).get("penalties") or []:
-        at = _at(int(p.get("period") or 0), p.get("clock") or "")
+        at = _at(int(p.get("period") or 0), p.get("clock") or "", ot_len(g, "hockey"))
         if at is not None and (now is None or at <= now + 1):
             out.append(dict(p, at=at))
     for p in ((_SEEN.get(str(g.id)) or {}).get("pens") or {}).values():
@@ -497,9 +517,10 @@ def power_play(g, summ: dict) -> Optional[dict]:
     to the first penalty ending, "extra": 1 or 2}. A minor ends early when the other side scores
     on it; a major runs its full five minutes."""
     now = elapsed(g, "hockey")
-    if now is None or g.state != "in" or int(getattr(g, "period", 0) or 0) >= 5:
+    if now is None or g.state != "in" or shootout_time(g):
         return None
-    scored = [(_at(int(x.get("period") or 0), x.get("clock") or ""), x.get("team")) for x in goals(g, summ)]
+    ot = ot_len(g, "hockey")
+    scored = [(_at(int(x.get("period") or 0), x.get("clock") or "", ot), x.get("team")) for x in goals(g, summ)]
     active = {g.home.id: [], g.away.id: []}
     for p in penalties(g, summ):
         if p["team"] not in active or any(k in (p.get("ptype") or "").lower() for k in NO_PP) or p["minutes"] not in PP_MINUTES:
@@ -530,13 +551,76 @@ def shootout(g, summ: dict) -> list:
     return list(page if len(page) >= len(seen) else seen)
 
 
-# ------------------------------------------------------------------ big days
-def occasion(note: str):
+# ------------------------------------------------------------------ a playoff series (W73-W79, 23 Dec 2026)
+def game_no(note: str) -> int:
+    """'East Semifinals - Game 5' -> 5 (0 when the note doesn't say)."""
+    m = re.search(r"\bgame\s*(\d)\b", note or "", re.I)
+    return int(m.group(1)) if m else 0
+
+
+def _leader(g) -> str:
+    """The id of the side ahead on the card's score, "" when level or unread."""
+    try:
+        h, a = float(g.home.score or 0), float(g.away.score or 0)
+    except (TypeError, ValueError):
+        return ""
+    return "" if h == a else (g.home.id if h > a else g.away.id)
+
+
+def series_state(g) -> Optional[dict]:
+    """Where a playoff game's series stood before it, and after it once it's over:
+    {"best": 7, "need": 4, "game": 5, "before": {id: wins}, "after": {id: wins}, "later": False}, or None.
+    ESPN sends the standing as it is now and adds a finished game a while after the whistle; the game's
+    number (from its note) says whether this one is counted yet."""
+    s = getattr(g, "series", None) or {}
+    wins = s.get("wins") or {}
+    if g.home.id not in wins or g.away.id not in wins:
+        return None
+    now = {g.home.id: int(wins[g.home.id]), g.away.id: int(wins[g.away.id])}
+    total = sum(now.values())
+    n = game_no(getattr(g, "note", "")) or (total if g.state == "post" else total + 1)
+    ahead = _leader(g)
+    before = dict(now)
+    if total >= n and ahead and before[ahead] > 0:       # this game is in ESPN's count already
+        before[ahead] -= 1
+    after = dict(before)
+    if g.state == "post" and ahead:
+        after[ahead] += 1
+    if g.state == "post" and total > n:                  # an earlier game, read back after later ones
+        before = after = dict(now)
+    return {"best": s["best"], "need": s["best"] // 2 + 1, "game": n, "before": before, "after": after,
+            "later": total > n}
+
+
+def one_away(g) -> list:
+    """The ids of the sides that take the series by winning this game: none, one, or both (a Game 7)."""
+    s = series_state(g)
+    return [t.id for t in (g.home, g.away) if s and not s["later"] and s["before"][t.id] == s["need"] - 1]
+
+
+def series_won(g) -> str:
+    """The id of the side whose win in this game took the series, "" if it isn't over."""
+    s = series_state(g)
+    if s is None or g.state != "post" or s["later"]:
+        return ""
+    ahead = _leader(g)
+    return ahead if ahead and s["after"][ahead] >= s["need"] else ""
+
+
+def title_game(g) -> bool:
+    """False for a Finals game that didn't settle it: the side a win short lost. True for everything else
+    (a one-off final, a Game 7, a game without its series)."""
+    return series_state(g) is None or g.state != "post" or bool(series_won(g))
+
+
+def occasion(note: str, g=None):
     """A US game's big day from ESPN's match note: (kind, title, finale word or "").
     'final' (one game for the title: the Super Bowl; a Finals or World Series Game 7) gets the
     gold Rail and the champions' finale; 'playoff' (any other playoff game) the gold Rail only.
     ESPN's notes look like "Super Bowl LXI", "AFC Wild Card Playoffs", "NBA Finals - Game 4",
-    "East First Round - Game 7", "Play-In Tournament"."""
+    "East First Round - Game 7", "Play-In Tournament". With the game (g), its series is used too: any
+    Finals game that can win the title is the final, not just a Game 7 (W73), and a game that can end a
+    series is an ELIMINATION GAME (W76)."""
     n = (note or "").lower()
     if not n:
         return None
@@ -546,11 +630,17 @@ def occasion(note: str):
     big = next((t for k, t in (("nba finals", "NBA FINALS"), ("stanley cup final", "STANLEY CUP FINAL"),
                                ("world series", "WORLD SERIES"), ("wnba finals", "WNBA FINALS")) if k in n), "")
     game7 = re.search(r"game\s*7\b", n) is not None
+    close = one_away(g) if g is not None else []
+    if big and close:
+        return "final", "%s · GAME %d" % (big, series_state(g)["game"]), "CHAMPIONS"
     if big:
         return ("final", big + (" · GAME 7" if game7 else ""), "CHAMPIONS") if game7 else ("playoff", big, "")
     if game7:
         return "playoff", "GAME 7", ""
-    if any(w in n for w in ("playoff", "wild card", "divisional", "championship", "conference", "first round",
-                            "semifinal", "play-in", "finals")):
+    if close:
+        return "playoff", "ELIMINATION GAME", ""
+    if (g is not None and playoff(g)) or any(w in n for w in (
+            "playoff", "wild card", "divisional", "championship", "conference", "first round", "1st round",
+            "2nd round", "semifinal", "play-in", "finals")):
         return "playoff", "PLAYOFFS", ""
     return None

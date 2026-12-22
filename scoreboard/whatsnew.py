@@ -13,6 +13,15 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.23.1", "The NBA and NHL playoffs, ready for April", [
+        "**The NBA and NHL playoffs** (Premium, Setup › Match day): each series game by game, the bracket, "
+        "win-or-go-home cards, sudden-death overtime and the handshake line. See it now with test card T10.",
+        "**The champions' finale** plays in whichever game wins the NBA Finals, the Stanley Cup or the World Series, "
+        "not only a Game 7.",
+        "NHL playoff overtime is read properly: 20-minute periods, *2OT* and *3OT*, never a shootout, and a goal in "
+        "second overtime is celebrated.",
+        "**Player cards** (Premium) are one for every starter now.",
+    ]),
     ("2026.12.20.2", "Crest spins for the US sports", [
         "With *Crest spins and score glints* on (Setup › Look), the NFL, NBA, NHL and MLB live cards spin both "
         "crests in at the start and the scorer's crest on a score, like football and rugby. The NFL drive "

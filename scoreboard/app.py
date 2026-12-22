@@ -1527,6 +1527,34 @@ class App:
         if cd is not None:
             cd.watcher(self.ctx).tick(self.boards)
 
+    # ---- the NBA and NHL playoffs (W74-W79, the pack's playoffs.py)
+    def _playoffs_tick(self):
+        """A background look at the playoffs for an NBA or NHL board that's on, and SUDDEN DEATH as each
+        playoff overtime starts in your NHL game (W77)."""
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "playoffs", False):
+            return
+        from . import premium
+        po = premium.module("playoffs")
+        if po is None:
+            return
+        pairs = {b.key: b.lg for b in self.boards if getattr(b, "kind", "") == "league" and getattr(b, "enabled", True)}
+        for b in self.boards:                         # your team's countdown counts too: the match-day show uses it
+            if getattr(b, "kind", "") == "countdown" and getattr(b, "enabled", True):
+                pairs.update({k: lg for k, lg in getattr(b, "leagues", []) or []})
+        po.store(self.ctx).tick(sorted(pairs.items()))
+        now = md.current()
+        if not (now and now[0] == "live" and now[1].lg.espn == "nhl" and self.screen_on()):
+            return
+        g = now[1].game
+        if self.ctx.spoiler() or getattr(g, "hidden", False):
+            return
+        if po.overtime_due(g, self.__dict__.setdefault("_sudden", {})):
+            from .bins import Frames
+            seq = po._centre(po.sudden_death_frames(g), self.display.width, self.display.height)
+            if self.display.width >= 128:
+                self.show_scene(Frames(seq), "sudden death", "playoffs")
+
     # ---- F1 lights out (W101, the pack's lightsout.py): the start, at the start
     def _lights_out(self):
         md = getattr(self.ctx, "matchday", None)
@@ -2171,6 +2199,10 @@ class App:
             self._cupdraw_tick()                     # the cup draw (W153): a background look at your cups
         except Exception as e:
             log.debug("cup draw: %s", e)
+        try:
+            self._playoffs_tick()                    # the NBA and NHL playoffs (W74-W79)
+        except Exception as e:
+            log.debug("playoffs: %s", e)
         if self.screen_on():
             try:
                 self._new_year()

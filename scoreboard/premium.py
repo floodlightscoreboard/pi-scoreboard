@@ -87,6 +87,8 @@ FEATURES = [
      "about": "your next cup tie drawn from the pot on the panel: the balls, the crests, WILL PLAY, the tie"},
     {"key": "diamond", "label": "The MLB diamond", "modules": ["diamond"], "settings": ["matchDay.diamond"],
      "about": "baseball's bases, count and pitches in the strike zone, a home run in the ballpark, the line score"},
+    {"key": "playoffs", "label": "The NBA and NHL playoffs", "modules": ["playoffs"], "settings": ["matchDay.playoffs"],
+     "about": "each series game by game, the bracket, win or go home, sudden-death overtime and the handshake line"},
     {"key": "lightsout", "label": "F1 lights out", "modules": ["lightsout"],
      "settings": ["matchDay.lightsOut", "matchDay.lightsOutAfter"],
      "about": "the start of each Grand Prix: five red lights, LIGHTS OUT, the cars away, then lap 1's gains"},

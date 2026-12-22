@@ -182,6 +182,10 @@ IDENTITY = {
     "LIGHT_GLINT": (255, 200, 190), "CAR_TYRE": (14, 14, 16), "CAR_HUB": (110, 110, 118), "CAR_COCKPIT": (5, 5, 8),
     "CAR_BLUE": (47, 127, 224), "CAR_ORANGE": (232, 160, 32), "CAR_RED": (208, 48, 58), "CAR_GREEN": (32, 160, 112),
     "CAR_WHITE": (240, 240, 240), "CAR_BLACK": (20, 20, 20),
+    # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line
+    "RINK_ICE": (16, 24, 36), "RINK_RED": (200, 30, 40), "RINK_BLUE": (40, 90, 210), "GOAL_LIGHT": (255, 30, 20),
+    "GOAL_LIGHT_OFF": (60, 6, 6), "BROOM_STICK": (170, 110, 50), "BROOM_HEAD": (240, 200, 90),
+    "BROOM_TIE": (200, 40, 40), "HOCKEY_FACE": (230, 180, 145), "HOCKEY_PANTS": (36, 36, 44), "SKATE": (190, 200, 215),
 }
 
 

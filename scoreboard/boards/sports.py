@@ -173,6 +173,13 @@ class LeagueBoard(Board):
                     out = sbw.week_scenes(self.ctx, self.lg, self.width, self.height) + out
                 except Exception as e:
                     log.debug("super bowl week: %s", e)
+        if self.lg.sport in ("basketball", "hockey") and getattr(getattr(self.ctx, "matchday", None), "playoffs", False):
+            po = premium.module("playoffs")           # the NBA and NHL playoffs (premium, W74-W79)
+            if po is not None and not self.hide_fav:
+                try:
+                    out = out + po.board_scenes(self)
+                except Exception as e:
+                    log.debug("playoffs: %s", e)
         return out
 
     def _league_scenes(self) -> List[Scene]:

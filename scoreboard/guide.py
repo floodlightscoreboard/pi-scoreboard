@@ -449,6 +449,8 @@ FIELD_HELP: Dict[str, str] = {
     "matchDay.diamond": "**MLB: the diamond** (Premium): your baseball games with the bases, the count, each pitch in "
                         "the strike zone, a home run in the ballpark and the line score. "
                         "See [the draw, the diamond and lights out](#t-drawdiamond).",
+    "matchDay.playoffs": "**The NBA and NHL playoffs** (Premium): each series, the bracket, sudden death and the "
+                         "handshake line, from mid-April. See [the playoffs](#t-playoffs).",
     "matchDay.lightsOut": "**F1: lights out** (Premium): the start of each Grand Prix, then who gained on lap 1. "
                           "See [the draw, the diamond and lights out](#t-drawdiamond).",
     "matchDay.lightsOutAfter": "How long after the race's start time the lights go out, 150 s by default (the "
@@ -1307,9 +1309,10 @@ Spoiler and Recording mode. MLB teams can be picked too; for now they get score 
   side that has it and the down and distance between the team codes (*3RD&4*, red in the red zone). On a 128x64
   panel your game gets the live card with the **line score** underneath: each side's points by quarter, the
   quarter being played in green, overtime in one column.
-- **Big days:** the Super Bowl, and a Game 7 that decides the NBA Finals, get the gold Rail and the champions'
-  finale - with the premium pack, confetti in the winners' colours (see [the NFL extras](#t-nflextras)). Your
-  team's other playoff games get the gold Rail (*PLAYOFFS*, *GAME 7*).
+- **Big days:** the Super Bowl, and any NBA Finals, Stanley Cup Final or World Series game that can win the
+  title, get the gold Rail; the champions' finale plays in whichever game it's won - with the premium pack, confetti in the winners' colours (see [the NFL extras](#t-nflextras)). Your
+  team's other playoff games get the gold Rail (*PLAYOFFS*, *ELIMINATION GAME*, *GAME 7*). In the NHL playoffs
+  overtime is 20 minutes and there's no shootout: the clock reads *OT*, *2OT*, *3OT* and every goal is celebrated.
 
 The celebration tests on the Colours and tests page have NFL, NBA and NHL buttons. ESPN's win probability is left out:
 it reads like betting odds. Health › Match recordings › **Record US sports** keeps every live game on your US
@@ -1327,7 +1330,7 @@ boards (their match pages too) until the last final whistle, for testing.
   crests, *SUPER BOWL LXI*, the countdown (*5 DAYS*, *TOMORROW*), the kick-off in your time and the stadium; then
   each team's road there (*WILD CARD · BYE*, *DIVISIONAL · W 24-20 HOU*, *AFC CHAMP · W 27-24 BUF*). On the day the
   big-day card takes over from the countdown.
-- **The confetti.** When a final is won - the Super Bowl, a cup or league final, an NBA Finals Game 7 - confetti in
+- **The confetti.** When a final is won - the Super Bowl, a cup or league final, the NBA Finals, the Stanley Cup - confetti in
   the winners' colours falls round the final's name, the winners and *CHAMPIONS*. When the winners are your team,
   your own celebration plays first and ends with the confetti in your colours.
 """),
@@ -1379,6 +1382,29 @@ Three Premium extras, each switched on under **Setup › Match day and alerts**:
   minutes later, LAP 1: the top three with the places they gained or lost, and the best start. ESPN doesn't send
   the moment the lights go out, so it's the start time plus *F1: lights out after the start time* (150 s) plus
   your TV Sync delay; if it's early or late against your TV, change that setting.
+"""),
+    ("playoffs", "The NBA and NHL playoffs", """
+One Premium switch, *The NBA and NHL playoffs* under **Setup › Match day and alerts**. It works from 14 April to
+1 July; until then, test card **T10** on the Colours and tests page plays every card with made-up teams.
+
+- **The series**, on the NBA and NHL boards and in your match-day show: the two crests, each side's wins and a
+  pip a game in the winner's colour, lighting one by one, with the next game in your time along the top. Under it,
+  what that game can do: *MIA CAN CLINCH*, *MIA MUST WIN* in red, *WINNER TAKES ALL*. A 4-0 brings out the broom.
+  The boards show your team's series, then the conference finals and the final whoever's in them.
+- **The bracket**: two series, the one they feed, and who came through; your team's page first, then one of the
+  others each time round. On a 128x64 panel a whole conference is on one page. ESPN doesn't say which series meet,
+  so the board works it out from who's at home in Game 1; if it can't, the page has no joining lines until the
+  next round starts.
+- **Win or go home**: on the day of a game that can end your team's series (or anyone's Finals), the day's card
+  says so - *MIA CAN WIN IT* - and the Director gives the game more time.
+- **Sudden death** (NHL): as each overtime starts in your game, *SUDDEN DEATH · NEXT GOAL WINS* takes over for a
+  few seconds; the live card's bottom line says it in red until the goal. Your winner gets *OT WINNER!*, or
+  *SERIES WINNER!*.
+- **The handshake line** (NHL): when a series ends, the two sides file past each other shaking hands. After your
+  own game it's in the match-day show; the NHL board shows it for any series for the rest of the day.
+
+The live card's bottom line takes turns with the series (*GAME 6 · MIA 3-2*); a power play's clock is never
+covered. Recorded games and spoiler mode keep a series hidden until you've watched.
 """),
     ("seasonstory", "The story of the season", """
 Four Premium extras about the season as a whole, each switched on under **Setup › Match day**:
@@ -2028,7 +2054,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"playoffs", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

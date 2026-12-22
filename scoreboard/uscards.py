@@ -162,8 +162,10 @@ def _nhl(img, mday, g, lg, left, right, t):
     else the last goal ("PPG KINDEL P3 3:28"); in a shootout, a dot an attempt for each side
     (green scored, grey missed)."""
     summ = _summary(mday, lg, g)
-    if g.state in ("in", "post") and (int(g.period or 0) >= 5 or ussports.clock_text(g, lg.sport) in ("SHOOTOUT", "FINAL/SO")):
+    if g.state in ("in", "post") and (ussports.shootout_time(g) or ussports.clock_text(g, lg.sport) in ("SHOOTOUT", "FINAL/SO")):
         _tally(img, ussports.shootout(g, summ), left, right)
+        return
+    if ussports.playoff(g) and _series_line(img, mday, g, lg, t):       # the playoffs (premium, W74, W77)
         return
     pp = ussports.power_play(g, summ) if g.state == "in" else None
     if pp is not None:
@@ -178,11 +180,29 @@ def _nhl(img, mday, g, lg, left, right, t):
     if gs:
         x = gs[-1]
         tm = left if x.get("team") == left.id else right
-        when = ussports.tv_clock(int(x.get("period") or 0), x.get("clock") or "")
+        when = ussports.tv_clock(int(x.get("period") or 0), x.get("clock") or "", ussports.ot_len(g, lg.sport))
         word = {"PP": "PPG", "SH": "SHG"}.get(x.get("strength"), "GOAL")
         name = surname(x.get("player") or "")
         _bottom_line(img, [(word + " ", c("INK")), ((name + " ") if name else "", c("INK")), (when.strip(), c("QUIET"))],
                      club_colour(tm, lg.sport))
+
+
+def _series_line(img, mday, g, lg, t) -> bool:
+    """The series on the bottom line for its turn ("GAME 6 · MIA 3-2", "NEXT GOAL WINS"): the pack's, when
+    The playoffs is on. False when it isn't this line's turn."""
+    if not getattr(mday, "playoffs", False):
+        return False
+    from . import premium
+    po = premium.module("playoffs")
+    try:
+        got = po.live_line(g, lg, _summary(mday, lg, g), t) if po is not None else None
+    except Exception as e:
+        log.debug("series line: %s", e)
+        got = None
+    if not got:
+        return False
+    _bottom_line(img, got)
+    return True
 
 
 def _tally(img, attempts, left, right):
@@ -202,7 +222,7 @@ def _ticks(mday, g, lg) -> list:
     out = []
     if lg.sport == "hockey":
         for x in ussports.goals(g, _summary(mday, lg, g)):
-            at = ussports._at(int(x.get("period") or 0), x.get("clock") or "")
+            at = ussports._at(int(x.get("period") or 0), x.get("clock") or "", ussports.ot_len(g, lg.sport))
             if at is not None:
                 out.append((min(1.0, at / ussports.length(lg.sport, lg.espn)), c("INK")))
         return out
@@ -241,6 +261,8 @@ def _nba(img, mday, g, lg, left, right, t):
     if top is not None:
         tm = left if top[0] == left.id else right
         turns.append(([(surname(top[1]) + " ", c("INK")), ("%s PTS" % top[2], c("QUIET"))], club_colour(tm, lg.sport)))
+    if ussports.playoff(g) and _series_line(img, mday, g, lg, t):       # the playoffs (premium, W74)
+        return
     if turns:
         line, chip = turns[int(t // 3) % len(turns)]
         _bottom_line(img, line, chip)

@@ -237,6 +237,9 @@ SECTIONS = [
         (('matchDay', 'diamond'), 'MLB: the diamond', 'bool',
          {'default': False, 'help': 'Your baseball games: the bases, the count, each pitch in the strike zone, a '
                                     'home run in the ballpark, and the line score at the end'}),
+        (('matchDay', 'playoffs'), 'The NBA and NHL playoffs', 'bool',
+         {'default': False, 'help': 'From mid-April: each series, the bracket, sudden death and the handshake line. '
+                                    'Preview: test card T10'}),
         (('matchDay', 'lightsOut'), 'F1: lights out', 'bool',
          {'default': False, 'help': 'Each Grand Prix: the formation lap, the five red lights, LIGHTS OUT and the '
                                     'cars away, then who gained places on lap 1. Needs the F1 board'}),
@@ -756,6 +759,7 @@ PREMIUM_PATHS = {
     "matchDay.playerCards": "theatre", "matchDay.weatherEffects": "theatre", "matchDay.bigMoments": "theatre",
     "matchDay.titleRace": "seasonstory", "matchDay.finalDay": "seasonstory", "matchDay.recordWatch": "seasonstory",
     "matchDay.rivalry": "seasonstory", "matchDay.cupDraw": "cupdraw", "matchDay.diamond": "diamond",
+    "matchDay.playoffs": "playoffs",
     "matchDay.lightsOut": "lightsout", "matchDay.lightsOutAfter": "lightsout",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}

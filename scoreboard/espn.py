@@ -158,6 +158,7 @@ class Game:
     mended: bool = False                               # ESPN's list was stuck: status and score from the match page (results.py)
     stale: bool = False                                # ESPN stopped answering: this reading is out of date (P0.4)
     situation: dict = field(default_factory=dict)     # US sports: down and distance, the ball, last play (_situation)
+    series: dict = field(default_factory=dict)        # US playoffs: {"best": 7, "wins": {team id: n}} (_series)
 
     def last_play(self, team_id: str, plays: Optional[List[dict]] = None) -> Optional[dict]:
         """Most recent score by this team (goal, try, kick)."""
@@ -585,7 +586,26 @@ def _game(ev: dict) -> Optional[Game]:
         note=" · ".join(str(n.get("headline") or "") for n in (comp.get("notes") or ev.get("notes") or [])
                         if isinstance(n, dict) and n.get("headline")),
         situation=_situation(comp),
+        series=_series(comp),
     )
+
+
+def _series(comp: dict) -> dict:
+    """A US playoff game's best-of series from the scoreboard: {"best": 7, "wins": {team id: n}}; {} for any
+    other game. ESPN sends {"type": "playoff", "summary": "VGK leads series 1-0", "totalCompetitions": 7,
+    "competitors": [{"id", "wins"}]} - the standing now, so a finished game is in it once ESPN has caught up
+    (ussports.series_state works out which)."""
+    s = comp.get("series")
+    if not isinstance(s, dict) or s.get("type") != "playoff":
+        return {}
+    wins = {}
+    for x in s.get("competitors") or []:
+        n = _num(x.get("wins")) if isinstance(x, dict) else None
+        if n is None or not x.get("id"):
+            return {}
+        wins[str(x["id"])] = int(n)
+    best = int(_num(s.get("totalCompetitions")) or 0)
+    return {"best": best, "wins": wins} if len(wins) == 2 and best >= 3 else {}
 
 
 def parse_scoreboard(data: Optional[dict]) -> Scoreboard:
@@ -647,8 +667,9 @@ def _us_hockey(data: dict) -> dict:
     """The NHL match page (us-sports-design.md, NHL): goals with the scorer and strength ("PP",
     "SH", "EV"), penalties with their minutes, and the shootout's attempts in order (ESPN leaves
     the team off a "failed shot attempt": the shooters take turns, so it's the side that didn't
-    shoot last)."""
+    shoot last). In the playoffs there's no shootout: overtime goes on, so its goals are goals."""
     goals, pens, so = [], [], []
+    playoffs = str((((data.get("header") or {}).get("season") or {}).get("type")) or "") == "3"
     plays = sorted((p for p in data.get("plays") or [] if isinstance(p, dict)),
                    key=lambda p: int(p.get("sequenceNumber") or 0) if str(p.get("sequenceNumber") or "").isdigit() else 0)
     for p in plays:
@@ -657,7 +678,7 @@ def _us_hockey(data: dict) -> dict:
         clock = ((p.get("clock") or {}).get("displayValue") or "")
         team = str((p.get("team") or {}).get("id") or "")
         who = _player(p)
-        if per >= 5 and p.get("shootingPlay"):
+        if per >= 5 and p.get("shootingPlay") and not playoffs:
             if not team and so:
                 prev = so[-1]["team"]
                 ids = [str((c.get("team") or {}).get("id") or c.get("id") or "") for c in
@@ -665,7 +686,7 @@ def _us_hockey(data: dict) -> dict:
                 team = next((i for i in ids if i and i != prev), "")
             so.append({"team": team, "player": who, "scored": bool(p.get("scoringPlay"))})
             continue
-        if p.get("scoringPlay") and per < 5:
+        if p.get("scoringPlay") and (per < 5 or playoffs):
             st = ((p.get("strength") or {}).get("abbreviation") or "")
             goals.append({"id": str(p.get("id") or ""), "team": team, "player": who, "period": per, "clock": clock,
                           "strength": {"power-play": "PP", "short-handed": "SH"}.get(st, "EV"),

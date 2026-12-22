@@ -9,6 +9,8 @@ T4 Old v new        - each restyled card in the current look, then in Floodlight
 T5 Match day        - the Floodlight pre-match show with sample data (kick-off clock to line-ups)
 T7 Big day          - an occasion: the gold Rail, the day's card, the title race and the finale
 T9 World Cup        - the Rugby World Cup 2027 cards with a made-up tournament
+T10 Playoffs        - the NBA and NHL playoffs cards with made-up teams: the series, a sweep, the bracket,
+                      win it tonight, sudden death and the handshake line
 T8 Almanac          - the Almanac's moment cards with sample text (milestone, streak, last meeting, On this day)
 T6 As It Stands     - live tables with a sample round: the Ladder sliding and a bonus pip, the window
                       and full table with arrows, the What You Need card, then a full-time Pulse
@@ -26,8 +28,8 @@ from .design import box, c, text, text_centre, text_right
 from .scenes import Live, Scene, Static
 
 # cards that show a premium feature (the module they need)
-PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc"}
-CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "panel": "Panel test",
+PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs"}
+CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "panel": "Panel test",
          "qr": "QR code", "n": "Night pairs",
          "na": "Sin-bin timer options", "g": "Glance colours", "v": "Visitor glance test",
          "p": "Photo card (made-up clubs)"}
@@ -724,6 +726,15 @@ def scene(app, card: str, night: bool = False, seconds: float = 60.0) -> Scene:
         try:
             out = [Static(_title(W, H, "WORLD CUP", "SAMPLE"), 1.2)] + rwc.sample_scenes(
                 W, H, getattr(app.ctx, "rwc_team", "") or "England")
+        finally:
+            design.set_style(keep)
+        return _Seq(out)
+    if card == "t10":
+        from . import playoffs
+        keep = design.style()
+        design.set_style("floodlight")
+        try:
+            out = [Static(_title(W, H, "PLAYOFFS", "SAMPLE"), 1.2)] + playoffs.sample_scenes(app.ctx, W, H)
         finally:
             design.set_style(keep)
         return _Seq(out)

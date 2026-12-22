@@ -71,13 +71,24 @@ def _stakes(r) -> int:
     return int(r.score) - (YOUR_TEAM_BONUS if getattr(r, "mine", False) else 0)
 
 
+CONF_FINAL = re.compile(r"\b(east|west)(ern)?( conference)? finals?\b")      # a semi-final by another name
+
+
 def is_final(note: str) -> bool:
     n = (note or "").lower()
+    if CONF_FINAL.search(n):
+        return False
     return "final" in n and not any(w in n for w in ("semi", "quarter", "1/8", "round of", "qualif", "third", "play-off"))
 
 
+def _early_in_series(g) -> bool:
+    """A Finals game that can't win the title yet."""
+    from . import ussports
+    return ussports.playoff(g) and not ussports.one_away(g)
+
+
 def _big_day(ctx, g, mine_side=None) -> bool:
-    if is_final(getattr(g, "note", "")):
+    if is_final(getattr(g, "note", "")) and not _early_in_series(g):
         return True
     rivals = list(getattr(getattr(ctx, "events", None), "rivals", []) or [])
     if mine_side is not None:

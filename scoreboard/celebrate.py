@@ -380,7 +380,7 @@ class Celebrations:
         match page's when it has it; the sad puck for theirs. A shootout's winning point isn't a goal:
         the win says it."""
         from . import ussports
-        if int(g.period or 0) >= 5:
+        if ussports.shootout_time(g):
             return
         ours = scorer_home == fav_home
         if not ours and not self.opposition:
@@ -404,6 +404,8 @@ class Celebrations:
         ev = self._event(g, league, "hockey", home_first, fav_home, "score" if ours else "conceded", what,
                          tag.strip(), scorer_home)
         ev.scorer, ev.minute, ev.replay = scorer, clock, self.replay
+        if ours and ussports.playoff(g) and int(g.period or 0) >= 4:     # sudden death: the goal that ends it (W77)
+            ev.extra = {"ot": int(g.period) - 3, "series": side.id in ussports.one_away(g)}
         if not scorer and summary is not None:
             home, away = str(g.home.score), str(g.away.score)
 
@@ -419,6 +421,8 @@ class Celebrations:
                 ev.level = moments.for_yours(self.ctx, g, "hockey", fav_home, scorer_home, 1)
             except Exception as e:
                 log.debug("moment level: %s", e)
+            if ev.extra.get("ot"):
+                ev.level = "big"
             moments.FLARE[g.id] = ev.level
         self._push(ev, (g.id, g.home.score, g.away.score))
 

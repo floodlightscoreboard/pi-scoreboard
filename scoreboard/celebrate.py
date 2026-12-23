@@ -222,6 +222,7 @@ class Celebrations:
         self.ctx = ctx
         self.lock = threading.Lock()
         self.queue: deque = deque()
+        self.played: List[Event] = []
         self.enabled, self.opposition, self.wins = True, True, True
         self.scale = True
         self.max_age = 600.0
@@ -730,6 +731,12 @@ class Celebrations:
                 notes.ruled_out(g.id, side_home, now)
             except Exception as e:
                 log.debug("season note: %s", e)
+        book = getattr(self.ctx, "scrapbook", None)      # ...and its clip (W90)
+        if book is not None:
+            try:
+                book.ruled_out(g.id, side_home, now)
+            except Exception as e:
+                log.debug("scrapbook: %s", e)
 
     # -- called by the main loop --
     def pending(self) -> bool:
@@ -757,6 +764,7 @@ class Celebrations:
                                     type(e).__name__, e, exc_info=True)
                         continue
                     played.append(ev)
+        self.played = played                             # (what's just gone up: the facts, stickers and scrapbook)
         notes = getattr(self.ctx, "season", None)        # the season reel's notes (season.py)
         for ev in played:
             try:

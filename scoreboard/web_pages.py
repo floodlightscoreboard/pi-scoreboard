@@ -23,7 +23,7 @@ APP_HEAD = """<link rel="manifest" href="/manifest.webmanifest">
 # Three places, named after jobs (now, rules, trust); pages that belong together share a place and get
 # a row of sub-tabs. The Guide sits behind the ? in the masthead (search takes over in step 3).
 NAV_GROUPS = [
-    ("Home", "/", [("/", "Home"), ("/almanac", "Almanac"), ("/bins", "Bins"), ("/quiz", "Quiz")]),
+    ("Home", "/", [("/", "Home"), ("/almanac", "Almanac"), ("/collection", "Collection"), ("/bins", "Bins"), ("/quiz", "Quiz")]),
     # Setup is one page of eight groups (step 3); these open from its groups, one level down, and show "‹ Setup"
     ("Setup", "/settings", [("/settings", "Setup"), ("/setup", "Run setup"), ("/colours", "Colours and tests"),
                             ("/crests", "Crests"), ("/gallery", "Gallery")]),
@@ -717,6 +717,7 @@ the whole panel looks a little darker, so you may want the brightness up a touch
 <div class="tc"><button onclick="post('/api/testcard',{card:'t10'})">T10</button><span><b>Playoffs</b> - the NBA and NHL playoffs with made-up teams: the series, a sweep, the bracket, win it tonight, sudden death and the handshake line</span></div>
 <div class="tc"><button onclick="post('/api/testcard',{card:'t11'})">T11</button><span><b>The run-in</b> - made-up clubs: a two-legged tie, then (Premium) the promotion, play-off and relegation lines, one flipping, and a play-off final</span></div>
 <div class="tc"><button onclick="post('/api/testcard',{card:'t12'})">T12</button><span><b>The Prem final</b> - made-up clubs: the semi-finals as they stand, the team bus to Twickenham, what settles a level final, two kicks and the champions' reel. About a minute and a half</span></div>
+<div class="tc"><button onclick="post('/api/testcard',{card:'t13'})">T13</button><span><b>The collection</b> - made-up clubs: the four mascots, a scorer's fact, a new sticker and a shiny one, the table shuffle, the tifo, breaking news and a year in sport. About two minutes</span></div>
 <div class="tc"><button onclick="post('/api/testcard',{card:'v'})">V</button><span><b>Visitor glance test</b> - 10 live cards, each shown for 2 seconds: who's winning and the clock? About 2.5 minutes. The answer sheet is in the project</span></div>
 <div class="tc"><button onclick="post('/api/testcard',{card:'t4'})">T4</button><span><b>Old v new</b> - each card in the old style, then in Floodlight</span></div>
 <div class="tc"><button onclick="post('/api/testcard',{card:'p'})">PH</button><span><b>Photo card</b> - the board's main screens with made-up clubs, 8 s each so you can photograph them: football (score cards, live card, a goal, full time, the table), the NFL (score cards, live card, a touchdown) and a rugby live card and try. About 80 seconds. Handy for checking a new board too</span></div>

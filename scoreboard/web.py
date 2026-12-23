@@ -23,7 +23,8 @@ PREMIUM_ROUTES = (("/almanac", "almanac"), ("/api/almanac", "almanac"), ("/api/r
                   ("/reel.gif", "almanac"), ("/api/party", "party"), ("/p", "party"), ("/api/profile", "profiles"),
                   ("/api/profiles", "profiles"), ("/api/recording", "profiles"),
                   ("/api/watched", "profiles"), ("/api/tvsync", "tvsync"), ("/api/whileout", "programme"),
-                  ("/api/kicks", "premfinal"))
+                  ("/api/kicks", "premfinal"), ("/collection", "collection"), ("/api/collection", "collection"),
+                  ("/clip", "collection"), ("/year", "collection"))
 
 
 # Names a browser on the home network uses for the board. Anything else in a request's Host header
@@ -627,6 +628,15 @@ def serve(app, port: int):
                 d = pmod.editable(cfg.get("profiles"))
                 d["choices"] = _board_choices()
                 self._json(200, d)
+            elif path == "/collection":                     # stickers, the scrapbook, your year (W89-W91)
+                from .collection_page import COLLECTION_PAGE
+                self._send(200, COLLECTION_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/collection":
+                from . import collection_page
+                q = parse_qs(urlparse(self.path).query)
+                self._json(200, collection_page.info(app, q.get("team", [""])[0], q.get("season", [""])[0]))
+            elif path in ("/clip.gif", "/clip.png", "/year.png"):
+                self._collection_file(path, parse_qs(urlparse(self.path).query))
             elif path == "/api/reels":                      # the season reels (reel.py)
                 self._json(200, {"reels": app.ctx.reels.info()})
             elif path == "/reel.gif":
@@ -843,6 +853,52 @@ def serve(app, port: int):
             except (ValueError, TypeError, yaml.YAMLError) as e:
                 return self._json(400, {"ok": False, "error": str(e)})
             return self._json(200, {"ok": True})
+
+        def _collection_file(self, path, q):
+            """A celebration as a GIF or a still, or your year as a picture (scrapbook.py, wrapped.py)."""
+            if app.ctx.spoiler():
+                return self._send(404, b"spoiler mode is on", "text/plain")
+            if path == "/year.png":
+                from . import wrapped
+                w = wrapped.find(app.ctx, q.get("key", [""])[0])
+                body, kind, name = (wrapped.card(w) if w else None), "image/png", "my-year-in-sport.png"
+            else:
+                mid = q.get("id", [""])[0]
+                gif = path == "/clip.gif"
+                body = app.ctx.scrapbook.gif(mid) if gif else app.ctx.scrapbook.thumb(mid)
+                kind, name = ("image/gif" if gif else "image/png"), "scoreboard-%s%s" % (
+                    "".join(ch for ch in mid if ch.isalnum() or ch == "-")[:40], path[-4:])
+            if body is None:
+                return self._send(404, b"not in the collection", "text/plain")
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            if "save" in q:
+                self.send_header("Content-Disposition", 'attachment; filename="%s"' % name)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _collection(self, path, q):
+            book = app.ctx.scrapbook
+            if path == "/api/collection/remove":
+                ok = book.remove(q.get("id", [""])[0])
+                return self._send(200 if ok else 404, b"removed" if ok else b"not in the scrapbook", "text/plain")
+            if path == "/api/collection/play" and "key" in q:
+                from . import wrapped
+                from .boards.sports import _Chain
+                w = wrapped.find(app.ctx, q["key"][0])
+                sc = wrapped.scenes(w, app.display.width, app.display.height) if w else []
+                if sc:
+                    app.show_scene(_Chain(sc), "your year in sport", "yearly")
+                return self._send(200 if sc else 404, b"playing" if sc else b"nothing to play", "text/plain")
+            if path == "/api/collection/play":
+                from .bins import Frames
+                fr = book.frames(q.get("id", [""])[0])
+                if fr and fr[0][0].size == (app.display.width, app.display.height):
+                    app.show_scene(Frames(fr), "from the scrapbook", "scrapbook")
+                    return self._send(200, b"playing", "text/plain")
+                return self._send(404, b"not in the scrapbook", "text/plain")
+            return self._send(404, b"not found", "text/plain")
 
         def _almanac(self, path, q):
             al = app.ctx.almanac
@@ -1061,6 +1117,8 @@ def serve(app, port: int):
                 return self._send(200 if ok else 404, b"watched" if ok else b"not recorded", "text/plain")
             if u.path == "/api/profiles":
                 return self._save_profiles()
+            if u.path.startswith("/api/collection/"):
+                return self._collection(u.path, q)
             if u.path.startswith("/api/almanac/"):
                 return self._almanac(u.path, q)
             if u.path == "/api/recorder":

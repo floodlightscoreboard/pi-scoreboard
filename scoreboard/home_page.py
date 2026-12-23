@@ -154,6 +154,10 @@ body.islive #lglab{display:none}
 a.sh{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;text-decoration:none;color:inherit;border:1px solid var(--rule)}
 .pt{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--rule);font-size:15px}
 .pt .n{color:var(--t2)}.pt b.n{color:inherit}.pt.lead{color:var(--you)}
+/* the celebration that's just played, to share */
+.sharebar{order:1;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;margin:0 0 12px;border:1px solid var(--rule2);border-radius:12px;background:var(--s1);color:var(--ink);text-decoration:none}
+.sharebar>span:first-child{flex:1;min-width:0}.sharebar b{display:block}.sharebar small{display:block;font-size:13px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sharebar[hidden]{display:none}
 /* almanac */
 .alm{display:flex;align-items:center;gap:12px;padding:6px 0;text-decoration:none;color:inherit;min-height:48px}
 .alm .tx{flex:1;font-size:14px;color:var(--t2)}
@@ -221,6 +225,7 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <div class="rail" id="rail" role="group" aria-label="The rotation: tap a board to show it now"></div>
 </section>
 
+<a class="prem sharebar" id="shareb" href="/collection#latest" hidden><span><b>Share this <span id="sharew">goal</span></b><small id="shares"></small></span><span aria-hidden="true">›</span></a>
 <section class="hero o3" id="livehero" aria-label="Your game" hidden>
 <p class="glab" id="lglab"></p>
 <div class="fx" id="lfx"></div>
@@ -282,6 +287,7 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <div id="allb"></div><a class="note" href="/gallery" style="display:inline-flex;align-items:center;min-height:44px">Every board as it last looked: Gallery</a></div></details>
 <details class="more" id="extras"><summary><span class="st"><b>Extras</b><small id="exs">Watch party, recording, showcase and the Almanac</small></span></summary><div>
 <a class="alm prem" href="/almanac" id="alm"><span class="tx"><b>Almanac</b><span id="almt">The board remembers every result it sees.</span></span><span class="gold" id="almg"></span></a>
+<a class="alm prem" href="/collection"><span class="tx"><b>Collection</b><span>Stickers, celebrations to share and your year in sport.</span></span></a>
 <section class="prem" id="predict" aria-label="Prediction league" hidden>
 <h3 class="sub" id="prh">Prediction league</h3>
 <div class="list" id="prlist"></div>
@@ -475,6 +481,8 @@ function paint(){if(!S)return;
   const mw=$('modewhy');if(mw){mw.hidden=!P.why;mw.textContent=P.why?'Match day by itself, for '+P.why+' (until 20 minutes after full time)':''}}
  /* message */
  const sd=$('send');sd.textContent=PEND.msg==='sending'?'Sending…':'Send';sd.className=PEND.msg==='sending'?'sending':'';msgState();
+ /* the celebration to share */
+ const sh=H&&H.share;$('shareb').hidden=!sh;if(sh){$('sharew').textContent=/^try/i.test(sh.title)?'try':/^goal/i.test(sh.title)?'goal':/^win/i.test(sh.title)?'win':'moment';$('shares').textContent=sh.title+'. '+sh.score}
  /* live hero and next game */
  const g=H&&H.game;const lh=$('livehero'),nh=$('nexthero');
  lh.hidden=!(g&&g.state==='live');document.body.classList.toggle('islive',!!(g&&g.state==='live'));nh.hidden=!(g&&g.state!=='live');

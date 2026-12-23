@@ -425,6 +425,13 @@ def _kicks(app, g, lg) -> Optional[dict]:
         return None
 
 
+def _share(app) -> Optional[dict]:
+    """The celebration that's just played, to share (W90, premium): offered for 45 minutes."""
+    from . import premium
+    cp = premium.module("collection_page")
+    return cp.offer(app) if cp is not None and not app.ctx.spoiler() else None
+
+
 # ------------------------------------------------------------------ the week strip (brief 7.3, a proposal in step 5)
 _WEEK: dict = {"at": 0.0, "data": None, "busy": False}
 _WEEK_LOCK = threading.Lock()
@@ -616,7 +623,8 @@ def info(app) -> dict:
     """Everything Home needs that /api/status doesn't have. Cached for a few seconds."""
     def make():
         out = {}
-        for k, fn in (("headline", headline), ("game", game_card), ("predictions", predictions)):
+        for k, fn in (("headline", headline), ("game", game_card), ("predictions", predictions),
+                      ("share", _share)):
             try:
                 out[k] = fn(app)
             except Exception as e:

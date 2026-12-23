@@ -13,6 +13,8 @@ T10 Playoffs        - the NBA and NHL playoffs cards with made-up teams: the ser
                       win it tonight, sudden death and the handshake line
 T11 The run-in      - made-up clubs: a two-legged tie, then (Premium) the lines, one flipping, and a
                       play-off final's day card and finale
+T13 The collection  - made-up clubs: the mascots, a scorer's fact, stickers, the table shuffle, the tifo,
+                      breaking news, a year in sport.
 T12 The Prem final  - made-up clubs: the semi-finals as they stand, the bus to Twickenham, what settles a
                       level final, two kicks of a kicking competition and the champions' reel
 T8 Almanac          - the Almanac's moment cards with sample text (milestone, streak, last meeting, On this day)
@@ -32,8 +34,8 @@ from .design import box, c, text, text_centre, text_right
 from .scenes import Live, Scene, Static
 
 # cards that show a premium feature (the module they need)
-PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs", "t12": "roadto"}
-CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "t11": "The run-in", "t12": "The Prem final", "panel": "Panel test",
+PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs", "t12": "roadto", "t13": "stickers"}
+CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "t11": "The run-in", "t12": "The Prem final", "t13": "The collection", "panel": "Panel test",
          "qr": "QR code", "n": "Night pairs",
          "na": "Sin-bin timer options", "g": "Glance colours", "v": "Visitor glance test",
          "p": "Photo card (made-up clubs)"}
@@ -461,6 +463,38 @@ def t12_scene(app) -> Scene:
     return _Seq(out)
 
 
+def t13_scene(app) -> Scene:
+    """The collection and the match's extras (W88-W91, W95, W104, W114, W160) with made-up clubs: the pack's."""
+    from . import breaking, mascot, scorerfacts, stickers, tableshuffle, tifo, wrapped
+    from .bins import Frames
+    from .celebrate import Event
+    from .espn import Team
+    ctx = app.ctx
+    W, H = app.display.width, app.display.height
+    keep = design.style()
+    design.set_style("floodlight")
+    try:
+        out = [Static(_title(W, H, "THE COLLECTION", "SAMPLE"), 1.2)]
+        if W >= 128:
+            from .playoffs import _centre
+            har = Team(id="h", abbr="HAR", name="Harbour Hornets", short_name="Harbour", color="1f6fd0", score="24")
+            iro = Team(id="i", abbr="IRO", name="Ironbridge", short_name="Ironbridge", color="c8102e", score="17")
+            blue = design.ident("CAR_BLUE")
+            pet = mascot.Pet("fox", blue)
+            ev = Event("score", "TRY", "rugby", har, iro, "24", "17", True, True, "TRY! 52'", {}, scorer="Joe Marlow", minute="52'")
+            out.append(Frames(_centre(mascot.preview(128, 32), W, H)))
+            out.append(Frames(scorerfacts.frames(ctx, ev, ["HAT-TRICK", "SCORED IN 4 GAMES RUNNING"], pet, W, H)))
+            out += [Frames(stickers.got_it_frames(ctx, g, W, H)) for g in stickers.sample(ctx)]
+            out.append(Frames(tableshuffle.sample(W, H)))
+            out.append(Frames(tifo.frames("COME ON HORNETS", blue, None, W, H)))
+            out.append(Frames(breaking.frames(ctx, {"team": "Harbour Hornets", "color": "1f6fd0", "sport": "rugby",
+                                                    "head": "Hornets appoint new head coach on a three-year deal"}, W, H)))
+            out += wrapped.scenes(wrapped.sample(), W, H)
+    finally:
+        design.set_style(keep)
+    return _Seq(out)
+
+
 def t11_scene(app) -> Scene:
     """The end of a football season (W85-W87) with made-up clubs."""
     from datetime import timedelta
@@ -788,6 +822,8 @@ def scene(app, card: str, night: bool = False, seconds: float = 60.0) -> Scene:
         return _Seq(out)
     if card == "t12":
         return t12_scene(app)
+    if card == "t13":
+        return t13_scene(app)
     if card == "t11":
         return t11_scene(app)
     if card == "t10":

@@ -453,6 +453,24 @@ FIELD_HELP: Dict[str, str] = {
                         "See [the end of the football season](#t-runin).",
     "matchDay.zoneLines": "**Promotion and relegation lines** (Premium): on the tables, up close in the run-in, and a "
                           "flash when one flips on the last day. See [the end of the football season](#t-runin).",
+    "display.mascot": "A small pixel pet in your club's colours, on the quiet boards wherever there's room. See "
+                      "[the mascot](#t-mascot).",
+    "matchDay.scorerFacts": "One or two lines about the scorer, straight after your team's goal or try. See "
+                            "[scorer facts](#t-matchmoments).",
+    "matchDay.stickers": "*GOT IT!* on the panel when a player first scores for your team, and a shiny sticker for three in "
+                         "a game. See [the collection](#t-collection).",
+    "matchDay.scrapbook": "Each celebration kept as the panel played it, to share from your phone. The latest 300 are kept, "
+                          "about 100 KB each. See [the collection](#t-collection).",
+    "matchDay.yearInSport": "Your year played back on 31 December and New Year's Day, and each club's season after its "
+                            "reel. See [the collection](#t-collection).",
+    "matchDay.tableShuffle": "The table moves from how it stood at kick-off to how it stands now, once, in the full-time "
+                             "report. See [the table shuffle](#t-matchmoments).",
+    "matchDay.tifo": "In the last half hour before a final, a derby, a decider or a knockout tie. See "
+                     "[the tifo](#t-matchmoments).",
+    "matchDay.tifoAlways": "Needs *The tifo before a big game* on too.",
+    "matchDay.tifoMessage": "Ten letters or so fit on a line, two lines at a time; a longer message takes turns.",
+    "matchDay.breakingNews": "Read from ESPN's news for each of your clubs every 15 minutes. See "
+                             "[breaking news](#t-matchmoments).",
     "matchDay.roadToFinal": "**The Prem final** (Premium): the semi-finals as they stand, the road to Twickenham, extra "
                             "time and the kicking competition. See [the Prem final](#t-premfinal).",
     "matchDay.championsReel": "**The champions' reel** (Premium): your team's season straight after it wins something. "
@@ -1408,6 +1426,49 @@ Test card **T11** on the Colours and tests page plays these with made-up clubs.
 - **The play-off finals.** The three EFL play-off finals are treated as finals: the gold Rail and the day's card,
   and with the premium pack the confetti finale says *PROMOTED!*
 """),
+    ("collection", "Stickers, the scrapbook and your year in sport", """
+**Home › Collection** keeps what your season has given you. Three switches, all under **Setup › Match day** and off to
+start with. Test card **T13** plays samples with made-up clubs.
+
+- **The sticker album**: the first time a player scores for your team, *GOT IT!* deals his sticker on to the panel: his
+  shirt, number and name. Three in one game makes it shiny. The album has a gap for every player in your team sheets
+  who hasn't scored yet. It's filled from what the board has celebrated since 8 November 2026, whether or not the
+  switch was on; a goal ruled out takes its sticker back.
+- **Share this goal**: each celebration of yours is kept as the panel played it. For 45 minutes **Home** offers *Share
+  this goal*; after that it's in the scrapbook. Open one and it's a clip drawn in LED dots with the score underneath:
+  on a phone, press and hold it, then choose Share. The board keeps the latest 300. Nothing leaves it until you share
+  it. A test celebration is kept too, marked as a test, so you can try it; only the latest one stays.
+- **Your year in sport**: on 31 December from 10:00 and on New Year's Day, every two hours: the games and how they went,
+  the tries and goals you celebrated, your star, the best win, your busiest month, your hour and a superfan level.
+  The day after a club's season reel, the same for its season. The page has a picture to share, and plays either any
+  time. It counts results from the Almanac and celebrations from the board's own notes; where those began part-way
+  through, the page says *SINCE 8 NOV*.
+"""),
+    ("matchmoments", "Scorer facts, the table shuffle, the tifo and breaking news", """
+Four switches under **Setup › Match day**, off to start with. Test card **T13** plays them all.
+
+- **Scorer facts**: straight after your team's goal or try, one or two lines about the scorer: *HAT-TRICK*, *SCORED IN 3
+  GAMES RUNNING*, *HIS 9TH LEAGUE GOAL*. A season total is only said when ESPN keeps one (football's top scorers);
+  otherwise it's what this board has celebrated, and says so: *HIS 5TH ON THIS BOARD*.
+- **The table shuffle**: in the full-time report, once your result counts: the points tick up and every row slides to its
+  new place, following your club. The board needs to have been on when the game kicked off. Football and rugby leagues.
+- **The tifo**: in the last half hour before a final, a derby, a decider or a knockout tie, a stand full of fans holds up
+  cards that spell your message, a Mexican wave goes round, and it turns to your club's stripes. Type your own message,
+  or leave it blank for *COME ON* and your team. *The tifo before every game* does it for all of them.
+- **Breaking news**: a red *BREAKING* strap when ESPN reports something that has happened at one of your clubs: a manager
+  gone, a signing confirmed, a new ground. Never rumours, never during your live game, never in spoiler mode. It plays
+  when it breaks and twice more, an hour apart.
+"""),
+    ("mascot", "The board's mascot", """
+**Setup › Look › The board's mascot**: a fox, an owl, a dog or a robot, in your first club's colours. It lives on the
+clock, the weather and Coming up, and only where there's room, so it never covers anything; the clock moves its second
+line over to give it a corner.
+
+Its mood is your team's: arms up and backflips for six hours after a win; under its own rain cloud after a defeat, until
+nine the next morning; a scarf on match day; asleep at night. The rest of the time it goes by your last five results. In
+spoiler mode, or with a recorded game still to watch, it gives nothing away. After your goals it does a backflip twice
+the size.
+"""),
     ("premfinal", "The Prem final, extra time and the champions' reel", """
 Test card **T12** on the Colours and tests page plays all of this with made-up clubs. Two switches, both under
 **Setup › Match day** and off to start with.
@@ -2106,7 +2167,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

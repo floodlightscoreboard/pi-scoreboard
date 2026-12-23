@@ -243,6 +243,30 @@ SECTIONS = [
         (('matchDay', 'championsReel'), "The champions' reel", 'bool',
          {'default': False, 'help': 'When your team wins a final or a title: the season again, straight after the '
                                     'celebration'}),
+        (('matchDay', 'scorerFacts'), 'Scorer facts', 'bool',
+         {'default': False, 'help': "After your team's goal or try: HIS 9TH LEAGUE GOAL, HAT-TRICK, SCORED IN 3 GAMES "
+                                    "RUNNING"}),
+        (('matchDay', 'stickers'), 'The sticker album', 'bool',
+         {'default': False, 'help': 'GOT IT! when a player first scores for your team. The album is on Home › '
+                                    'Collection'}),
+        (('matchDay', 'scrapbook'), 'Share this goal, and the scrapbook', 'bool',
+         {'default': False, 'help': 'Keeps each celebration as a clip to share from your phone. Nothing leaves the '
+                                    'board until you share it'}),
+        (('matchDay', 'yearInSport'), 'Your year in sport', 'bool',
+         {'default': False, 'help': "On New Year's Eve and New Year's Day: your year played back. And each club's "
+                                    "season, the day after its last game"}),
+        (('matchDay', 'tableShuffle'), 'The table shuffle at full time', 'bool',
+         {'default': False, 'help': 'The points tick up and every row slides to its new place, following your club'}),
+        (('matchDay', 'tifo'), 'The tifo before a big game', 'bool',
+         {'default': False, 'help': 'The crowd holds up cards that spell your message, then a Mexican wave. Finals, '
+                                    'derbies and knockouts'}),
+        (('matchDay', 'tifoAlways'), 'The tifo before every game', 'bool',
+         {'default': False, 'help': 'Not only the big ones'}),
+        (('matchDay', 'tifoMessage'), "The tifo's message", 'text',
+         {'help': 'Up to 40 letters, e.g. COME ON YOU BLUES (blank = COME ON and your team)'}),
+        (('matchDay', 'breakingNews'), 'Breaking news about your clubs', 'bool',
+         {'default': False, 'help': 'A red BREAKING strap when a manager goes or a signing is confirmed: never '
+                                    'rumours, never over your live game'}),
         (('matchDay', 'cupDraw'), 'The cup draw reveal', 'bool',
          {'default': False, 'help': "When your team's next cup tie appears: the pot, the balls and the tie. Then "
                                     "the tie once an hour for 24 hours"}),
@@ -383,6 +407,9 @@ SECTIONS = [
          {'options': [['none', 'Off'], ['teletext', 'Teletext'], ['amber', 'Amber dot-matrix'], ['splitflap', 'Split-flap']],
           'default': 'none', 'help': 'The whole board in a retro look, on the Floodlight layouts. Celebrations, '
                                      'your GIFs and Spotify stay in full colour'}),
+        (('display', 'mascot'), "The board's mascot", 'select',
+         {'options': [['none', 'None'], ['fox', 'Fox'], ['owl', 'Owl'], ['dog', 'Dog'], ['robot', 'Robot']], 'default': 'none',
+          'help': "Lives on the clock, the weather and Coming up, in your team's colours. Its mood follows your results"}),
         (('halfTimeBoard',), 'Half-time and full-time boards', 'bool',
          {'default': False, 'help': 'The other half-time scores in your leagues, slotted in by hand, and the '
                                     'full-time scores when a round of games has finished'}),
@@ -772,6 +799,10 @@ PREMIUM_PATHS = {
     "matchDay.titleRace": "seasonstory", "matchDay.finalDay": "seasonstory", "matchDay.recordWatch": "seasonstory",
     "matchDay.rivalry": "seasonstory", "matchDay.cupDraw": "cupdraw", "matchDay.diamond": "diamond",
     "matchDay.playoffs": "playoffs", "matchDay.zoneLines": "zonelines",
+    "display.mascot": "mascot", "matchDay.stickers": "collection", "matchDay.scrapbook": "collection",
+    "matchDay.yearInSport": "collection", "matchDay.scorerFacts": "matchmoments", "matchDay.tableShuffle": "matchmoments",
+    "matchDay.tifo": "matchmoments", "matchDay.tifoAlways": "matchmoments", "matchDay.tifoMessage": "matchmoments",
+    "matchDay.breakingNews": "matchmoments",
     "matchDay.roadToFinal": "premfinal", "matchDay.championsReel": "almanac",
     "matchDay.lightsOut": "lightsout", "matchDay.lightsOutAfter": "lightsout",
 }

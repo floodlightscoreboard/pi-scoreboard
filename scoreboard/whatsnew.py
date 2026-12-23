@@ -13,7 +13,12 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.23.2", "The run-in: two legs, the lines, the play-off finals and the Prem final", [
+    ("2026.12.23.2", "A mascot, stickers, goals to share, and the finals", [
+        "**The board's mascot** (Premium, Setup › Look): a fox, owl, dog or robot in your colours. It backflips when you "
+        "win and sulks when you lose.",
+        "**Home › Collection** (Premium): a sticker for every scorer, each celebration as a clip to share, and your year in "
+        "sport on New Year's Eve. Switch them on in Setup › Match day.",
+        "**Scorer facts, the table shuffle, the tifo and breaking news** (Premium, Setup › Match day). Test card T13.",
         "**The Prem final** (Premium, Setup › Match day): the semi-finals as they stand, each side's team bus to "
         "Twickenham, and what settles a level final. Test card T12.",
         "**The kicking competition**: tap each kick on Home and the panel plays it.",

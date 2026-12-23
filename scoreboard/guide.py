@@ -449,6 +449,10 @@ FIELD_HELP: Dict[str, str] = {
     "matchDay.diamond": "**MLB: the diamond** (Premium): your baseball games with the bases, the count, each pitch in "
                         "the strike zone, a home run in the ballpark and the line score. "
                         "See [the draw, the diamond and lights out](#t-drawdiamond).",
+    "matchDay.twoLegs": "**Two-legged ties**: the aggregate and who's going through, on a second leg. "
+                        "See [the end of the football season](#t-runin).",
+    "matchDay.zoneLines": "**Promotion and relegation lines** (Premium): on the tables, up close in the run-in, and a "
+                          "flash when one flips on the last day. See [the end of the football season](#t-runin).",
     "matchDay.playoffs": "**The NBA and NHL playoffs** (Premium): each series, the bracket, sudden death and the "
                          "handshake line, from mid-April. See [the playoffs](#t-playoffs).",
     "matchDay.lightsOut": "**F1: lights out** (Premium): the start of each Grand Prix, then who gained on lap 1. "
@@ -1382,6 +1386,23 @@ Three Premium extras, each switched on under **Setup › Match day and alerts**:
   minutes later, LAP 1: the top three with the places they gained or lost, and the best start. ESPN doesn't send
   the moment the lights go out, so it's the start time plus *F1: lights out after the start time* (150 s) plus
   your TV Sync delay; if it's early or late against your TV, change that setting.
+"""),
+    ("runin", "The end of the football season: two legs, the lines and the play-off finals", """
+Test card **T11** on the Colours and tests page plays these with made-up clubs.
+
+- **Two-legged ties** (Setup › Match day, off to start with). On a second leg - the Carabao Cup semi-finals,
+  Europe's knockouts, the EFL play-offs - your live card's bottom line takes turns with *AGG 3-2* and who's going
+  *THROUGH* as it stands, and the competition's board and your match-day show get a card for the tie: the aggregate
+  big, then the two legs. At the final whistle going through is celebrated even if you lost on the night, and a win
+  that isn't enough isn't. ESPN gives the aggregate on second legs only.
+- **Promotion and relegation lines** (Premium, Setup › Match day). Dotted lines on the full football tables: green
+  for going up, gold for the play-offs, red for going down, blue for Europe. In the last 12 games, while a round is
+  on, each line comes up close: the side just above and just below it, the gap, and their games. On the last day,
+  when a goal sends a side over a line, the board says so there and then: *HAR GOING UP*, *IRO PLAY-OFFS*. During your
+  own game only your own division's flips cut in. The Championship has six play-off places (3rd to 8th) from
+  2026-27.
+- **The play-off finals.** The three EFL play-off finals are treated as finals: the gold Rail and the day's card,
+  and with the premium pack the confetti finale says *PROMOTED!*
 """),
     ("playoffs", "The NBA and NHL playoffs", """
 One Premium switch, *The NBA and NHL playoffs* under **Setup › Match day and alerts**. It works from 14 April to

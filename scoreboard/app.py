@@ -1527,6 +1527,28 @@ class App:
         if cd is not None:
             cd.watcher(self.ctx).tick(self.boards)
 
+    # ---- the last day's lines (W87, the pack's zonelines.py): a side crosses one, there and then
+    def _lines_tick(self):
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "zone_lines", False) or self.ctx.spoiler() or self.display.width < 128:
+            return
+        from . import premium
+        zl = premium.module("zonelines")
+        if zl is None:
+            return
+        now = md.current()
+        mine = now[1].key if now and now[0] == "live" else ""
+        for b in self.boards:
+            if getattr(b, "kind", "") != "league" or not getattr(b, "enabled", True) or b.lg.sport != "soccer":
+                continue
+            if mine and mine != b.key:
+                continue                              # your own game's on in another competition: it keeps the panel
+            seq = zl.flip_due(self.ctx, b)
+            if seq:
+                from .bins import Frames
+                self.show_scene(Frames(zl.fit(seq, self.display.width, self.display.height)), "the line", "zonelines")
+                return
+
     # ---- the NBA and NHL playoffs (W74-W79, the pack's playoffs.py)
     def _playoffs_tick(self):
         """A background look at the playoffs for an NBA or NHL board that's on, and SUDDEN DEATH as each
@@ -2204,6 +2226,10 @@ class App:
         except Exception as e:
             log.debug("playoffs: %s", e)
         if self.screen_on():
+            try:
+                self._lines_tick()                   # a promotion or relegation line flips (W87)
+            except Exception as e:
+                log.debug("zone lines: %s", e)
             try:
                 self._new_year()
             except Exception as e:

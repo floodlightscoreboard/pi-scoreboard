@@ -231,6 +231,12 @@ SECTIONS = [
         (('matchDay', 'rivalry'), 'The rivalry index before a derby', 'bool',
          {'default': False, 'help': 'Against a club on your rivals list: a score out of 100, the head-to-head '
                                     'and the last six meetings'}),
+        (('matchDay', 'twoLegs'), 'Two-legged ties', 'bool',
+         {'default': False, 'help': "On a second leg: the aggregate and who's going through, live and on the "
+                                    "competition's board"}),
+        (('matchDay', 'zoneLines'), 'Promotion and relegation lines', 'bool',
+         {'default': False, 'help': 'Lines on the football tables, each line up close in the run-in, and a flash '
+                                    'when one flips on the last day'}),
         (('matchDay', 'cupDraw'), 'The cup draw reveal', 'bool',
          {'default': False, 'help': "When your team's next cup tie appears: the pot, the balls and the tie. Then "
                                     "the tie once an hour for 24 hours"}),
@@ -759,7 +765,7 @@ PREMIUM_PATHS = {
     "matchDay.playerCards": "theatre", "matchDay.weatherEffects": "theatre", "matchDay.bigMoments": "theatre",
     "matchDay.titleRace": "seasonstory", "matchDay.finalDay": "seasonstory", "matchDay.recordWatch": "seasonstory",
     "matchDay.rivalry": "seasonstory", "matchDay.cupDraw": "cupdraw", "matchDay.diamond": "diamond",
-    "matchDay.playoffs": "playoffs",
+    "matchDay.playoffs": "playoffs", "matchDay.zoneLines": "zonelines",
     "matchDay.lightsOut": "lightsout", "matchDay.lightsOutAfter": "lightsout",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}

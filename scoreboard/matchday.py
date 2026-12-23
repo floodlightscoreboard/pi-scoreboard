@@ -139,6 +139,8 @@ class MatchDay:
         self.diamond = cfg.get("diamond", False) is True and premium.module("diamond") is not None
         self.cup_draw = cfg.get("cupDraw", False) is True and premium.module("cupdraw") is not None
         self.lights_out = cfg.get("lightsOut", False) is True and premium.module("lightsout") is not None
+        self.two_legs = cfg.get("twoLegs", False) is True                # the aggregate on second legs (legs.py, W86)
+        self.zone_lines = cfg.get("zoneLines", False) is True and premium.module("zonelines") is not None      # W87
         self.playoffs = cfg.get("playoffs", False) is True and premium.module("playoffs") is not None  # W74-W79
         self.lights_after = duration(cfg.get("lightsOutAfter"), 150.0)
         self._cache = (-1e9, None)

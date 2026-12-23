@@ -11,6 +11,8 @@ T7 Big day          - an occasion: the gold Rail, the day's card, the title race
 T9 World Cup        - the Rugby World Cup 2027 cards with a made-up tournament
 T10 Playoffs        - the NBA and NHL playoffs cards with made-up teams: the series, a sweep, the bracket,
                       win it tonight, sudden death and the handshake line
+T11 The run-in      - made-up clubs: a two-legged tie, then (Premium) the lines, one flipping, and a
+                      play-off final's day card and finale
 T8 Almanac          - the Almanac's moment cards with sample text (milestone, streak, last meeting, On this day)
 T6 As It Stands     - live tables with a sample round: the Ladder sliding and a bonus pip, the window
                       and full table with arrows, the What You Need card, then a full-time Pulse
@@ -29,7 +31,7 @@ from .scenes import Live, Scene, Static
 
 # cards that show a premium feature (the module they need)
 PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs"}
-CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "panel": "Panel test",
+CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "t11": "The run-in", "panel": "Panel test",
          "qr": "QR code", "n": "Night pairs",
          "na": "Sin-bin timer options", "g": "Glance colours", "v": "Visitor glance test",
          "p": "Photo card (made-up clubs)"}
@@ -439,6 +441,41 @@ class _Styled(Scene):
         yield from Live(draw, self.seconds, self.delay).frames(w, h)
 
 
+def t11_scene(app) -> Scene:
+    """The end of a football season (W85-W87) with made-up clubs."""
+    from datetime import timedelta
+    from . import legs
+    from .bins import Frames
+    from .espn import Game, Team
+    from .leagues import LEAGUES
+    ctx = app.ctx
+    W, H = app.display.width, app.display.height
+    keep = design.style()
+    design.set_style("floodlight")
+    try:
+        out = [Static(_title(W, H, "THE RUN-IN", "SAMPLE"), 1.2)]
+        lg = LEAGUES["efl"]
+        har = Team(id="t11h", abbr="HAR", name="Harbour City", short_name="Harbour", color="1f6fd0", score="1")
+        iro = Team(id="t11i", abbr="IRO", name="Ironbridge", short_name="Ironbridge", color="c8102e", score="0")
+        now = ctx.clock.now()
+        g = Game(id="t11", start=now, state="in", detail="71'", clock="71'", period=2, home=har, away=iro,
+                 note="2nd Leg", agg={"home": 3, "away": 2}, round="promotion-semifinals")
+        legs._FIRST["t11"] = (2, 2)
+        out.append(Frames(legs.tie_frames(ctx, g, "efl", lg, ["Harbour City"], W, H)))
+        zl = premium.module("zonelines")
+        if zl is not None and W >= 128:
+            out += zl.sample_scenes(ctx, W, H)
+            from . import occasion as oc
+            f = Game(id="t11f", start=now + timedelta(hours=3), state="pre", detail="", clock="", period=0, home=har,
+                     away=iro, round="promotion-final")
+            o = oc.Occasion("final", "efl", lg, [f], f, title="PLAY-OFF FINAL", word="PROMOTED!")
+            out += [Static(oc.occasion_card(ctx, o, W, H), 4.0),
+                    oc.confetti_finale(o, har, "CHAMPIONSHIP PLAY-OFF FINAL", "PROMOTED!", W, H)]
+    finally:
+        design.set_style(keep)
+    return _Seq(out)
+
+
 class _Seq(Scene):
     def __init__(self, scenes):
         self.scenes = scenes
@@ -729,6 +766,8 @@ def scene(app, card: str, night: bool = False, seconds: float = 60.0) -> Scene:
         finally:
             design.set_style(keep)
         return _Seq(out)
+    if card == "t11":
+        return t11_scene(app)
     if card == "t10":
         from . import playoffs
         keep = design.style()

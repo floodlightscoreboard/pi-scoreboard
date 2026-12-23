@@ -173,6 +173,13 @@ class LeagueBoard(Board):
                     out = sbw.week_scenes(self.ctx, self.lg, self.width, self.height) + out
                 except Exception as e:
                     log.debug("super bowl week: %s", e)
+        md = getattr(self.ctx, "matchday", None)
+        if self.lg.sport == "soccer" and getattr(md, "two_legs", False) and design.floodlight() and not self.hide_fav:
+            from .. import legs                       # second legs: the aggregate and who's through (W86)
+            try:
+                out = out + legs.board_scenes(self)
+            except Exception as e:
+                log.debug("two legs: %s", e)
         if self.lg.sport in ("basketball", "hockey") and getattr(getattr(self.ctx, "matchday", None), "playoffs", False):
             po = premium.module("playoffs")           # the NBA and NHL playoffs (premium, W74-W79)
             if po is not None and not self.hide_fav:

@@ -660,8 +660,14 @@ class Celebrations:
             won = mine > theirs or (mine == theirs and bool(fav.winner) and not other.winner)
         except ValueError:
             won = fav.winner
+        tag = "FULL TIME"
+        if getattr(getattr(self.ctx, "matchday", None), "two_legs", False) and getattr(g, "agg", None):
+            from . import legs                       # a second leg: what counts is going through (W86)
+            t = legs.through(g)
+            if t is not None:
+                won, tag = t is fav, "THROUGH %d-%d" % (max(legs.aggregate(g)), min(legs.aggregate(g)))
         if won:
-            ev = self._event(g, league, sport, home_first, fav_home, "win", "WIN", "FULL TIME", fav_home)
+            ev = self._event(g, league, sport, home_first, fav_home, "win", "WIN", tag, fav_home)
             occ = getattr(self.ctx, "occasions", None)
             if occ is not None and hasattr(occ, "final_for"):
                 try:

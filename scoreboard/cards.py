@@ -513,7 +513,13 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
             sc = [p for p in plays if p.get("kind") in SCORING and p.get("kind") != "conversion"]
             turns = list(cards) + ([sc[-1]] if sc else [])
             pick = turns[int(t // 3) % len(turns)] if turns else None
-            if pick is not None and pick.get("kind") == "red":
+            tie = None
+            if getattr(mday, "two_legs", False) and getattr(g, "agg", None):       # AGG 3-2, HUL THROUGH (W86)
+                from . import legs
+                tie = legs.live_line(g, lg, t)
+            if tie:
+                line = tie
+            elif pick is not None and pick.get("kind") == "red":
                 line = [(surname(pick["player"]) + " ", c("INK")), (pick.get("clock") or "", c("QUIET"))]
                 chip = c("AGAINST")
             elif pick is not None:

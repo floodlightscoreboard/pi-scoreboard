@@ -13,6 +13,20 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.23.5", "Your score in the corner, while you slept and deadline day", [
+        "**Your score in the corner**: while your team plays, whatever else is on carries the score. It finds a clear corner, "
+        "and a goal grows out of it.",
+        "**While you slept** (Premium): last night's results in the morning, sunrise and all. For the NFL, the NBA and any "
+        "game that finishes after 23:00.",
+        "**The sin bin clock** (Premium): the card, ten minutes, and what it cost when he comes back.",
+        "**The turning point** (Premium): the moment the game turned, in the full-time report.",
+        "**Deadline day** (Premium): the transfer window closing on 1 February, and your club's deals as they're done.",
+        "**The results, typed out**: Saturday's scores letter by letter, seven goals spelt out.",
+        "**The Ryder Cup** (Premium) is ready for 2027: every pair, the board as it stands, and the winners' flag over the "
+        "whole panel.",
+        "All in Setup › Match day, each with *Show me*, and all switched off until you choose. Picking Recommended again "
+        "switches on the first four.",
+    ]),
     ("2026.12.23.4", "Match day builds, and your own highlights", [
         "**Two hours that build** (Premium): the build-up, team news, head to head, the ground fills, the last five. Your "
         "other boards and live games carry on until 30 minutes to go.",

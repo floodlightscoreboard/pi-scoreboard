@@ -367,6 +367,13 @@ class LeagueBoard(Board):
                     out.extend(tl.scenes(g, self.lg.sport, summ, self.live_favs, tv, hide, self.width))
                 except Exception as e:
                     log.debug("touchline %s: %s", g.id, e)
+            if new_card and not hide and self.lg.sport == "rugby" and getattr(mday, "bin_clock", False):     # W131 (Premium)
+                from .. import premium
+                sb_ = premium.module("sinbin")
+                try:
+                    out.extend(sb_.due(mday, g, self.key, self.lg, plays, self.live_favs))
+                except Exception as e:
+                    log.warning("sin bin %s: %s", g.id, e)
             if new_card and (tall is not None and tall.on(self.ctx)):              # 128x64: your game full height
                 out.append(tall.live_scene(self, g, plays, mday, mday.live_time, hide))
             elif new_card:

@@ -398,6 +398,8 @@ def serve(app, port: int):
                 self._json(200, {"set": pinmod.enabled(saved_config()), "devices": gate.count()})
             elif path == "/":
                 self._send(200, PAGE.encode(), "text/html; charset=utf-8")
+                if hasattr(app, "opened"):
+                    app.opened()                       # while you slept (W80): you're up
             elif path == "/frame.png" and parse_qs(urlparse(self.path).query).get("native"):
                 # Home's panel view: the frame at its own size (128x32 is about 600 bytes), drawn as dots on the
                 # phone. ?since=N answers 204 when nothing new has been shown since frame N.

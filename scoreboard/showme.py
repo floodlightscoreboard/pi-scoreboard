@@ -135,7 +135,57 @@ def _spins(app):
             yield app.ctx.matchday.live_frame(g, "epl", w["foot"], [], [har.abbr], i * 0.06), 0.06
 
 
+def _corner(app):
+    """Another board during your game: the corner, a goal growing out of it, then a full board and its strip."""
+    from . import corner, tables
+    from .cards import club_colour
+    w, har, iro, fen, cal = _world()
+    b = {"left": har.abbr, "right": iro.abbr, "lc": club_colour(har, "soccer"), "rc": club_colour(iro, "soccer"),
+         "rs": "0", "last": "DUBOIS 23'"}
+    page = render.canvas(W0, H0)
+    design.label(page, "NOW PLAYING", "0:40")
+    design.text(page, 1, 10, "UNDER THE LIGHTS", "data_bold", design.c("INK"))
+    design.box(page, 1, 31, 126, 31, design.c("RULE"))
+    design.box(page, 1, 31, 40, 31, design.c("LIVE"))
+
+    def put(goals: str, clock: str, lit: str = ""):
+        pic = corner.strip(dict(b, ls=goals, clock=clock), lit)
+        x, y, _, _ = corner.spot(page, pic.width, pic.height)
+        out = page.convert("RGB")
+        out.paste(pic, (x, y))
+        return out, (x, y, pic.width, pic.height)
+    yield put("0", "22'")[0], 2.0
+    for i in range(7):
+        yield put("1", "23'", "left" if i % 2 == 0 else "")[0], 0.16
+    img, r = put("1", "23'")
+    for i in list(range(1, 8)) + [7, 7, 7] + list(range(7, 0, -1)):
+        yield corner.grown(img, r, i / 7.0, b["lc"]), 0.05
+    yield img, 2.0
+    rows = [{"abbr": t.abbr, "name": t.short_name, "full_name": t.name, "id": t.id, "rank": i + 1, "played": "17", "won": "",
+             "drawn": "", "lost": "", "diff": "+%d" % (30 - 5 * i), "points": str(41 - 2 * i), "bp": "", "pf": "", "tries": ""}
+            for i, t in enumerate((fen, har, cal, iro))]
+    full = tables.window_frame("TABLE", rows, lambda q: [render.GREY], [har.abbr], W0, H0).convert("RGB")
+    b.update(ls="1", clock="24'")
+    yield full, 1.0
+    for k in [i / 6.0 for i in range(1, 7)]:
+        yield corner.lower(full, b, k), 0.05
+    yield corner.lower(full, b, 1.0), 2.4
+    for k in [i / 6.0 for i in range(5, -1, -1)]:
+        yield corner.lower(full, b, k), 0.05
+    yield full, 0.6
+
+
+def _typed(app):
+    from . import typedresults as tr
+    w, har, iro, fen, cal = _world()
+    ash, mor = w["teams"][4:6]
+    rows = [((tr._name(a, W0, tr._score(x, True)), x, tr._name(b, W0, tr._score(y, True)), y, 0 if a is har else -1),
+             tr._names(a, W0), tr._names(b, W0)) for a, x, b, y in ((har, 3, iro, 1), (fen, 0, cal, 0), (ash, 7, mor, 0))]
+    yield from tr.frames(rows, "SATURDAY", "16:52", w["foot"].short.upper())
+
+
 FREE: Dict[str, Callable] = {
+    "matchDay.cornerScore": _corner, "matchDay.typedResults": _typed,
     "matchDay.enabled": _kick_off, "matchDay.liveCard": _live_card, "glance.enabled": _edges, "matchDay.subsBoard": _subs,
     "matchDay.addedTimeBoard": _added, "matchDay.crowdCard": _crowd, "matchDay.sinBin": _sin_bin,
     "matchDay.twoLegs": _two_legs, "display.motion": _spins,

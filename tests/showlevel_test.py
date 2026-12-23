@@ -38,12 +38,15 @@ FIELDS = {".".join(map(str, p)): (kind, extra) for _, fs in settings.SECTIONS fo
 # ------------------------------------------------------------------ the levels
 off = {k for k, (kind, e) in FIELDS.items() if kind == "bool" and not e.get("default") and settings.premium_of(k.split("."))
        and settings.premium_of(k.split(".")) != "party"}
-check("the 35 extras are every Premium match-day switch that starts switched off %s" % (sorted(off ^ set(showlevel.EXTRAS)) or ""),
-      off == set(showlevel.EXTRAS) and len(showlevel.EXTRAS) == 35)
+check("the 39 extras are every Premium match-day switch that starts switched off %s" % (sorted(off ^ set(showlevel.EXTRAS)) or ""),
+      off == set(showlevel.EXTRAS) and len(showlevel.EXTRAS) == 39)
 n = {lv: sum(showlevel.wants(lv)[k] for k in showlevel.EXTRAS) for lv in showlevel.NAMES}
-check("Essential 0, Recommended 28, Full 35", n == {"essential": 0, "recommended": 28, "full": 35})
+check("Essential 0, Recommended 31, Full 39", n == {"essential": 0, "recommended": 31, "full": 39})
 check("Two-legged ties come on with the two bigger ones", [showlevel.wants(lv)["matchDay.twoLegs"] for lv in showlevel.NAMES] ==
       [False, True, True])
+check("...and so does the corner score; the typed results with Full only", [
+    (w["matchDay.cornerScore"], w["matchDay.typedResults"]) for w in map(showlevel.wants, showlevel.NAMES)] ==
+    [(False, False), (True, False), (True, True)])
 
 # ------------------------------------------------------------------ the groups
 md = [".".join(map(str, p)) for t, fs in settings.SECTIONS if t == "Match day" for p, *_ in fs]
@@ -51,7 +54,7 @@ paths = [p for g in showlevel.GROUPS for p in g["paths"]]
 check("every Match day setting is in one group, once %s" % sorted(set(md) - set(paths)), set(md) <= set(paths) and len(paths) == len(set(paths)))
 check("...and every setting in a group exists", all(p in FIELDS for p in paths))
 sizes = [sum(FIELDS[p][0] == "bool" for p in g["paths"]) for g in showlevel.GROUPS]
-check("10, 11, 8, 9, 3 and 4 switches, then the timing", sizes[:6] == [10, 11, 8, 9, 3, 4])
+check("10, 13, 10, 11, 3 and 4 switches, then the timing", sizes[:6] == [10, 13, 10, 11, 3, 4])
 match = next(g for g in settings.GROUPS if g["id"] == "match")
 check("the group's other sections are all still there", [s for g in showlevel.ALSO_HERE for s in g["sections"]] ==
       [s for s in match["sections"] if s != "Match day"])
@@ -85,7 +88,7 @@ check("one extra switched on already: your own mix, nothing changed", st["level"
 check("Home asks only when the pack's there", st["ask"] is PACK)
 showlevel.pick(cfg, data, "recommended")
 now = showlevel.state(load(), data)
-check("Recommended: 28 on, in one save, everything else as it was", now["level"] == "recommended" and now["on"] == 28
+check("Recommended: 31 on, in one save, everything else as it was", now["level"] == "recommended" and now["on"] == 31
       and load()["matchDay"]["liveCard"] is False and "# my board" in open(cfg).read() and "I like this one" in open(cfg).read())
 check("...and Home stops asking", not now["ask"])
 showlevel.undo(cfg, data)
@@ -93,7 +96,7 @@ back = load()
 check("Undo: just the one that was on", showlevel.values(back)["matchDay.stadium"] and sum(showlevel.values(back).values()) == 1
       and back["matchDay"]["liveCard"] is False)
 showlevel.pick(cfg, data, "full")
-check("Full show: all 35, and the free Two-legged ties", all(showlevel.values(load()).values()))
+check("Full show: all 39, and the three free ones", all(showlevel.values(load()).values()))
 showlevel.pick(cfg, data, "essential")
 check("Essential: none", not any(showlevel.values(load()).values()))
 try:
@@ -196,7 +199,7 @@ if PACK:
     check("...and undoes", ask("/api/showlevel", {"undo": True})[1]["level"] == "essential")
     code, page = ask("/show")
     check("the page: three levels, their pictures, the tour", code == 200 and all(x.encode() in page for x in
-          ("Essential", "28 of 35 extras", "Full show", "60-second tour")))
+          ("Essential", "31 of 39 extras", "Full show", "60-second tour")))
     pics = {lv: ask("/api/showlevel/picture.png?level=" + lv)[1] for lv in showlevel.NAMES}
     check("...three different pictures", all(p[:4] == b"\x89PNG" for p in pics.values()) and len(set(pics.values())) == 3)
     ask("/api/showlevel", {"later": True})

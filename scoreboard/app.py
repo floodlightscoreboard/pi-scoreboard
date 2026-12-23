@@ -1290,7 +1290,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1526,6 +1526,83 @@ class App:
         cd = premium.module("cupdraw")
         if cd is not None:
             cd.watcher(self.ctx).tick(self.boards)
+
+    # ---- your team has just won something (W84, reel.champion_frames): the season, straight after the celebration
+    def _champions_due(self) -> bool:
+        occ, md = self.ctx.occasions, getattr(self.ctx, "matchday", None)
+        crown = getattr(occ, "crowned", None) if occ is not None else None
+        if not crown or md is None or not getattr(md, "champions_reel", False):
+            return False
+        if time.monotonic() - crown["at"] > 3 * 3600:
+            occ.crowned = None
+            return False
+        return self.screen_on() and not self.ctx.spoiler() and self.display.width >= 128
+
+    def _champions_spot(self) -> bool:
+        if self.wake.is_set() or not self._champions_due():
+            return False
+        from . import reel
+        from .bins import Frames
+        crown, self.ctx.occasions.crowned = self.ctx.occasions.crowned, None
+        try:
+            seq = reel.champion_frames(self.ctx, crown, 128, 32)
+            from .playoffs import _centre
+            seq = _centre(seq, self.display.width, self.display.height)
+        except Exception as e:
+            log.warning("champions' reel: %s", e)
+            return False
+        self.current = "champions' reel"
+        self.play([Frames(seq)], transition=True, why=("reel", crown["team"], "champions", crown["title"]))
+        return True
+
+    # ---- the road to the Prem final (W82, the pack's roadto.py): its knockouts, read in the background
+    def _road_tick(self):
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "road", False):
+            return
+        from . import premium
+        rt = premium.module("roadto")
+        if rt is None:
+            return
+        lgs = {}
+        for b in self.boards:
+            if not getattr(b, "enabled", True):
+                continue
+            pairs = [(b.key, b.lg)] if getattr(b, "kind", "") == "league" else (
+                list(getattr(b, "leagues", []) or []) if getattr(b, "kind", "") == "countdown" else [])
+            lgs.update({lg.espn: lg for _, lg in pairs if lg.espn in rt.COMPS})
+        if lgs:
+            rt.knockouts(self.ctx).tick(list(lgs.values()))
+
+    def kick(self, side: str = "", made: bool = False, undo: bool = False) -> dict:
+        """A kick in the kicking competition, tapped on the phone (W83): kept, and shown on the panel."""
+        from . import premium
+        et = premium.module("extratime")
+        md = getattr(self.ctx, "matchday", None)
+        now = md.current() if md is not None else None
+        if et is None or not getattr(md, "road", False) or not now or now[0] != "live":
+            return {"ok": False, "error": "There's no kicking competition on."}
+        fx = now[1]
+        if et.phone(self.ctx, fx.game, fx.lg, self._game_plays(fx)) is None:
+            return {"ok": False, "error": "The kicks start once it's level after extra time."}
+        ks = et.tap(self.ctx, fx.game.id, side, made, undo)
+        from . import home
+        home.clear_cache()                                       # or the page's next look puts the old count back
+        if ks and not undo and not self.ctx.spoiler() and self.display.width >= 128:
+            from .bins import Frames
+            seq = et.fit(et.kick_frames(fx.game, fx.lg, ks, [fx.team]), self.display.width, self.display.height)
+            self.show_scene(Frames(seq), "the kicks", "extratime")
+        return {"ok": True, "kicks": et.phone(self.ctx, fx.game, fx.lg, self._game_plays(fx))}
+
+    def _game_plays(self, fx) -> list:
+        held = getattr(self.ctx.espn, "summary_held", None)
+        try:
+            data = held(fx.lg, fx.game.id) if held else {}
+            from .espn import _plays
+            comp = (((data.get("header") or {}).get("competitions") or [{}])[0]) or {}
+            return _plays({"keyEvents": data.get("keyEvents")} if data.get("keyEvents") else comp) or fx.game.plays
+        except Exception:
+            return fx.game.plays
 
     # ---- the last day's lines (W87, the pack's zonelines.py): a side crosses one, there and then
     def _lines_tick(self):
@@ -2150,6 +2227,8 @@ class App:
                 self.current = previous
         finally:
             self._celebrating = False
+        if self.ctx.occasions is not None and getattr(self.ctx.occasions, "crowned", None):
+            self._champions_spot()                   # you've just won something: straight into the reel (W84)
 
     def _watch_list(self):
         """What the live event engine looks after: league boards with your teams,
@@ -2221,6 +2300,10 @@ class App:
             self._cupdraw_tick()                     # the cup draw (W153): a background look at your cups
         except Exception as e:
             log.debug("cup draw: %s", e)
+        try:
+            self._road_tick()                        # the road to the Prem final (W82)
+        except Exception as e:
+            log.debug("road to the final: %s", e)
         try:
             self._playoffs_tick()                    # the NBA and NHL playoffs (W74-W79)
         except Exception as e:

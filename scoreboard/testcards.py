@@ -13,6 +13,8 @@ T10 Playoffs        - the NBA and NHL playoffs cards with made-up teams: the ser
                       win it tonight, sudden death and the handshake line
 T11 The run-in      - made-up clubs: a two-legged tie, then (Premium) the lines, one flipping, and a
                       play-off final's day card and finale
+T12 The Prem final  - made-up clubs: the semi-finals as they stand, the bus to Twickenham, what settles a
+                      level final, two kicks of a kicking competition and the champions' reel
 T8 Almanac          - the Almanac's moment cards with sample text (milestone, streak, last meeting, On this day)
 T6 As It Stands     - live tables with a sample round: the Ladder sliding and a bonus pip, the window
                       and full table with arrows, the What You Need card, then a full-time Pulse
@@ -30,8 +32,8 @@ from .design import box, c, text, text_centre, text_right
 from .scenes import Live, Scene, Static
 
 # cards that show a premium feature (the module they need)
-PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs"}
-CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "t11": "The run-in", "panel": "Panel test",
+PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs", "t12": "roadto"}
+CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "t11": "The run-in", "t12": "The Prem final", "panel": "Panel test",
          "qr": "QR code", "n": "Night pairs",
          "na": "Sin-bin timer options", "g": "Glance colours", "v": "Visitor glance test",
          "p": "Photo card (made-up clubs)"}
@@ -441,6 +443,24 @@ class _Styled(Scene):
         yield from Live(draw, self.seconds, self.delay).frames(w, h)
 
 
+def t12_scene(app) -> Scene:
+    """The Prem final (W81-W84) with made-up clubs: the pack's."""
+    from . import extratime, reel, roadto
+    from .bins import Frames
+    ctx = app.ctx
+    W, H = app.display.width, app.display.height
+    keep = design.style()
+    design.set_style("floodlight")
+    try:
+        out = [Static(_title(W, H, "THE PREM FINAL", "SAMPLE"), 1.2)]
+        if W >= 128:
+            out += roadto.sample_scenes(ctx, W, H) + extratime.sample_scenes(ctx, W, H)
+            out.append(Frames(roadto._centre(reel.sample_frames(ctx), W, H)))
+    finally:
+        design.set_style(keep)
+    return _Seq(out)
+
+
 def t11_scene(app) -> Scene:
     """The end of a football season (W85-W87) with made-up clubs."""
     from datetime import timedelta
@@ -766,6 +786,8 @@ def scene(app, card: str, night: bool = False, seconds: float = 60.0) -> Scene:
         finally:
             design.set_style(keep)
         return _Seq(out)
+    if card == "t12":
+        return t12_scene(app)
     if card == "t11":
         return t11_scene(app)
     if card == "t10":

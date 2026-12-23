@@ -875,6 +875,11 @@ def _half_time(g: "Game") -> bool:
     return d in ("HT", "HALFTIME") or "HALFTIME" in d
 
 
+def sport_half(half: float) -> bool:
+    """Rugby (40-minute halves), whose extra time is 20 minutes; football's is 30."""
+    return half <= 40
+
+
 class ClockFixer:
     """ESPN's rugby feeds (Champions Cup, Premiership...) sometimes leave the match
     clock at 1' for the whole game. For rugby and football, a minute that can't be
@@ -915,6 +920,8 @@ class ClockFixer:
         elapsed = (now - g.start).total_seconds() / 60.0
         if g.period >= 2 or (g.period == 0 and elapsed > half + 3 + BREAK_MIN):
             est = min(max(half + 1.0, elapsed - BREAK_MIN - 3), 2 * half + 10)
+            if g.period in (3, 4):                             # extra time: another break, then it runs on
+                est = min(max(2 * half + 1.0, elapsed - BREAK_MIN - 8), 2 * half + (20 if sport_half(half) else 30))
             period = g.period or 2
         else:
             est = max(1.0, min(elapsed, half + 3.0))

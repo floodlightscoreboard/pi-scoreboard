@@ -22,7 +22,8 @@ from .version import version
 PREMIUM_ROUTES = (("/almanac", "almanac"), ("/api/almanac", "almanac"), ("/api/reels", "almanac"),
                   ("/reel.gif", "almanac"), ("/api/party", "party"), ("/p", "party"), ("/api/profile", "profiles"),
                   ("/api/profiles", "profiles"), ("/api/recording", "profiles"),
-                  ("/api/watched", "profiles"), ("/api/tvsync", "tvsync"), ("/api/whileout", "programme"))
+                  ("/api/watched", "profiles"), ("/api/tvsync", "tvsync"), ("/api/whileout", "programme"),
+                  ("/api/kicks", "premfinal"))
 
 
 # Names a browser on the home network uses for the board. Anything else in a request's Host header
@@ -1016,6 +1017,8 @@ def serve(app, port: int):
                 return bins_post(self, u.path)
             if u.path == "/api/quiz":
                 return quiz_post(self)
+            if u.path == "/api/kicks":                       # the kicking competition, tapped on Home (W83)
+                return self._json(200, app.kick(q.get("side", [""])[0], q.get("made", ["0"])[0] == "1", "undo" in q))
             if u.path == "/api/showcase":                    # W163: the one-minute reel (Home › More)
                 return showcase_post(self)
             if u.path in ("/api/calibration", "/api/colours/test", "/api/kits", "/api/kits/preview", "/api/testcard"):

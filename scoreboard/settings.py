@@ -237,6 +237,12 @@ SECTIONS = [
         (('matchDay', 'zoneLines'), 'Promotion and relegation lines', 'bool',
          {'default': False, 'help': 'Lines on the football tables, each line up close in the run-in, and a flash '
                                     'when one flips on the last day'}),
+        (('matchDay', 'roadToFinal'), 'The Prem final: the road, extra time and the kicks', 'bool',
+         {'default': False, 'help': 'From the last four rounds: the semi-finals as they stand, each side’s road to '
+                                    'Twickenham, and what settles a level final'}),
+        (('matchDay', 'championsReel'), "The champions' reel", 'bool',
+         {'default': False, 'help': 'When your team wins a final or a title: the season again, straight after the '
+                                    'celebration'}),
         (('matchDay', 'cupDraw'), 'The cup draw reveal', 'bool',
          {'default': False, 'help': "When your team's next cup tie appears: the pot, the balls and the tie. Then "
                                     "the tie once an hour for 24 hours"}),
@@ -766,6 +772,7 @@ PREMIUM_PATHS = {
     "matchDay.titleRace": "seasonstory", "matchDay.finalDay": "seasonstory", "matchDay.recordWatch": "seasonstory",
     "matchDay.rivalry": "seasonstory", "matchDay.cupDraw": "cupdraw", "matchDay.diamond": "diamond",
     "matchDay.playoffs": "playoffs", "matchDay.zoneLines": "zonelines",
+    "matchDay.roadToFinal": "premfinal", "matchDay.championsReel": "almanac",
     "matchDay.lightsOut": "lightsout", "matchDay.lightsOutAfter": "lightsout",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}

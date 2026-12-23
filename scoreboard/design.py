@@ -182,6 +182,10 @@ IDENTITY = {
     "LIGHT_GLINT": (255, 200, 190), "CAR_TYRE": (14, 14, 16), "CAR_HUB": (110, 110, 118), "CAR_COCKPIT": (5, 5, 8),
     "CAR_BLUE": (47, 127, 224), "CAR_ORANGE": (232, 160, 32), "CAR_RED": (208, 48, 58), "CAR_GREEN": (32, 160, 112),
     "CAR_WHITE": (240, 240, 240), "CAR_BLACK": (20, 20, 20),
+    # the road to the final (W82-W84): the bus, the road, its signs, and the cup; extra time's lit step
+    "BUS_GLASS": (120, 175, 215), "ROAD_HILL": (8, 26, 16), "ROAD_VERGE": (20, 70, 34), "ROAD_TAR": (20, 20, 24),
+    "ROAD_LINE": (150, 150, 140), "SIGN_GREEN": (0, 88, 50), "SIGN_BROWN": (92, 50, 12), "CUP_BASE": (62, 42, 26),
+    "STEP_LIT": (34, 28, 8),
     # the lines in a football table (W87): up, the play-offs, down
     "LINE_UP": (40, 200, 90), "LINE_PLAYOFF": (255, 190, 40), "LINE_DOWN": (255, 60, 50), "LINE_EUROPE": (70, 130, 255),
     # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line

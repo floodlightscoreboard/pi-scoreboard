@@ -13,13 +13,18 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.23.2", "The end of the football season: two legs, the lines, the play-off finals", [
+    ("2026.12.23.2", "The run-in: two legs, the lines, the play-off finals and the Prem final", [
+        "**The Prem final** (Premium, Setup › Match day): the semi-finals as they stand, each side's team bus to "
+        "Twickenham, and what settles a level final. Test card T12.",
+        "**The kicking competition**: tap each kick on Home and the panel plays it.",
+        "**The champions' reel** (Premium): win something, and the celebration runs into your season.",
+        "League finals now say *CHAMPIONS*, not cup winners.",
         "**Two-legged ties** (Setup › Match day): the aggregate and who's going through, in time for the Carabao Cup "
         "semi-finals. Going through is celebrated even if you lose on the night.",
         "**Promotion and relegation lines** (Premium, Setup › Match day): on the football tables, up close in the "
         "run-in, and a flash when one flips on the last day.",
         "**The EFL play-off finals** are finals now: gold on the day, and *PROMOTED!* at the end (Premium).",
-        "Test card T11 shows them all with made-up clubs.",
+        "Test card T11 shows the football ones with made-up clubs.",
     ]),
     ("2026.12.23.1", "The NBA and NHL playoffs, ready for April", [
         "**The NBA and NHL playoffs** (Premium, Setup › Match day): each series game by game, the bracket, "

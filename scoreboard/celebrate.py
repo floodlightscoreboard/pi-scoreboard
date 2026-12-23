@@ -661,6 +661,12 @@ class Celebrations:
         except ValueError:
             won = fav.winner
         tag = "FULL TIME"
+        if sport == "rugby" and mine == theirs and not fav.winner and not other.winner:
+            from .results import knockout                # level after extra time: the most tries wins it (W83)
+            from .tablerules import tries_in
+            t = tries_in(g.plays)
+            if knockout(getattr(g, "note", "")) and t.get(fav.id, 0) > t.get(other.id, 0):
+                won, tag = True, "WON ON TRIES"
         if getattr(getattr(self.ctx, "matchday", None), "two_legs", False) and getattr(g, "agg", None):
             from . import legs                       # a second leg: what counts is going through (W86)
             t = legs.through(g)

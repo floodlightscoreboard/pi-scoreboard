@@ -143,6 +143,9 @@ body.islive #lglab{display:none}
 .fr:first-child{border-top:0}
 .fr .t{font-size:13px;color:var(--t2)}
 .fr .m{min-width:0}
+.krow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;margin:8px 0}
+.krow .ghost{padding:0 14px}.krow .nxt{border-color:var(--gold,#ffbe28)}
+.kmarks{display:flex;flex-wrap:wrap;gap:4px}.kmarks i{font-style:normal;font-weight:700}.kmarks .in{color:#28dc5a}.kmarks .out{color:#ff5a4a}
 .fr .m b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .m small{display:block;font-size:12px;color:var(--t3)}
 .fr .onnow{font-size:12px;font-weight:700;color:var(--live)}
@@ -221,6 +224,7 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <section class="hero o3" id="livehero" aria-label="Your game" hidden>
 <p class="glab" id="lglab"></p>
 <div class="fx" id="lfx"></div>
+<div id="kicks" class="prem" role="group" aria-label="The kicking competition" hidden></div>
 <div class="tvl" id="tvl"></div>
 <button class="saw prem" id="saw" onclick="saw()">Just saw it on TV</button>
 <button class="saw" id="kwatched" onclick="recw(this)" hidden>Watched</button>
@@ -477,6 +481,7 @@ function paint(){if(!S)return;
  if(g&&g.state==='live'){$('lglab').innerHTML='<span class="live">'+esc(g.label)+'</span><span>'+esc([g.league,g.tv].filter(Boolean).join(' · '))+'</span>';
   const hid=g.hidden||!!S.spoiler;const sc=hid?'<div class="mid"><div class="cd">Hidden</div></div>':'<div class="big n"><span class="'+(g.left.mine?'you':'')+'">'+esc(g.left.score||'0')+'</span><i>-</i><span class="'+(g.right.mine?'you':'')+'">'+esc(g.right.score||'0')+'</span></div>';
   setHTML($('lfx'),teamBox(g.left,false)+sc+teamBox(g.right,true));
+  drawKicks(g.kicks);
   /* a game you're recording: you're not watching it live, so no TV keys; Watched is what you'll want */
   const rec=!!g.recorded;for(const id of ['saw','tvkeys','tvl','tvnote'])$(id).hidden=rec;
   const kw=$('kwatched');kw.hidden=!rec;kw.dataset.id=g.id;kw.className='saw'+(PEND.recl==='sending'?' sending':'');
@@ -497,6 +502,17 @@ function paint(){if(!S)return;
  /* the folded sections */
  drawRec(S.recording,S.recordable);drawPredict();if(WK&&!WK.loading)drawWeek();$('setupban').classList.toggle('show',S.setup===false);
  if(JSON.stringify(S.boards)!==ALLK){ALLK=JSON.stringify(S.boards);drawAll()}}
+let KICKK='';
+function drawKicks(k){const el=$('kicks');el.hidden=!k;if(!k){KICKK='';return}
+ const key=JSON.stringify([k,PEND.kick]);if(key===KICKK)return;KICKK=key;
+ const row=s=>'<div class="krow"><b>'+esc(s.abbr)+' '+s.score+'</b><span class="kmarks" aria-label="'+s.marks.filter(Boolean).length+' of '+s.marks.length+'">'+s.marks.map(m=>'<i class="'+(m?'in':'out')+'">'+(m?'✓':'✕')+'</i>').join('')+
+  '</span><button type="button" class="ghost'+(k.next===s.side&&!k.won?' nxt':'')+'" onclick="kick(\\''+s.side+'\\',1)">Good</button><button type="button" class="ghost" onclick="kick(\\''+s.side+'\\',0)">Missed</button></div>';
+ el.innerHTML='<p class="note">'+(k.won?esc(k.won)+' win the kicking competition.':'Still level after extra time? Tap each kick as it’s taken: the panel shows it.')+'</p>'+k.sides.map(row).join('')+
+  (k.count?'<button type="button" class="ghost" onclick="kick(\\'\\',0,1)">Undo the last kick</button>':'')}
+async function kick(side,made,undo){if(PEND.kick==='sending')return;PEND.kick='sending';
+ try{const r=await fetch('/api/kicks?'+(undo?'undo=1':'side='+side+'&made='+made),{method:'POST'});const j=await r.json();
+  if(!j.ok)toast(j.error||'That didn’t reach the board');else if(H&&H.game){H.game.kicks=j.kicks}}catch(e){toast('That didn’t reach the board')}
+ delete PEND.kick;paint();homeSoon()}
 function drawPredict(){const P=H&&H.predictions;const el=$('predict');el.hidden=!(P&&P.on);exSum();if(!P||!P.on)return;
  $('prh').textContent='Prediction league '+(P.season||'');
  const R=P.rounds||[];

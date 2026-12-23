@@ -453,6 +453,10 @@ FIELD_HELP: Dict[str, str] = {
                         "See [the end of the football season](#t-runin).",
     "matchDay.zoneLines": "**Promotion and relegation lines** (Premium): on the tables, up close in the run-in, and a "
                           "flash when one flips on the last day. See [the end of the football season](#t-runin).",
+    "matchDay.roadToFinal": "**The Prem final** (Premium): the semi-finals as they stand, the road to Twickenham, extra "
+                            "time and the kicking competition. See [the Prem final](#t-premfinal).",
+    "matchDay.championsReel": "**The champions' reel** (Premium): your team's season straight after it wins something. "
+                              "See [the Prem final](#t-premfinal).",
     "matchDay.playoffs": "**The NBA and NHL playoffs** (Premium): each series, the bracket, sudden death and the "
                          "handshake line, from mid-April. See [the playoffs](#t-playoffs).",
     "matchDay.lightsOut": "**F1: lights out** (Premium): the start of each Grand Prix, then who gained on lap 1. "
@@ -1404,6 +1408,33 @@ Test card **T11** on the Colours and tests page plays these with made-up clubs.
 - **The play-off finals.** The three EFL play-off finals are treated as finals: the gold Rail and the day's card,
   and with the premium pack the confetti finale says *PROMOTED!*
 """),
+    ("premfinal", "The Prem final, extra time and the champions' reel", """
+Test card **T12** on the Colours and tests page plays all of this with made-up clubs. Two switches, both under
+**Setup › Match day** and off to start with.
+
+*The Prem final: the road, extra time and the kicks*:
+
+- **The last four rounds**: the Prem's board opens with the semi-finals as they stand - first against fourth, second
+  against third - and who's fifth and how far off. While a round is on it moves with the live table.
+- **Semi-finals and final week**: the two semi-finals with their scores and the finalists as they come through. Then
+  the countdown to the final, and each finalist's team bus down the road to Twickenham, past its season's signs: the
+  league, the semi-final, and *THE HOLDERS · BACK-TO-BACK?* for the champions. On the day both buses are in the
+  match-day show. The board knows Saints won in June 2026 and remembers each final it sees after that.
+- **Extra time**: a level semi-final or final plays ten minutes each way, then the side with more tries goes through,
+  then a kicking competition. The board shows *WHAT SETTLES IT* with the try count, and your live card takes turns
+  with *TRIES 4-3* and who'd win on them.
+- **The kicks**: three kickers and six kicks a side, then sudden death. ESPN isn't known to send them, so once the
+  game's level in extra time, your game on the **Home** page gets **Good** and **Missed** buttons for each side. Tap
+  each kick as you see it: the panel plays it, then shows both sides' kicks and whose is next. **Undo the last kick**
+  takes a slip back.
+
+*The champions' reel*: when your team wins a final or a title, the celebration runs straight into about a minute of
+the season: the cup in your colours, the wins at pace with their biggest moments, the road to the trophy, and the
+confetti. It needs the Almanac, which has the results.
+
+Finals are called what they are: *PREM FINAL*, *GRAND FINAL*, *EUROPEAN FINAL*, and league winners are *CHAMPIONS*,
+not cup winners.
+"""),
     ("playoffs", "The NBA and NHL playoffs", """
 One Premium switch, *The NBA and NHL playoffs* under **Setup › Match day and alerts**. It works from 14 April to
 1 July; until then, test card **T10** on the Colours and tests page plays every card with made-up teams.
@@ -2075,7 +2106,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"playoffs", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

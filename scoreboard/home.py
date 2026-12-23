@@ -75,10 +75,12 @@ def _sticky_boards(app):
 
 def live_games(app) -> List[tuple]:
     """Your games in progress as the panel has them: [(game, league key, League, board)]."""
-    out = []
+    out, guests = [], getattr(app.ctx, "guests", None)
     for b in _sticky_boards(app):
         try:
             for g in b.fav_live():
+                if guests is not None and guests.theirs(g) is not None:
+                    continue                             # (a guest's: their game, not yours)
                 out.append((g, getattr(b, "key", ""), b.lg, b))
         except Exception as e:
             log.debug("home live %s: %s", getattr(b, "name", "?"), e)
@@ -363,6 +365,8 @@ def _showing(app) -> str:
         return "your game is on the panel"
     if what == "matchday":
         return "the match-day show is on the panel"
+    if what == "room":
+        return "%s is on the panel" % (app.current or "a game")
     if board is not None:
         try:
             from .settings import board_title

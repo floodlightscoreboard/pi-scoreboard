@@ -234,7 +234,8 @@ class Glance:
             log.debug("glance: %s", e)
         self._state = st
         corner = getattr(self.app, "corner", None)       # your score in the corner reads the same games (W144)
-        if corner is not None and corner.enabled:
+        guests = getattr(self.app.ctx, "guests", None)
+        if corner is not None and (corner.enabled or (guests is not None and guests.rows)):
             window = window or self._in_window()
             try:
                 corner.read()

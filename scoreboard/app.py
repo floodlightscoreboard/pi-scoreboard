@@ -86,6 +86,8 @@ class Context:
         self.deadline = make("deadline", "DeadlineDay", self, self.data_dir)    # deadline day (W39)
         self.seen = make("seen", "Seen", self, self.data_dir)               # how you saw each game (W25, W26)
         self.yours = make("yourseason", "YourSeason", self)                 # when those and the season chart play (W22)
+        self.sweeps = make("sweepstake", "Sweeps", self, self.data_dir)     # who drew who (W40)
+        self.guests = make("guests", "Guests", self, self.data_dir)         # a visitor's club, till midnight (W164)
         from .flight import FlightRecorder
         self.flight = FlightRecorder(self.data_dir)            # what was shown, and why (audit P0.1)
         self.flight.ctx = self
@@ -297,6 +299,9 @@ class App:
             pass
         from . import premium, showlevel
         self._tour_due = showlevel.first_unlock(self.ctx.data_dir, premium.installed())    # Premium's just arrived
+        if self.ctx.guests is not None:
+            self.ctx.guests.app = self
+            self.cfg = self.ctx.guests.overlay(self.cfg)         # whoever was here when it restarted still is
         self.boards = build_boards(self.cfg, self.ctx, strict=False)
         if self.ctx.board_errors and not self.config_error:
             self.config_error = "; ".join(self.ctx.board_errors)
@@ -370,12 +375,13 @@ class App:
         yt = self.ctx.yourteams
         # Your teams (P1.3). With the list, your national teams are your teams like your clubs;
         # without it (an old config) they keep the old behaviour: TV Sync only.
-        mine = list(dict.fromkeys(favs + [b.team for b in self.boards if b.kind == "countdown"
-                                          and getattr(b, "team", "")]))
+        guests = self.ctx.guests.keys() if self.ctx.guests is not None else []
+        mine = list(dict.fromkeys([t for t in favs if t not in guests] + [b.team for b in self.boards if b.kind == "countdown"
+                                                                          and getattr(b, "team", "")]))
         if not yt.from_list:
             mine = [t for t in mine if t not in yt.nationals()]
-        self._mine = self.ctx.mine = mine
-        self.ctx.tvsync.set_favourites([t for t in mine if yt.on(t, "tvSync")])
+        self._mine = self.ctx.mine = mine                      # (yours: a guest's club isn't kept in anything)
+        self.ctx.tvsync.set_favourites([t for t in mine if yt.on(t, "tvSync")] + guests)
         self.ctx.tvsync.set_watching([] if yt.from_list else
                                      [getattr(self.ctx, "six_team", ""), getattr(self.ctx, "rwc_team", "")])
         self.ctx.tvsync.party = self.ctx.party
@@ -398,7 +404,7 @@ class App:
             self.ctx.occasions.configure(self.cfg.get("occasions"), list(mine))
             self.ctx.occasions.show = self.show_scene
             rivals = list(self.ctx.occasions.rivals)
-        self.ctx.director.configure(self.cfg.get("director"), list(mine), rivals)
+        self.ctx.director.configure(self.cfg.get("director"), list(mine) + guests, rivals)
         self.ctx.alerts.rivals = list(rivals)                  # rival watch (premium: rivals come with Occasions)
         self.ctx.events.rivals = list(rivals)
         self.ctx.profiles.configure(self.cfg.get("profiles"))
@@ -458,6 +464,9 @@ class App:
         if getattr(self.ctx, "quiz", None) is None:
             from .quiz import Quiz
             self.ctx.quiz = Quiz(os.path.join(self.ctx.data_dir, "quiz.json"))                   # W44
+        if getattr(self.ctx, "room", None) is None:
+            from .room import Room
+            self.ctx.room = Room(self, self.ctx.data_dir)        # the games room: darts, pool, the arcade (round 3)
         if getattr(self.ctx, "touchline", None) is None:
             from .touchline import Touchline
             self.ctx.touchline = Touchline()             # the sub board, added time, the crowd (W01/W02/W04)
@@ -842,6 +851,9 @@ class App:
                 self.screen_override = None
             else:
                 return self.screen_override
+        if not sched:
+            room = getattr(self.ctx, "room", None)      # still playing at closing time: the last leg gets finished
+            return room is not None and room.on()
         return sched
 
     def _maybe_reload(self):
@@ -854,6 +866,8 @@ class App:
         self._mtime = m
         try:
             new = cfgmod.load(self.config_path)
+            if self.ctx.guests is not None:
+                new = self.ctx.guests.overlay(new)           # guest mode: their clubs beside yours, never in the file
             boards = build_boards(new, self.ctx)
         except Exception as e:
             log.error("config.yaml has a problem, keeping the old settings: %s", e)
@@ -892,7 +906,7 @@ class App:
         if not looks.on() or getattr(self, "_celebrating", False) or self._clean:
             return img
         now = getattr(self, "_now", None)
-        if now and now[0] == "halftime":
+        if now and now[0] in ("halftime", "room"):
             return img
         return looks.frame(img, self._look_kind())
 
@@ -969,7 +983,7 @@ class App:
             corner.begin(why[0] or "?")
         try:
             from . import looks
-            if looks.on() and not self._clean:   # Teletext's page number and page search (W47)
+            if looks.on() and not self._clean and why[0] != "room":   # Teletext's page number and page search (W47)
                 scenes = looks.begin(self._now, list(scenes), why, self.display.width, self.display.height, self.ctx)
             self._play(scenes, transition)
         finally:
@@ -1079,9 +1093,10 @@ class App:
             # wait out the frame, but break off for a goal / try celebration
             end = last + delay
             quick = delay is not None and delay <= AHEAD
+            direct = getattr(scene, "direct", False)      # a game: never a picture ahead of the taps
             corner = getattr(self, "corner", None)
             bug = corner.tick() if corner is not None else ()
-            if quick:
+            if quick and not direct:
                 ahead = next(frames, done)           # draw the next frame while this one is up
             while True:
                 left = end - time.monotonic()
@@ -1104,7 +1119,7 @@ class App:
                 if not self._celebrating and not self._clean and self.ctx.celebrations.pending():
                     self._celebrate()
                     break
-                if self._message and self.current not in ("message", "preview"):
+                if self._message and self.current not in ("message", "preview") and not self._room_quiet():
                     self._show_message()
                     break
             now = time.monotonic()
@@ -1390,7 +1405,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("champions", "breaking", "deadline", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "breaking", "deadline", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "sweep", "guests", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1493,20 +1508,134 @@ class App:
             kind = name = key = "almanac"
         return bool(al.enabled and self.ctx.profiles.allows(_Kind()) and al.spot(self.ctx.spoiler()) is not None)
 
-    # ---- quiz night (W44, quiz.py): back on the panel after anything that interrupted it
-    def _quiz_due(self) -> bool:
-        q = getattr(self.ctx, "quiz", None)
-        return q is not None and q.on and self.screen_on()
+    # ---- the games room (room.py) and quiz night (W44, quiz.py): yours until you end it, or your team kicks off
+    def _own_live(self) -> list:
+        """(board, game) for each of your teams' games being played (not a guest's)."""
+        out, guests = [], getattr(self.ctx, "guests", None)
+        for b in self._sticky_boards():
+            try:
+                out += [(b, g) for g in b.fav_live() if guests is None or guests.theirs(g) is None]
+            except Exception as e:
+                log.debug("live check %s: %s", b.name, e)
+        return out
 
-    def _quiz_spot(self) -> bool:
-        if self.wake.is_set() or not self._quiz_due():
+    def _all_half_time(self, live=None) -> bool:
+        from .cards import is_half_time
+        live = self._own_live() if live is None else live
+        return bool(live) and all(is_half_time(g) for _, g in live)
+
+    def room_waits(self) -> bool:
+        """A game you're playing at home waits while your team plays: until half time (once its story has been
+        told) or full time. Not when it was asked for anyway, or the score's hidden."""
+        room = getattr(self.ctx, "room", None)
+        if self.ctx.spoiler() or (room is not None and room.anyway()):
             return False
-        from .quiz import QuizScene
-        self.current = "quiz night"
-        self.play([QuizScene(self.ctx.quiz)], transition=True, why=("quiz", "quiz night", "quiz", "run from a phone"))
+        live = self._own_live()
+        if not live:
+            return False
+        if self._all_half_time(live):
+            br = self._break()
+            return br is not None and not self._break_state(br[0].game)["told"]
         return True
 
-    # ---- weather warnings and floods (W57, wxwarn.py)
+    def room_break(self) -> bool:
+        """Something the display loop itself has to do: settings saved, the screen switched off, a board asked
+        for. The game on the panel steps aside for it and comes straight back."""
+        if self._interrupt() or self.stopping or not self.screen_on():
+            return True
+        self._apply_brightness()
+        try:
+            return os.path.getmtime(self.config_path) != self._mtime
+        except OSError:
+            return False
+
+    def room_ready(self) -> bool:
+        """Is there a game (or a quiz) to put on the panel now?"""
+        room, quiz = getattr(self.ctx, "room", None), getattr(self.ctx, "quiz", None)
+        return ((room is not None and room.on()) or (quiz is not None and quiz.on)) and not self.room_waits()
+
+    def _room_quiet(self) -> bool:
+        """A game of reactions is on: nothing goes over it, and news waits."""
+        room = getattr(self.ctx, "room", None)
+        return bool(self._now and self._now[0] == "room" and room is not None and room.game is not None and room.game.quiet)
+
+    def _half_time_offer(self) -> None:
+        """Penalties at half time of your game, if that's switched on (Home › Games) and nothing else is being
+        played: the code goes up for a minute, and it starts when somebody scans it (W42)."""
+        room = self.ctx.room
+        if room.game is not None or not room.d["prefs"].get("pensHalfTime") or not premium.installed() or self.display.width < 128:
+            return
+        live = self._own_live()
+        if not self._all_half_time(live) or self.room_waits():
+            return
+        gid = live[0][1].id
+        if room.d["prefs"].get("pensOffered") == gid:
+            return
+        room.d["prefs"]["pensOffered"] = gid
+        room.start("pens", [], {"lobby": True})
+
+    def _sweep_due(self) -> bool:
+        """Your sweepstake (W40): who plays who, the table with your names on it, who's still in."""
+        sw = self.ctx.sweeps
+        return sw is not None and self.display.width >= 128 and self._period() != "ember" and sw.due() is not None
+
+    def _sweep_spot(self) -> bool:
+        sw = self.ctx.sweeps.due()
+        if sw is None or self.wake.is_set():
+            return False
+        from .gamekit import Paged
+        self.ctx.sweeps.shown(sw)
+        self.current = "your sweepstake"
+        self.play([Paged(self.ctx.sweeps.pages(sw))], transition=True, why=("sweep", "your sweepstake", "sweep:" + sw["id"], sw["name"]))
+        return True
+
+    def _guests_due(self) -> bool:
+        g = self.ctx.guests
+        return g is not None and self.display.width >= 128 and self._period() != "ember" and g.due()
+
+    def _guests_spot(self) -> bool:
+        if self.wake.is_set():
+            return False
+        self.current = "guests"
+        self.play(self.ctx.guests.scenes(), transition=True, why=("guests", "guests", "guests", "guest mode"))
+        return True
+
+    def _room_round(self) -> bool:
+        if getattr(self.ctx, "room", None) is not None:
+            self._half_time_offer()
+        room, quiz = getattr(self.ctx, "room", None), getattr(self.ctx, "quiz", None)
+        playing = room is not None and room.on()
+        if not playing and not (quiz is not None and quiz.on):
+            self.__dict__["_room_was"] = None
+            return False
+        if self.room_waits():
+            self.__dict__["_room_was"] = "waiting"          # your team's on
+            return False
+        if self.__dict__.get("_room_was") == "waiting" and self._match_day_due():
+            hit = self.ctx.matchday.takeover()
+            if hit and hit[0] == "post":
+                self.__dict__["_room_was"] = "reported"     # the full-time report has its go, then the game's back
+                return False
+        what = room.label() if playing else "quiz night"
+        fresh, self.__dict__["_room_was"] = self.__dict__.get("_room_was") != what, what
+        self.current = what
+        self._now = ("room", None)
+        self.skip = False
+        self.wake.clear()
+        self._celebrate()
+        if self._message and not self._room_quiet():
+            self._show_message()
+            self.current = what
+        if playing:
+            from .room import RoomScene
+            scene, why = RoomScene(self, room), ("room", what, "room", "run from a phone")
+        else:
+            from .quiz import QuizScene
+            scene, why = QuizScene(quiz, self), ("quiz", "quiz night", "quiz", "run from a phone")
+        self.play([scene], transition=fresh, why=why)
+        self.wake.clear()
+        return True
+
     def _warnings_due(self) -> bool:
         w = getattr(self.ctx, "wxwarn", None)
         return w is not None and self.screen_on() and self._period() != "ember" and w.card_due(time.monotonic())
@@ -1698,6 +1827,16 @@ class App:
         """Straight after it: the clip into the scrapbook, a fact about the scorer with the mascot's backflip,
         and a new sticker."""
         md, ctx = self.ctx.matchday, self.ctx
+        guests = ctx.guests
+        for ev in played if guests is not None else ():       # a guest's club: said so, and nothing of theirs is kept
+            r = guests.of_event(ev)
+            if r is not None and ev.kind in ("score", "win"):
+                from .gamekit import Shown
+                from .guests import colour, thats_for
+                word = "WINNERS" if ev.kind == "win" else (ev.what or "SCORE").split("+")[0]
+                self.play([Shown(lambda: thats_for(r["name"], colour(r), word if len(word) < 9 else "SCORE"))],
+                          why=("celebration", "for a guest", "", "guest mode"))
+                return
         mine = [ev for ev in played if ev.kind == "score"]
         clip = None
         try:
@@ -1792,6 +1931,10 @@ class App:
         self._deadline_tick()
         if self.ctx.yours is not None:
             self.ctx.yours.tick()
+        if self.ctx.sweeps is not None:
+            self.ctx.sweeps.tick()
+        if self.ctx.guests is not None:
+            self.ctx.guests.tick()
 
     # ---- your ticket on the day, the season chart and when you watch (W22, W25, W26: the pack's yourseason.py)
     def _yours_due(self) -> bool:
@@ -2601,7 +2744,7 @@ class App:
         return True
 
     def _banner_on(self) -> bool:
-        if self._clean:
+        if self._clean or self._room_quiet():
             return False
         if self._now and self._now[0] == "live" and self.ctx.director.on() \
                 and self.ctx.alerts.during_yours == "corner":
@@ -2677,6 +2820,8 @@ class App:
         alert leagues, and your countdown teams' competitions."""
         ev = self.ctx.events
         ev.favs = list(getattr(self, "_mine", None) or self.ctx.tvsync.favs)
+        if self.ctx.guests is not None:
+            ev.favs = list(dict.fromkeys(ev.favs + self.ctx.guests.keys()))
         ev.reset_watch()
         for b in self.boards:
             if not b.enabled:
@@ -2964,8 +3109,9 @@ class App:
             seen = self._celebrations
             self._celebrate()
             done = False
-            if self._break() is not None:
-                return True                  # half time: its story (the next pass), then your boards
+            self._half_time_offer()
+            if self._break() is not None or self.room_ready():
+                return True                  # half time: its story (the next pass), then your boards (or your game)
             for scene in sticky:             # score card, then the match ticker
                 if self._celebrations != seen:
                     break                    # made before the goal, or before the final whistle: make them again
@@ -3228,6 +3374,12 @@ class App:
             self._hold_round()
             return
         self._tour_once()
+        try:
+            if self._room_round():               # darts, pool, the arcade, quiz night: until your team plays
+                return
+        except Exception:
+            self._problem("the games room", mark=True)
+            self._sleep(2.0)
         # a favourite playing live takes over (see _live_mode)
         try:
             if not self._break_all:

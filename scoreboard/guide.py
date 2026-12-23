@@ -48,7 +48,7 @@ other settings open in Setup, and the guide's answers open to read. On a compute
 
 | Place | What it's for |
 |---|---|
-| **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. |
+| **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. **Games** has the [darts scorer](#t-play), quiz night and the rest of the games room. |
 | **Setup** | The rules the board keeps, in eight groups: **Teams**, **Boards and rotation** (your boards first, each competition with its crest: **+ Add a board**, ▲ ▼ to reorder, open one for its options, **Duplicate** or **Remove** it; a removal can be undone for ten minutes), **Modes** (what each does, and the schedule), **TV Sync**, **Panel look** (the style, calibration with a preview, test cards, and links to **Crests**, **Colours and tests** and the **Gallery**), **Match day and alerts**, **Night and power** and **Advanced** (the PIN, the panel's size, wiring and refresh). Each group says what it's set to, saves as you change it, and has a **?**; tap a section's heading to fold it away (the board remembers which are open on that phone or computer). **Run setup again** walks through your panel, teams, town and boards in five steps. See [Setup](#t-setup). |
 | **Health** | Three tabs. **Status**: the board's status as the title (*All good*, or what's wrong now, with a line saying why and what the board does meanwhile), temperature and power, the data sources (one line when they're all answering; one that isn't gets its own row), recent problems and the log, what the board showed, the Pi, the backup, and the restart buttons at the bottom. **Updates**: install a new version (from GitHub or a zip), go back one, What's new and Premium. **Checks**: results and tables, smoothness and its panel tests, the 72-hour run, the Director, match recordings and the phone shortcuts, each one line with its result; tap it for the detail. The tab gets a dot when a check needs a look. The small light beside search at the top of every page shows the same status: green, amber or red; tap it to open Health. |
 
@@ -1022,8 +1022,86 @@ have only one or two sporting moments, so on some days it's only the birthday.
 
 Text from Wikipedia, under CC BY-SA 4.0.
 """),
+    ("play", "Home › Games: how it works, and the darts scorer", """
+**Home › Games** turns the board into the scoreboard for whatever you're playing at home. Add the names of everybody who
+plays at your house, tap who's playing (in the order they'll throw), and **Start**. It stays on the panel until you end it.
+
+- **Other phones** join by scanning the code on the board: no app, on your Wi-Fi, and nothing leaves the house. A scanned
+  phone sees the game and nothing else of the control page. With a [Control page PIN](#t-pin) the code is its pass. Each
+  code is good for 12 hours.
+- **Your team comes first.** When their game kicks off, yours waits; it's back at half time (once the first half's story
+  has been told) and after the full-time report. *Put it on now anyway* overrules that.
+- **Leave it for 25 minutes** and the board goes back to its boards. The game is kept: tap anything and it's back. A
+  restart doesn't lose it either.
+- **Still playing when the screen's due to go off?** It stays on until you've finished.
+- **House table**: won and lost at each game this year, at the bottom of the page. *Undo* takes a result out again.
+  Taking a name off the list keeps its results.
+
+**Darts** (free): start from 501, 301, 701 or 170, best of any number of legs, for one to four players. Tap every dart, or
+switch to **Just the total** and type what the three came to. The phone says the way out whenever there is one, and works it
+out again after each dart. A bust, a double to finish and whose throw it is are all looked after. If you finish on a typed
+total, say how many darts it took and the average is right. The board keeps everybody's average, best checkout and maximums.
+
+**Quiz night** is on the same page: see [Quiz night](#t-quiz).
+"""),
+    ("playmore", "Pool, table tennis, the arcade and penalties", """
+All on **Home › Games**, beside [darts](#t-play).
+
+- **Darts that fly.** Tap a dart and it goes in where you said, with the way out beside the board. GAME SHOT, BUST and 180
+  are given their due.
+- **Pool.** First to however many frames. Tap whoever won the frame: the board breaks off for the next one and says whose
+  break it is (take turns, or winner breaks). At one frame each to play it's BLACK BALL GAME. Say who's on reds if you like.
+- **Table tennis.** To 11, 15 or 21. Tap who won the point; the serve, deuce, game point and match point are worked out.
+- **Something else.** Cornhole, table football, shuffleboard: anything you play to a number, by its own name, with its own
+  column in the house table.
+- **The arcade.** *Keepers*: a goal each to guard and a ball that gets quicker, first to three, against the board or each
+  other. *Snake*: it's a scarf, in your club's colours. *Keepy-uppy*: tap as the ring closes. The best three on each are kept.
+- **Penalties.** One shoots, one's in goal, and both pick a spot on their phones: then 3, 2, 1 and look up. Two against each
+  other, one against the board, or up to eight taking turns at the board's keeper. Best of five, then sudden death. Tick
+  *Bring it up at half time of your game* and the code goes up for a minute at half time. It gives way for the second half,
+  and what isn't finished is there after the game.
+
+**Is it quick enough?** Tap *Arcade* on Home › Games, then **Time a tap from your thumb to the panel**. It measures your
+Wi-Fi there and back, then twelve taps until their picture is up. Under 80 thousandths of a second is quick, under 130 you
+won't notice. If it's over 200, stand nearer the router or put the phone on the 5 GHz Wi-Fi.
+
+The games are drawn for a panel of 128 by 32. A bigger one shows them larger.
+"""),
+    ("gamenight", "Draft night and the sweepstake", """
+Both are under *For a night, or a season* on **Home › Games**. Tap the names in first.
+
+**Draft night** is a fantasy draft with everyone in the room, for football or the NFL. Choose how many places each squad has
+and how long a pick can take, then **Draw the order**: the board draws it, and it goes back and forth each round. **Start the
+clock** when you're ready.
+
+- Each pick is typed: a name, a position and the club, on the manager's own phone or yours. THE PICK IS IN, the shirt, then
+  everybody's squad filling up, a colour for each position.
+- Run out of time and it moves on. You can come back to the pick you missed.
+- *Hold the clock*, *Skip this pick* and *Undo* are on the phone running it.
+- At any time, **Copy the whole list** to put in your fantasy site.
+
+**The sweepstake** puts everybody's name in and draws a team for each: the Six Nations, a World Cup, the Euros and more. The
+board fills in the teams once they're known, and you can change the list. More teams than people and everyone gets two or
+three; more people than teams and some share.
+
+From then on, while the competition is being played, the board shows it between boards: who plays who among you, the real
+table with your names on it, and in a knockout who's STILL IN IT. It spots the winner. If it ever gets that wrong, put it
+right on Home › Games. Up to four sweepstakes at once.
+
+For **the Grand National**, or any race, type in the runners, then say who won.
+"""),
+    ("guests", "Guest mode: a visitor's team", """
+**Home › Games**, *Guests*, **Show** puts a code on the board. A visitor scans it, says who they are and picks their club.
+Until midnight the board follows that club as well: its league's scores, its live game with *TOM'S TEAM* on it, and the same
+celebrations yours get. The code also comes round by itself while a [watch party](#t-party) is on.
+
+- **Yours come first.** If both are playing, yours has the panel and theirs is in the corner.
+- **Nothing is kept.** Your settings aren't touched, and none of it goes in your almanac, stickers, scrapbook or tickets.
+- Up to four guests at once. After midnight it says goodnight and forgets them; if their game is still on, once it's over.
+- Send somebody home early with *Say goodnight*.
+"""),
     ("quiz", "Quiz night", """
-**Home › Quiz** turns the board into a quiz or games-night scoreboard, run from your phone. Type in two to six teams and
+**Home › Games › Quiz night** turns the board into a quiz or games-night scoreboard, run from your phone. Type in two to six teams and
 the number of rounds, then **Start the quiz**: the panel shows the scores (the leader in gold) until you end it.
 
 - **+1, +2, +3, −1** by each team; a team's name flashes gold when it scores.
@@ -2349,7 +2427,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

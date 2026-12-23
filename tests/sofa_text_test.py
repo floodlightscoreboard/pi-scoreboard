@@ -41,7 +41,7 @@ KNOWN = {
                            "record in the heading: the big W or L is the reading (23 Dec 2026)",
     **{k: "HALF TIME or FULL TIME on the label line: a heading, not a reading" for k in (
         "story.py:goals_page", "usshow.py:scoring_pages", "usshow.py:drives_page", "usshow.py:race",
-        "usshow.py:quarters_page", "highlights.py:results_page")},
+        "usshow.py:quarters_page", "highlights.py:results_page", "sweepstake.py:meeting")},
     "rydercup.py:_middle": "the hole each pair has reached, after how they stand (2 UP), which is the reading (23 Dec 2026)",
     "corner.py:strip": "the minute beside your score in the corner: the score is the reading, and the corner has to be small "
                        "enough to find room (23 Dec 2026)",

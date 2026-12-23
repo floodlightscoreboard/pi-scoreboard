@@ -55,6 +55,10 @@ SOURCES = {
     "yours": "Your season: the chart, your tickets and when you watch",
     "whatif": "What if?",
     "party": "Watch-party predictor",
+    "room": "The games room",
+    "quiz": "Quiz night",
+    "sweep": "Your sweepstake",
+    "guests": "Guests: who's in the house",
     "predictions": "The prediction league",
     "between": "Between boards (Spotify)",
     "message": "Messages and test cards",
@@ -66,7 +70,7 @@ SOURCES = {
 }
 OVERLAYS = ("banner", "corner")
 REPEAT_WINDOW = 600.0           # the same thing again within 10 minutes counts as a repeat
-NOT_REPEATS = ("live", "hold", "screen_off", "idle", "ember", "message", "show_now", "celebration", "whileout", "walkout", "yours", "whatif")
+NOT_REPEATS = ("live", "hold", "screen_off", "idle", "ember", "message", "show_now", "celebration", "whileout", "walkout", "yours", "whatif", "room", "quiz")
 FLUSH_EVERY = 60.0
 FLUSH_ROWS = 60
 

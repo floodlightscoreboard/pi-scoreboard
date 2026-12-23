@@ -211,6 +211,29 @@ IDENTITY = {
     "CARD_EDGE": (235, 235, 225), "CARD_FACE": (26, 30, 44), "SHINE_1": (255, 120, 170), "SHINE_2": (255, 225, 110),
     "SHINE_3": (110, 235, 200), "SHINE_4": (130, 160, 255), "CARD_GAP": (40, 42, 50),
     "TIFO_SKIN": (120, 88, 66), "TIFO_COAT": (24, 28, 40), "BREAKING_RED": (205, 0, 20), "BREAKING_DARK": (110, 0, 12),
+    # the games room (round 3): the dartboard, the pool and table-tennis tables, the arcade's pitch, the shoot-out
+    "DART_DARK": (24, 22, 24), "DART_CREAM": (226, 204, 156), "DART_RED": (226, 26, 40), "DART_GREEN": (0, 150, 72),
+    "DART_WIRE": (120, 120, 126), "DART_WALL": (8, 8, 12), "DART_RING": (20, 20, 26), "DART_NUMBER": (190, 190, 196),
+    "DART_BARREL": (210, 212, 220), "DART_SHAFT": (150, 152, 164), "PIP_OFF": (44, 44, 50),
+    "CLOTH_A": (0, 104, 62), "CLOTH_B": (0, 96, 57), "TABLE_WOOD": (94, 52, 24), "TABLE_WOOD_LIT": (122, 70, 34),
+    "POOL_RED": (228, 34, 40), "POOL_YELLOW": (250, 200, 30), "POOL_BLACK": (26, 26, 30), "POOL_WHITE": (246, 246, 240),
+    "CUE": (214, 170, 104), "CUE_DARK": (150, 104, 54), "POCKET": (2, 2, 4),
+    "BAT_WOOD": (170, 120, 70), "BAT_WOOD_DARK": (120, 80, 44), "BAT_BLUE": (40, 110, 230), "TENNIS_TOP": (60, 120, 220),
+    "TENNIS_EDGE": (30, 60, 130), "TENNIS_LEG": (70, 70, 80), "TENNIS_NET": (170, 170, 180),
+    "TURF_A": (0, 62, 24), "TURF_B": (0, 54, 20), "TURF_LINE": (58, 120, 70), "NET_LIT": (92, 92, 98), "NET_DARK": (10, 14, 12),
+    "GAME_SKIN": (224, 172, 132), "GAME_HAIR": (60, 38, 24), "GAME_GLOVE": (235, 235, 235), "GAME_BOOT": (230, 60, 60),
+    "PITCH_SCORE": (150, 200, 160), "SNAKE_FIELD": (0, 20, 8), "SCARF_WHITE": (238, 238, 238), "RING_IDLE": (70, 70, 76),
+    "CROWD_1": (120, 40, 44), "CROWD_2": (40, 70, 130), "CROWD_3": (110, 110, 120), "CROWD_4": (130, 104, 60),
+    "SPOT_A": (0, 70, 28), "SPOT_B": (0, 58, 24), "SPOT_FAR": (0, 44, 18), "GOAL_DARK": (6, 8, 10), "GOAL_NET": (44, 46, 52),
+    "KEEPER_SHORTS": (30, 30, 40),
+    # draft night: the doors, and a colour for each position
+    "DRAFT_DOOR": (30, 44, 96), "POS_1": (240, 180, 40), "POS_2": (70, 140, 255), "POS_3": (60, 200, 110),
+    "POS_4": (235, 70, 80), "POS_5": (190, 110, 220), "POS_6": (60, 200, 200), "POS_EMPTY": (26, 26, 31),
+    # the sweepstake's flags (flags.py), the drum they turn on, and guest mode's moon
+    "FLAG_WHITE": (240, 240, 240), "FLAG_RED": (206, 24, 44), "FLAG_BLUE": (0, 62, 160), "FLAG_NAVY": (0, 32, 104),
+    "FLAG_GREEN": (0, 132, 72), "FLAG_SKY": (110, 190, 240), "FLAG_YELLOW": (255, 205, 0), "FLAG_ORANGE": (255, 130, 40),
+    "FLAG_BLACK": (22, 22, 26), "FLAG_MAROON": (130, 20, 50), "FLAG_SALTIRE": (0, 94, 184), "REEL": (12, 12, 16),
+    "MOON": (230, 220, 170),
     # the lines in a football table (W87): up, the play-offs, down
     "LINE_UP": (40, 200, 90), "LINE_PLAYOFF": (255, 190, 40), "LINE_DOWN": (255, 60, 50), "LINE_EUROPE": (70, 130, 255),
     # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line

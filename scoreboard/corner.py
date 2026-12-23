@@ -29,7 +29,7 @@ from .design import box, c, text, text_right
 log = logging.getLogger(__name__)
 
 SOURCES = {"rotation", "other_live", "live_round", "director", "between", "message", "show_now", "hold", "onthisday",
-           "warnings", "bins", "programme", "almanac", "bigevents", "quiz"}
+           "warnings", "bins", "programme", "almanac", "bigevents", "quiz", "room", "sweep", "guests"}
 FIRST, UP, EVERY, SLIDE = 1.0, 3.0, 20.0, 0.3          # the bottom strip: seconds in, up for, how often, sliding
 FLASH = 1.4
 GROW = 0.42
@@ -123,6 +123,7 @@ class Corner:
         self.app = app
         self.enabled = False
         self.games: List[tuple] = []                   # [(game, league, key)], from the glance thread
+        self.theirs: List[tuple] = []                  # a guest's, while one of yours is on: it goes over yours (W164)
         self.source = ""                                # what's playing (flight.py's word for it)
         self._mode, self._rect, self._misses = "", None, 0
         self._from = 0.0
@@ -139,8 +140,10 @@ class Corner:
     # ------------------------------------------------------------ the score (on the glance thread)
     def read(self) -> None:
         """Your games that are on now. Called by glance.py's worker, which has just read the same scoreboards."""
-        out = []
-        if self.enabled and design.floodlight() and not self.app.ctx.spoiler():
+        out, theirs = [], []
+        guests = getattr(self.app.ctx, "guests", None)
+        aside = guests is not None and guests.aside()
+        if (self.enabled or aside) and design.floodlight() and not self.app.ctx.spoiler():
             seen = set()
             for b in self.app._sticky_boards():
                 if not (getattr(b, "live_favs", None) and b.active()):
@@ -148,13 +151,19 @@ class Corner:
                 for g in b._scoreboard().games:
                     if g.live and not getattr(g, "hidden", False) and g.involves(b.live_favs) and g.id not in seen:
                         seen.add(g.id)
-                        out.append((g, b.lg, b.key))
-            out.sort(key=lambda q: (q[0].start.timestamp() if q[0].start else 0, q[0].id))
-        self.games = out
+                        guest = aside and guests.theirs(g) is not None
+                        (theirs if guest else out).append((g, b.lg, b.key))
+            for q in (out, theirs):
+                q.sort(key=lambda q: (q[0].start.timestamp() if q[0].start else 0, q[0].id))
+        self.games, self.theirs = out if self.enabled else [], theirs
+
+    def _mine(self) -> List[tuple]:
+        """The games it can draw over what's on now: a guest's over your live game, yours over anything else."""
+        return self.theirs if self.source == "live" else self.games
 
     def _picture(self) -> Optional[dict]:
         """What to draw: two games of yours at once take turns, ten seconds each."""
-        games = self.games
+        games = self._mine()
         if not games:
             return None
         g, lg, key = games[int(time.monotonic() / 10) % len(games)]
@@ -178,7 +187,9 @@ class Corner:
     def _here(self, b: dict) -> bool:
         """Does what's playing carry it?"""
         app = self.app
-        if self.source not in SOURCES or getattr(app, "current", "") == "preview" or getattr(app, "_celebrating", False):
+        if self.source == "room" and app._room_quiet():
+            return False                                        # (a game of reactions has the panel to itself)
+        if (self.source not in SOURCES and not (self.source == "live" and self.theirs)) or getattr(app, "current", "") == "preview" or getattr(app, "_celebrating", False):
             return False
         now = getattr(app, "_now", None)
         board = now[1] if now and now[0] == "board" else None
@@ -211,7 +222,7 @@ class Corner:
         return min(1.0, t / SLIDE, max(0.0, (UP + 2 * SLIDE - t) / SLIDE))
 
     def overlay(self, img: Image.Image) -> Image.Image:
-        if not self.enabled or not self.games or img.width < 128 or img.height < 32:
+        if not self._mine() or img.width < 128 or img.height < 32:
             return img
         b = self._picture()
         if b is None or not self._here(b):
@@ -256,7 +267,7 @@ class Corner:
 
     def _colour(self, b: dict) -> tuple:
         """Yours: the side the celebration will be for."""
-        g = next((q[0] for q in self.games if q[0].id == b["id"]), None)
+        g = next((q[0] for q in self.games + self.theirs if q[0].id == b["id"]), None)
         favs = list(getattr(self.app.ctx.director, "favs", []) or [])
         if g is None:
             return b["lc"]
@@ -267,7 +278,7 @@ class Corner:
     def tick(self) -> Tuple:
         """Changes when what it draws has: a board that holds still is drawn again then."""
         try:
-            return self._tick() if self.enabled and self.games else ()
+            return self._tick() if self._mine() else ()
         except Exception as e:
             log.debug("corner: %s", e)                  # (the display loop asks: overlay() has said what's wrong)
             return ()
@@ -283,7 +294,7 @@ class Corner:
 
     def moving(self) -> bool:
         """Sliding, flashing or shrinking now: worth drawing 20 times a second."""
-        if not self.enabled or not self.games:
+        if not self._mine():
             return False
         now = time.monotonic()
         return now - self._flash[1] < FLASH or now - self._shrink < GROW or (self._mode == "full" and 0 < self._slide(now) < 1)

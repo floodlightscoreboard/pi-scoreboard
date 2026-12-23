@@ -99,6 +99,9 @@ Premium adds the parts that understand the match:
 - **42 match-day extras:** goal replays, player cards, a stadium that fills up, a tifo with your message,
   a sticker album, the title race and more. Pick Essential, Recommended or Full, and try any of them
   with **Show me**.
+- **The games room:** pool, table tennis, an arcade and penalties at home with your phone as the controller,
+  draft night, a sweepstake, and a visitor's team on the board for the evening. (The darts scorer and quiz
+  night are free.)
 - **The Pulse** and the match stats cards: who was on top, minute by minute.
 - **The Director:** a split screen when two of your games overlap, and corner scores.
 - **TV Sync:** your games' scores when your TV shows them, never before.

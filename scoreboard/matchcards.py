@@ -47,11 +47,11 @@ def kickoff_drawer(ctx, g, key: str, sport: str, left, right, foot: str, span: f
             hh, rem = divmod(int(left_s), 3600)
             mm, ss = divmod(rem, 60)
             clock = ("%d:%02d:%02d" % (hh, mm, ss)) if hh else ("%d:%02d" % (mm, ss))
-            centre_fit(img, 8, clock, c("INK"), ("display", "data_bold"))
+            centre_fit(img, 7, clock, c("INK"), ("display", "data_bold"))
         else:
             text_centre(img, X0, X1, 0, walkout_word(sport), "label", c("QUIET"))
             centre_fit(img, 10, "ANY MOMENT", c("LIVE"), ("data_bold", "data"))
-        centre_fit(img, 24, foot, c("INK"), ("data", "label"))
+        centre_fit(img, 23, foot, c("INK"), ("data", "label"))
         frac = 1.0 - max(0.0, left_s) / max(1.0, span)
         design.rail(img, max(0.0, min(1.0, frac)), c("QUIET"))
         return img

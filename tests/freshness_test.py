@@ -238,7 +238,7 @@ with replay.VirtualTime(NOW.timestamp()) as vt:
     g = live[0]
     if PACK:  # (premium)
         a3.ctx.director.on = lambda: True
-        a3.ctx.director.spot = lambda just="", matchday=False: SimpleNamespace(key=league.key, mine=False, label="close, late", game=g,
+        a3.ctx.director.spot = lambda just="", matchday=False: SimpleNamespace(key=league.key, mine=False, label="close, late", game=g, lg=league.lg, reasons=[],
                                                                score=60)
         a3.ctx.director._shown.clear()      # (the ledger would skip games the board's turn just showed)
         a3._live_round()

@@ -168,7 +168,7 @@ SECTIONS = [
         (('matchDay', 'autoMode'), 'Match day mode starts itself', 'bool',
          {'default': True}),
         (('matchDay', 'walkOut'), 'Kick-off walk-out', 'bool',
-         {'default': True, 'help': "8 seconds in both clubs' colours as your stream kicks off"}),
+         {'default': True, 'help': "Both clubs' colours as your stream kicks off"}),
         (('glance', 'enabled'), 'Glance colours at the edges', 'bool',
          {'default': True, 'help': 'Green winning, red losing, grey level, on every board while your game is on'}),
         (('matchDay', 'cardTime'), 'Time on each match-day card', 'duration',
@@ -190,100 +190,75 @@ SECTIONS = [
         (('matchDay', 'statsCard'), 'Stats card at half time and full time', 'bool',
          {'default': True}),
         (('matchDay', 'goalReplay'), 'Goal replay (football)', 'bool',
-         {'default': False, 'help': 'Each goal in your games drawn on a mini pitch, from where it was struck into the '
-                                    'net, with the scorer, the distance and the foot'}),
-        (('matchDay', 'shotMap'), 'Shot map at half time and full time (football)', 'bool',
-         {'default': False, 'help': "Every shot in your games, each team's end side by side"}),
+         {'default': False, 'help': 'Each goal drawn on a mini pitch, with the distance and the foot'}),
+        (('matchDay', 'shotMap'), 'Shot map (football)', 'bool',
+         {'default': False, 'help': "Every shot, each team's end side by side"}),
         (('matchDay', 'kickersTee'), "The kicker's tee (rugby)", 'bool',
-         {'default': False, 'help': "After a kick in your games: the posts, the kicker and their conversions today"}),
-        (('matchDay', 'taleOfTheTape'), 'Tale of the tape before kick-off', 'bool',
-         {'default': False, 'help': "The two sides' season so far, face to face, in the match-day show"}),
+         {'default': False, 'help': 'After a kick: the posts, the kicker and their kicks today'}),
+        (('matchDay', 'taleOfTheTape'), 'Tale of the tape', 'bool',
+         {'default': False, 'help': 'The two seasons so far, face to face'}),
         (('matchDay', 'clinched'), 'Clinched and safe', 'bool',
-         {'default': False, 'help': 'PLAY-OFF PLACE CLINCHED, SAFE, OUT OF THE TITLE RACE: once the table makes it '
-                                    'certain, before the table and at full time'}),
+         {'default': False, 'help': 'When the table makes it certain: PLAY-OFF PLACE CLINCHED, SAFE'}),
         (('matchDay', 'varScreen'), 'VAR decisions (football)', 'bool',
-         {'default': False, 'help': 'The decision on the big screen when ESPN reports it: overturned calls, and '
-                                    'goals that stand after a check'}),
-        (('matchDay', 'stadium'), 'The pixel stadium before kick-off', 'bool',
-         {'default': False, 'help': 'Your ground fills up as kick-off nears: the groundsman mowing, then the '
-                                    'sprinklers, then a full house, the mascot and KICK-OFF'}),
-        (('matchDay', 'duel'), 'Head-to-head duel before kick-off (football)', 'bool',
-         {'default': False, 'help': "The board picks a scorer and the keeper he faces, face to face, then their "
-                                    "seasons in numbers"}),
-        (('matchDay', 'playerCards'), 'Player cards before kick-off', 'bool',
-         {'default': False, 'help': 'In the last 20 minutes: a trading card for every starter, '
-                                    'keeper to forwards, then the team'}),
-        (('matchDay', 'weatherEffects'), 'Weather at the ground, animated', 'bool',
-         {'default': False, 'help': 'A flag blowing in the wind and the rain or snow falling before kick-off; '
-                                    'rain, snow or fog behind the score on your live card'}),
+         {'default': False, 'help': 'The decision on the big screen when ESPN reports it'}),
+        (('matchDay', 'stadium'), 'The pixel stadium', 'bool',
+         {'default': False, 'help': 'Your ground fills up as kick-off nears'}),
+        (('matchDay', 'duel'), 'Head-to-head duel (football)', 'bool',
+         {'default': False, 'help': 'A scorer against the keeper he faces, then their seasons in numbers'}),
+        (('matchDay', 'playerCards'), 'Player cards', 'bool',
+         {'default': False, 'help': 'Your starting side, one by one, in the last 20 minutes'}),
+        (('matchDay', 'weatherEffects'), 'Animated weather', 'bool',
+         {'default': False, 'help': 'Rain, snow and a flag in the wind; and behind the score on your live card'}),
         (('matchDay', 'bigMoments'), 'Big moment gallery (football)', 'bool',
-         {'default': False, 'help': "After a goal, the scorer's shirt and the shots so far; a penalty in three "
-                                    "beats; a red card and the team's new shape"}),
+         {'default': False, 'help': "The scorer's shirt and the shots so far, penalties and red cards"}),
         (('matchDay', 'titleRace'), 'The title race', 'bool',
-         {'default': False, 'help': 'In the run-in, on the league boards and in the match-day show: the points '
-                                    'race, the run-in, what it takes, and the survival race'}),
+         {'default': False, 'help': 'In the run-in: the points race, who plays whom and what it takes'}),
         (('matchDay', 'finalDay'), 'The final day pressure room', 'bool',
-         {'default': False, 'help': "On a league's last day: IF IT STAYS LIKE THIS, the table moving as the goals "
-                                    "go in, and who's champion or down as it stands"}),
+         {'default': False, 'help': 'IF IT STAYS LIKE THIS: the table moving as the goals go in'}),
         (('matchDay', 'recordWatch'), 'Record watch', 'bool',
-         {'default': False, 'help': 'RECORD WATCH when a club record is in reach, HISTORY MADE when it falls. '
-                                    'Add your own records in data/records.csv'}),
-        (('matchDay', 'rivalry'), 'The rivalry index before a derby', 'bool',
-         {'default': False, 'help': 'Against a club on your rivals list: a score out of 100, the head-to-head '
-                                    'and the last six meetings'}),
+         {'default': False, 'help': 'When a club record is in reach, and HISTORY MADE when it falls'}),
+        (('matchDay', 'rivalry'), 'The rivalry index', 'bool',
+         {'default': False, 'help': 'Before a derby: a score out of 100 and the last six meetings'}),
         (('matchDay', 'twoLegs'), 'Two-legged ties', 'bool',
          {'default': False, 'help': "On a second leg: the aggregate and who's going through, live and on the "
                                     "competition's board"}),
         (('matchDay', 'zoneLines'), 'Promotion and relegation lines', 'bool',
-         {'default': False, 'help': 'Lines on the football tables, each line up close in the run-in, and a flash '
-                                    'when one flips on the last day'}),
-        (('matchDay', 'roadToFinal'), 'The Prem final: the road, extra time and the kicks', 'bool',
-         {'default': False, 'help': 'From the last four rounds: the semi-finals as they stand, each side’s road to '
-                                    'Twickenham, and what settles a level final'}),
+         {'default': False, 'help': 'Lines on the football tables, up close in the run-in'}),
+        (('matchDay', 'roadToFinal'), 'The road to the Prem final', 'bool',
+         {'default': False, 'help': 'The semi-finals as they stand, the road to Twickenham, extra time and the kicks'}),
         (('matchDay', 'championsReel'), "The champions' reel", 'bool',
-         {'default': False, 'help': 'When your team wins a final or a title: the season again, straight after the '
-                                    'celebration'}),
+         {'default': False, 'help': 'When your team wins a final or a title: the season again'}),
         (('matchDay', 'scorerFacts'), 'Scorer facts', 'bool',
-         {'default': False, 'help': "After your team's goal or try: HIS 9TH LEAGUE GOAL, HAT-TRICK, SCORED IN 3 GAMES "
-                                    "RUNNING"}),
+         {'default': False, 'help': 'After your team scores: HIS 9TH LEAGUE GOAL, SCORED IN 3 GAMES RUNNING'}),
         (('matchDay', 'stickers'), 'The sticker album', 'bool',
-         {'default': False, 'help': 'GOT IT! when a player first scores for your team. The album is on Home › '
-                                    'Collection'}),
+         {'default': False, 'help': 'GOT IT! when a player first scores for your team. The album is on Home'}),
         (('matchDay', 'scrapbook'), 'Share this goal, and the scrapbook', 'bool',
-         {'default': False, 'help': 'Keeps each celebration as a clip to share from your phone. Nothing leaves the '
-                                    'board until you share it'}),
+         {'default': False, 'help': 'Keeps each celebration as a clip to share from your phone, in Home, Collection'}),
         (('matchDay', 'yearInSport'), 'Your year in sport', 'bool',
-         {'default': False, 'help': "On New Year's Eve and New Year's Day: your year played back. And each club's "
-                                    "season, the day after its last game"}),
-        (('matchDay', 'tableShuffle'), 'The table shuffle at full time', 'bool',
-         {'default': False, 'help': 'The points tick up and every row slides to its new place, following your club'}),
-        (('matchDay', 'tifo'), 'The tifo before a big game', 'bool',
-         {'default': False, 'help': 'The crowd holds up cards that spell your message, then a Mexican wave. Finals, '
-                                    'derbies and knockouts'}),
-        (('matchDay', 'tifoAlways'), 'The tifo before every game', 'bool',
+         {'default': False, 'help': "Played back on New Year's Eve, and each club's season after its last game"}),
+        (('matchDay', 'tableShuffle'), 'The table shuffle', 'bool',
+         {'default': False, 'help': 'At full time every row slides to its new place'}),
+        (('matchDay', 'tifo'), 'The tifo, big games', 'bool',
+         {'default': False, 'help': 'Finals, derbies and knockouts: your message at 30, 15 and 5 minutes to go'}),
+        (('matchDay', 'tifoAlways'), 'The tifo, every game', 'bool',
          {'default': False, 'help': 'Not only the big ones'}),
         (('matchDay', 'tifoMessage'), "The tifo's message", 'text',
          {'help': 'Up to 40 letters, e.g. COME ON YOU BLUES (blank = COME ON and your team)'}),
         (('matchDay', 'breakingNews'), 'Breaking news about your clubs', 'bool',
-         {'default': False, 'help': 'A red BREAKING strap when a manager goes or a signing is confirmed: never '
-                                    'rumours, never over your live game'}),
+         {'default': False, 'help': 'A manager goes, a signing is confirmed. Never rumours, never over your game'}),
         (('matchDay', 'cupDraw'), 'The cup draw reveal', 'bool',
-         {'default': False, 'help': "When your team's next cup tie appears: the pot, the balls and the tie. Then "
-                                    "the tie once an hour for 24 hours"}),
+         {'default': False, 'help': 'The pot, the balls and your next tie; then once an hour for 24 hours'}),
         (('matchDay', 'diamond'), 'MLB: the diamond', 'bool',
-         {'default': False, 'help': 'Your baseball games: the bases, the count, each pitch in the strike zone, a '
-                                    'home run in the ballpark, and the line score at the end'}),
-        (('matchDay', 'playoffs'), 'The NBA and NHL playoffs', 'bool',
-         {'default': False, 'help': 'From mid-April: each series, the bracket, sudden death and the handshake line. '
-                                    'Preview: test card T10'}),
+         {'default': False, 'help': 'The bases, the count, each pitch and a home run in the ballpark'}),
+        (('matchDay', 'playoffs'), 'NBA and NHL playoffs', 'bool',
+         {'default': False, 'help': 'From mid-April: each series, the bracket and sudden death'}),
         (('matchDay', 'lightsOut'), 'F1: lights out', 'bool',
-         {'default': False, 'help': 'Each Grand Prix: the formation lap, the five red lights, LIGHTS OUT and the '
-                                    'cars away, then who gained places on lap 1. Needs the F1 board'}),
+         {'default': False, 'help': 'Five red lights, LIGHTS OUT, then who gained places on lap 1'}),
         (('matchDay', 'lightsOutAfter'), 'F1: lights out after the start time', 'duration',
          {'default': '150s', 'help': "How long after the race's start time the lights go out (the formation "
                                      "lap). Your TV Sync delay is added"}),
         (('matchDay', 'pixelKits'), 'Shirts on the scorer banners', 'bool',
-         {'default': False, 'help': "The scorer's shirt, from the back, with the number, in the kit worn that day"}),
+         {'default': False, 'help': "The scorer's shirt from the back, in the kit worn that day"}),
         (('matchDay', 'whatItMeans'), 'What it means, after full time', 'bool',
          {'default': True, 'help': 'The consequence, the gap and one fact: UP TO 2ND, 1 PT OFF TOP'}),
         (('matchDay', 'pulse'), 'The Pulse at half time and full time', 'bool',
@@ -880,8 +855,10 @@ def describe(cfg: dict, live: Optional[dict] = None) -> dict:
                        "warn": boardlist.warning(cfg, i)})
     groups = [dict(g, sum=summary(g["id"], cfg, boards, live or {}), premium=PREMIUM_GROUPS.get(g["id"], ""))
               for g in GROUPS]
-    from . import premium
-    return {"sections": sections, "boards": boards, "groups": groups, "undo": boardlist.undo_title(),
+    from . import premium, showlevel
+    show = {"groups": showlevel.groups(), "levels": showlevel.LEVELS, "extras": showlevel.EXTRAS,
+            "fullOnly": list(showlevel.FULL_ONLY), "samples": list((live or {}).get("samples") or [])}
+    return {"sections": sections, "boards": boards, "groups": groups, "undo": boardlist.undo_title(), "show": show,
             "premium": {"installed": premium.installed(),
                         "labels": {f["key"]: f["label"] for f in premium.FEATURES}}}
 

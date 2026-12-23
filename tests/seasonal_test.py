@@ -47,7 +47,7 @@ class Clock:
 
 class B:
     def __init__(self, kind):
-        self.kind, self.name, self.key = kind, kind, ""
+        self.kind, self.name, self.key, self.cfg = kind, kind, "", {"type": kind}
 
 
 def pixels(im):

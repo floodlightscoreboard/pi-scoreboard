@@ -171,7 +171,7 @@ class Scorers:
             design.label(img, design.fit("%s · TOP SCORERS" % lg.name.upper(), "label", W - 20),
                          "%d/%d" % (k + 1, len(pages)) if len(pages) > 1 else "")
             for j, s in enumerate(page):
-                y = 8 + j * 8
+                y = design.row(j)
                 design.text_right(img, 6, y, s.pos, "data", design.c("QUIET"))
                 design.box(img, 9, y, 10, y + 6, club_colour(s.team, "soccer"))
                 col = design.c("YOU") if mine(s) else design.c("INK")

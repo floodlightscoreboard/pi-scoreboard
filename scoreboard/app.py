@@ -236,6 +236,9 @@ class _Under:
 
 class App:
     _clean = False            # the showcase is up: no banners, looks, dressing or cut-ins over it (showcase.py)
+    CLEAN = ("showcase", "showme", "tour")        # what's played that way
+    showing_me = ""           # the setting whose Show me is up (showme.py), or "tour"
+    _tour_due = False
 
     # What's on the panel: (board | live | matchday | ember, Board). Every change counts up now_seq and notes
     # the time, so the control page can tell that Next or Show now took effect, and how far into a board it is.
@@ -269,6 +272,8 @@ class App:
             whatsnew.state(self.ctx.data_dir)
         except Exception:
             pass
+        from . import premium, showlevel
+        self._tour_due = showlevel.first_unlock(self.ctx.data_dir, premium.installed())    # Premium's just arrived
         self.boards = build_boards(self.cfg, self.ctx, strict=False)
         if self.ctx.board_errors and not self.config_error:
             self.config_error = "; ".join(self.ctx.board_errors)
@@ -282,6 +287,7 @@ class App:
         self.current: str = ""
         self.stopping = False
         self._celebrating = False
+        self._celebrations = 0                                  # how many have played: scenes made before one are stale
         self._watcher = None
         self._break_all = False
         self._message = None          # (text, seconds) sent from the control page
@@ -481,7 +487,7 @@ class App:
             scene = msg[2]
             source = msg[3] if len(msg) > 3 else "message"
             why = (source, msg[0], "", "put on the panel from the control page or a feature")
-            self._clean = source == "showcase"          # the showcase: nothing over it (showcase.py)
+            self._clean = source in self.CLEAN          # the showcase and samples: nothing over them
         else:
             try:
                 scene = message_scene(self.display.width, self.display.height, msg[0], msg[1])
@@ -657,6 +663,20 @@ class App:
                 self.show_now(i)
                 log.info("setup finished: showing the welcome message once")
                 return
+
+    def _tour_once(self):
+        """The 60-second tour, once, the first time the board starts with Premium. Never over your game: after it."""
+        if not self._tour_due or self._fav_playing():
+            return
+        self._tour_due = False
+        from . import showme
+        try:
+            showme.tour(self)
+        except ValueError as e:                          # (a small panel)
+            log.info("the tour: %s", e)
+            return
+        self._show_message()
+        self.wake.clear()
 
     def show_now(self, index: int) -> bool:
         if not 0 <= index < len(self.boards):
@@ -2412,6 +2432,7 @@ class App:
                 scenes, kept = self._keep_clip(scenes)
                 try:
                     self.play(scenes, why=("celebration", "celebration", "", "your team scored or won"))
+                    self._celebrated(played)
                     self._after_celebration(played, kept)
                 finally:
                     if takeover:
@@ -2421,6 +2442,17 @@ class App:
             self._celebrating = False
         if self.ctx.occasions is not None and getattr(self.ctx.occasions, "crowned", None):
             self._champions_spot()                   # you've just won something: straight into the reel (W84)
+
+    def _celebrated(self, played):
+        """What the celebration has just said is true from here on: the live card comes back with that score, and
+        after a win the full-time report is due at once."""
+        from . import cards
+        self._celebrations += 1
+        for ev in played:
+            if ev.key:
+                cards.settle(str(ev.key[0]), (ev.lscore or "0", ev.rscore or "0"))
+        if any(ev.kind == "win" for ev in played):
+            self.ctx.matchday.look_again()
 
     def _watch_list(self):
         """What the live event engine looks after: league boards with your teams,
@@ -2620,9 +2652,12 @@ class App:
             self._now = ("live", None)
             self.skip = False
             self.wake.clear()
+            seen = self._celebrations
             self._celebrate()
             done = False
             for scene in sticky:             # score card, then the match ticker
+                if self._celebrations != seen:
+                    break                    # made before the goal, or before the final whistle: make them again
                 self.play([scene], why=("live", "your live game", "live", "a favourite is playing",
                                         getattr(self, "_sticky_age", 0)))
                 self._party_spot()           # the predictor's half-time table
@@ -2641,7 +2676,8 @@ class App:
                 return True
             sticky = self._sticky()
         if not sticky or self.stopping or not self.screen_on():
-            return True                      # game over: back to the normal rotation
+            self.ctx.matchday.look_again()   # game over: straight into its full-time report, won or lost
+            return True
         if self.sticky_break_mode == "all":
             self._break_all = True           # one full pass through every board
             return False
@@ -2719,6 +2755,9 @@ class App:
             self._party_spot()
             if self._maybe_reload():
                 return True
+        else:
+            if phase == "post":
+                self._halftime_spot()            # your report has played: now the other full-time scores
         self.wake.clear()
         return True
 
@@ -2811,6 +2850,7 @@ class App:
         if self.hold:
             self._hold_round()
             return
+        self._tour_once()
         # a favourite playing live takes over (see _live_mode)
         try:
             if not self._break_all:

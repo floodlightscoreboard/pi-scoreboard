@@ -26,14 +26,14 @@ def paged(head: Image.Image, body: Image.Image, delay: float, pause: float, per:
     """Rows `ROW` high under an unlit label line, `per` a page, the Rail counting pages."""
     if body.height <= per * ROW:
         img = head.copy()
-        img.paste(body, (0, 8))
+        img.paste(body, (0, design.row(0)))
         return Static(img, max(4.0, pause * 1.6))
     stops = pages(body.height, per * ROW)
     n = len(stops)
 
     def overlay(img, idx):
         design.rail_pages(img, n, min(idx, n - 1))
-    return StopGo(body, stops, delay, pause, "y", box=(0, 8, W, per * ROW - 1), base=head, overlay=overlay)
+    return StopGo(body, stops, delay, pause, "y", box=(0, design.row(0), W, per * ROW - 1), base=head, overlay=overlay)
 
 
 def marquee_scene(base: Image.Image, s: str, role: str, x: int, y: int, avail: int, col, delay: float,
@@ -279,7 +279,7 @@ def spotify_scene(board, np: dict) -> Scene:
     two = len(lines) <= 2 and all(fb.width(ln) <= avail for ln in lines)
     if two:
         for k, ln in enumerate(lines):
-            text(base, x0, 8 + k * 8 if len(lines) == 2 else 12, ln, "data_bold", c("INK"))
+            text(base, x0, design.row(k) if len(lines) == 2 else 12, ln, "data_bold", c("INK"))
     text(base, x0, 25, design.fit(np["artist"].upper(), "label", avail), "label", c("QUIET"))
     pause = board.track_pause
     over = not two

@@ -145,6 +145,7 @@ class Director:
 class Profiles:
     """Always Normal: your own settings, every board allowed."""
     premium = True
+    profiles: dict = {}
 
     def configure(self, cfg: Optional[dict]):
         return None

@@ -114,6 +114,13 @@ def roll_state(gid: str, pair: tuple, t: float) -> Optional[dict]:
     return {"from": st["from"], "age": t - st["t0"]}
 
 
+def settle(gid: str, pair: tuple) -> None:
+    """The celebration has just shown this score: the live card comes back with it, not with the old one first."""
+    st = _ROLLS.get(gid)
+    if st is not None:
+        st["pair"], st["from"] = pair, None
+
+
 def score_roll(img, y: int, ls: str, rs: str, lc, rc, roll: Optional[dict]):
     """score_pair, with the changed side's digits rolling up from below."""
     if not roll or roll["age"] >= ROLL_TIME:
@@ -248,9 +255,9 @@ def score_card(board, g) -> Image.Image:
     if g.state == "pre":
         text_centre(img, X0, X1, 0, design.fit(comp, "label", X1 - X0), "label", c("QUIET"))
         ko = board._kickoff(g).upper()
-        centre_fit(img, 8, ko, c("INK"), ("display_xl", "display", "data_bold"))
+        centre_fit(img, 7, ko, c("INK"), ("display_xl", "display", "data_bold"))
         day, _ = board._status(g, board.ctx.clock.now())
-        centre_fit(img, 24, day, c("QUIET"), ("data", "label"))
+        centre_fit(img, 23, day, c("QUIET"), ("data", "label"))
         return img
     hide = (board.spoils(g) if hasattr(board, "spoils") else (board.hide_fav and favs and g.involves(favs))) \
         or getattr(g, "hidden", False)

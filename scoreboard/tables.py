@@ -285,7 +285,7 @@ def window_frame(title: str, rows: List[dict], kit: Kit, favs, W: int = 128, H: 
     for col, part in ((0, left), (1, right)):
         x0 = 1 + col * 64
         for i, r in enumerate(part):
-            y = 8 + i * ROW
+            y = design.row(i)
             you = is_you(r, favs)
             ink = c("YOU") if you else c("INK")
             if live is not None:
@@ -298,7 +298,7 @@ def window_frame(title: str, rows: List[dict], kit: Kit, favs, W: int = 128, H: 
             text(img, x0 + 17 + dx, y, code, "data_bold", ink)
             text_right(img, x0 + 59, y, pts, "data_bold", live_ink(r, you) if live is not None else ink)
     # the divider: dotted where rows are skipped, a plain rule where the table runs on
-    for y in range(8, 30):
+    for y in range(design.row(0), 30):
         if not gap or y % 2 == 0:
             box(img, 63, y, 63, y, c("QUIET") if gap else c("RULE"))
     return img
@@ -401,8 +401,8 @@ def full_table_scene(title: str, rows: List[dict], kit: Kit, favs, sport: str, d
         top = stops[min(idx, n - 1)] // ROW - 1            # a line under the last page's last row: over this one
         if lines and top in lines:
             for x in range(1, W - 1, 2):
-                img.putpixel((x, 7), lines[top])
-    return StopGo(body, stops, delay, pause, "y", box=(0, 8, W, per - 1), base=head, overlay=overlay)
+                img.putpixel((x, design.row(0) - 1), lines[top])
+    return StopGo(body, stops, delay, pause, "y", box=(0, design.row(0), W, per - 1), base=head, overlay=overlay)
 
 
 # ------------------------------------------------------------------ choosing
@@ -430,16 +430,17 @@ def need_card(need: dict, league: str, kit_cols, live: bool, W: int = 128, H: in
         if right and lf.width(league.upper()) + 4 + lf.width(right) > W - 3:
             right = "LIVE"                        # a 64-wide panel
         design.label(img, league.upper(), right, c("LIVE"))
-        design.colour_bar(img, 1, 8, kit_cols, h=7, w=2)
+        top = design.row(0)
+        design.colour_bar(img, 1, top, kit_cols, h=7, w=2)
         place = need["place"]
         pw = design.font("data_bold").width(place)
-        text_right(img, W - 2, 8, place, "data_bold", c("INK"))
-        text(img, 6, 8, design.fit(need["head"], "data_bold", W - 2 - pw - 4 - 6), "data_bold", c("YOU"))
+        text_right(img, W - 2, top, place, "data_bold", c("INK"))
+        text(img, 6, top, design.fit(need["head"], "data_bold", W - 2 - pw - 4 - 6), "data_bold", c("YOU"))
         k = min(int(t // per), len(pages) - 1)
         for i, ln in enumerate(pages[k]):
             col = c("QUIET") if ln == "PROVISIONAL" else c("INK")
             role = "data" if design.font("data").width(ln) <= W - 7 else "label"    # small, not cut, when narrow
-            text(img, 6, 16 + i * 8 + (1 if role == "label" else 0), design.fit(ln, role, W - 7), role, col)
+            text(img, 6, design.row(i + 1) + (1 if role == "label" else 0), design.fit(ln, role, W - 7), role, col)
         if len(pages) > 1:
             design.rail_pages(img, len(pages), k)
         return img

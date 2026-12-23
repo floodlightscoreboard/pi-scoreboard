@@ -24,7 +24,7 @@ PREMIUM_ROUTES = (("/almanac", "almanac"), ("/api/almanac", "almanac"), ("/api/r
                   ("/api/profiles", "profiles"), ("/api/recording", "profiles"),
                   ("/api/watched", "profiles"), ("/api/tvsync", "tvsync"), ("/api/whileout", "programme"),
                   ("/api/kicks", "premfinal"), ("/collection", "collection"), ("/api/collection", "collection"),
-                  ("/clip", "collection"), ("/year", "collection"))
+                  ("/clip", "collection"), ("/year", "collection"), ("/show", "showme"), ("/api/tour", "showme"))
 
 
 # Names a browser on the home network uses for the board. Anything else in a request's Host header
@@ -738,13 +738,13 @@ def serve(app, port: int):
                 from .settings_page import SETTINGS_PAGE
                 self._send(200, SETTINGS_PAGE.encode(), "text/html; charset=utf-8")
             elif path == "/api/settings":
-                from . import settings
+                from . import settings, showme
                 with open(app.config_path, encoding="utf-8") as f:
                     cfg = yaml.safe_load(f) or {}
                 live = {"panel": (app.display.width, app.display.height), "profiles": app.ctx.profiles.info(),
                         "tvsync": app.ctx.tvsync.info(), "pin": pinmod.enabled(cfg),
                         "phones": app.ctx.whileout.info().get("phones") if app.ctx.whileout else [],
-                        "premium": premium.info()}
+                        "premium": premium.info(), "samples": showme.keys(app)}
                 self._json(200, settings.describe(cfg, live))
             elif path == "/api/search":
                 from . import search
@@ -777,6 +777,7 @@ def serve(app, port: int):
                                    # Home's request model: what's on changed (Next, Show now), a message waiting
                                    "now_seq": getattr(app, "now_seq", 0), "now_since": getattr(app, "now_since", None),
                                    "message_waiting": bool(getattr(app, "_message", None)),
+                                   "showing_me": app.showing_me,        # a Show me (or the tour) on the panel now
                                    "frame": getattr(app.display, "frame_no", 0), "version": version(), "time": time.time(),
                                    "health": health_lamp(app),
                                    "now_title": board_title(board.cfg) if what == "board" and board else ""})
@@ -785,6 +786,19 @@ def serve(app, port: int):
                 self._send(200, CRESTS_PAGE.encode(), "text/html; charset=utf-8")
             elif path == "/colours":
                 self._send(200, COLOURS_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/show":                           # How much of a show (once Premium unlocks; Home's card)
+                from .show_page import SHOW_PAGE
+                self._send(200, SHOW_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/showlevel":
+                from . import showlevel
+                self._json(200, dict(showlevel.state(saved_config(), app.ctx.data_dir), showing=app.showing_me))
+            elif path == "/api/showlevel/picture.png":
+                from . import showme
+                lv = parse_qs(urlparse(self.path).query).get("level", ["recommended"])[0]
+                if lv not in showme.LEVEL_PICTURE or not premium.installed():
+                    self._send(404, b"no picture", "text/plain")
+                else:
+                    self._send(200, showme.level_picture(app, lv), "image/png", "private, max-age=3600")
             elif path == "/bins":                           # Home › Bins (W59)
                 from .bins_page import BINS_PAGE
                 self._send(200, BINS_PAGE.encode(), "text/html; charset=utf-8")
@@ -1075,6 +1089,8 @@ def serve(app, port: int):
                 return quiz_post(self)
             if u.path == "/api/kicks":                       # the kicking competition, tapped on Home (W83)
                 return self._json(200, app.kick(q.get("side", [""])[0], q.get("made", ["0"])[0] == "1", "undo" in q))
+            if u.path in ("/api/showlevel", "/api/tour", "/api/showme"):
+                return show_post(self, u.path.rsplit("/", 1)[1])
             if u.path == "/api/showcase":                    # W163: the one-minute reel (Home › More)
                 return showcase_post(self)
             if u.path in ("/api/calibration", "/api/colours/test", "/api/kits", "/api/kits/preview", "/api/testcard"):
@@ -1418,6 +1434,34 @@ def serve(app, port: int):
             app.show_scene(showcase.looped(app) if loop else showcase.reel(app), "showcase", "showcase")
             log.info("showcase: %s", "looping" if loop else "once")
             return handler._json(200, {"ok": True, "loop": loop})
+        except Exception as e:
+            return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
+
+    def show_post(handler, what):
+        """/api/showlevel {"level": "recommended"}, {"undo": true} or {"later": true} (Home's Not now);
+        /api/showme {"key": "matchDay.tifo"} and /api/tour {} put it on the panel, {"stop": true} takes it off."""
+        from . import showlevel, showme
+        from .app import build_boards
+        body = handler._body(1024)
+        try:
+            if what == "showlevel":
+                if not premium.installed():
+                    raise ValueError("The extras are part of Premium.")
+                check = lambda cfg: build_boards(cfg, scratch_ctx())  # noqa: E731
+                if body.get("undo"):
+                    showlevel.undo(app.config_path, app.ctx.data_dir, check)
+                elif body.get("later"):
+                    showlevel.note(app.ctx.data_dir, later=True)
+                else:
+                    showlevel.pick(app.config_path, app.ctx.data_dir, str(body.get("level") or ""), check)
+                return handler._json(200, dict(showlevel.state(saved_config(), app.ctx.data_dir), ok=True))
+            if body.get("stop"):
+                showme.stop(app)
+            elif what == "tour":
+                showme.tour(app)
+            else:
+                showme.play(app, str(body.get("key") or ""))
+            return handler._json(200, {"ok": True})
         except Exception as e:
             return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
 

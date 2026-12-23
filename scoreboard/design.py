@@ -372,10 +372,30 @@ def label(img, left: str, right: str = "", right_col: Optional[RGB] = None, righ
     (looks.py, W47) it's the page header instead."""
     if _look_label is not None and _look_label(img, left, right, right_col, right_role):
         return
+    m = margin()
     if left:
-        text(img, 1, 0, left, "label", c("QUIET"))
+        text(img, m, 0, left, "label", c("QUIET"))
     if right:
-        text_right(img, img.width - 2, 0, right, right_role, right_col or c("QUIET"))
+        text_right(img, img.width - 1 - m, 0, right, right_role, right_col or c("QUIET"))
+
+
+_edges = False
+
+
+def set_edges(on: bool) -> None:
+    """The panel's edges are lit for your game (glance.py): headings keep a dot clear of them."""
+    global _edges
+    _edges = bool(on)
+
+
+def row(k: int) -> int:
+    """The top of text row k under a heading, 8 dots a row: the last of them stays a clear dot above the Rail."""
+    return 7 + k * 8
+
+
+def margin() -> int:
+    """How far in from the panel's side a heading starts: 1, or 3 while the edges are lit."""
+    return 3 if _edges else 1
 
 
 _occasion = False

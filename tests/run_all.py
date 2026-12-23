@@ -17,6 +17,8 @@ pictures are the pack's set; `--both` runs everything with the pack and then aga
 
 New *_test.py scripts are picked up by themselves. A script that fails is run once more on
 its own: if it passes then, it's reported as FLAKY (it doesn't make the run red, but say so).
+A test also fails when the board's own code raises an AttributeError or a NameError that something
+swallows (tests/strict; Python 3.12 or later).
 The golden pictures are only checked against an approved set (tests/golden/); the update
 zip doesn't include one, so make it first on the unchanged code: python3 tests/golden.py approve.
 Logs: tests/out_runall/. Exit code 0 when everything passed.
@@ -79,9 +81,28 @@ def stack_name(py):
     return "Python %s, Pillow %s" % (v[0], v[1]) if len(v) == 2 else py
 
 
+# Tests that feed the code nonsense on purpose, so its mistakes are the data's: nothing hidden is looked for.
+LOOSE = {"chaos_test.py": "damaged answers are the point", "review_test.py": "so are damaged files and answers here"}
+
+
+def hidden(path):
+    """The mistakes a test raised that something swallowed (tests/strict)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return ["FAIL hidden mistake: " + ln for ln in f.read().splitlines()]
+    except OSError:
+        return []
+
+
 def run(py, script, tag, timeout=1200, env=None):
     os.makedirs(LOGS, exist_ok=True)
     log = os.path.join(LOGS, "%s.%s.log" % (os.path.basename(script)[:-3], tag))
+    slip = log[:-4] + ".hidden"
+    if os.path.exists(slip):
+        os.unlink(slip)
+    if os.path.basename(script) not in LOOSE and script != "golden.py":
+        env = dict(env or os.environ, STRICT_LOG=slip)
+        env["PYTHONPATH"] = os.pathsep.join([os.path.join(HERE, "strict")] + [p for p in (env.get("PYTHONPATH"),) if p])
     t0 = time.time()
     try:
         r = subprocess.run([py, os.path.join(HERE, script)], cwd=ROOT, capture_output=True, text=True,
@@ -89,6 +110,9 @@ def run(py, script, tag, timeout=1200, env=None):
         out, ok = r.stdout + r.stderr, r.returncode == 0
     except subprocess.TimeoutExpired as e:
         out, ok = "%s\nTIMED OUT after %d s" % (e.stdout or "", timeout), False
+    slips = hidden(slip)
+    if slips:
+        out, ok = (out if isinstance(out, str) else "") + "\n" + "\n".join(slips), False
     with open(log, "w", encoding="utf-8") as f:
         f.write(out if isinstance(out, str) else out.decode("utf-8", "replace"))
     lines = (out if isinstance(out, str) else "").splitlines()

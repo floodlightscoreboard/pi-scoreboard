@@ -202,7 +202,7 @@ class DiaryBoard(Board):
         c = design.c
         design.label(img, title, right, right_col=c("QUIET"))
         for k, (i, o) in enumerate(rows):
-            y = 8 + k * 8
+            y = design.row(k)
             design.chip(img, 1, y, self.colour(i), h=7)
             name = "BUSY" if (self.busy_only or o.busy) else (o.title.upper() or "EVENT")
             if o.all_day:

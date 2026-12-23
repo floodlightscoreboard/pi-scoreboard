@@ -434,7 +434,7 @@ FIELD_HELP: Dict[str, str] = {
                      "kick-off. See [match-day theatre](#t-theatre).",
     "matchDay.playerCards": "**Player cards** (Premium): a trading card for every starter, keeper to forwards, "
                             "in the last 20 minutes. See [match-day theatre](#t-theatre).",
-    "matchDay.weatherEffects": "**Weather at the ground, animated** (Premium): the flag in the wind, and rain, "
+    "matchDay.weatherEffects": "**Animated weather** (Premium): the flag in the wind, and rain, "
                                "snow or fog on your live card. See [match-day theatre](#t-theatre).",
     "matchDay.bigMoments": "**Big moment gallery** (Premium, football): goals, penalties and red cards told in "
                            "pictures. See [match-day theatre](#t-theatre).",
@@ -465,9 +465,9 @@ FIELD_HELP: Dict[str, str] = {
                             "reel. See [the collection](#t-collection).",
     "matchDay.tableShuffle": "The table moves from how it stood at kick-off to how it stands now, once, in the full-time "
                              "report. See [the table shuffle](#t-matchmoments).",
-    "matchDay.tifo": "In the last half hour before a final, a derby, a decider or a knockout tie. See "
+    "matchDay.tifo": "At 30, 15 and 5 minutes before a final, a derby, a decider or a knockout tie. See "
                      "[the tifo](#t-matchmoments).",
-    "matchDay.tifoAlways": "Needs *The tifo before a big game* on too.",
+    "matchDay.tifoAlways": "Needs *The tifo, big games* on too.",
     "matchDay.tifoMessage": "Ten letters or so fit on a line, two lines at a time; a longer message takes turns.",
     "matchDay.breakingNews": "Read from ESPN's news for each of your clubs every 15 minutes. See "
                              "[breaking news](#t-matchmoments).",
@@ -1254,6 +1254,27 @@ Unlike Spoiler mode (all your teams, for a few hours) it's one game, for as long
 forgotten 14 days after you marked them. Shortcut: POST `/api/watched` (the oldest recorded game, or add
 `?game=` with its id).
 """),
+    ("showlevel", "How much of a show: Essential, Recommended or Full", """
+Premium adds 34 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
+**Setup › Match day and alerts** (and on the page that opens when Premium is installed):
+
+- **Essential**: none of them. The score, the live card, celebrations and the full-time report.
+- **Recommended**: 27 of them - the big moments, without filling every minute. It leaves off animated weather, the
+  tifo before every game, breaking news, record watch, saved clips, station idents and the half-time board.
+- **Full show**: all 34.
+
+It saves at once, with **Undo**. Recommended and Full also switch on *Two-legged ties*. You can still switch any extra
+on or off yourself: that's *your own mix*, and it stays as it is until you pick one of the three again. If you'd
+already switched some on, nothing changes until you pick.
+
+The switches are in groups, each on its own page: before kick-off, during the game, half time and full time, the
+season, your collection, US sports and F1, and timing. **Show me** beside a switch plays that feature on your panel
+with made-up teams, and shows the same picture on your phone. **Stop** ends it. It doesn't work while your own team is
+playing.
+
+**Play the 60-second tour** shows eight of them on the panel in a minute: it plays once by itself when Premium first
+starts, and any time you press it. It never cuts into your live game.
+"""),
     ("showcase", "Showcase: a one-minute reel for filming", """
 Home › More › **Showcase** plays a one-minute reel of the board's best moments, for a video, a shop window or a
 stand: the kick-off countdown, the line-up and the walk-out, a goal and its replay, the fourth official's board, a
@@ -1452,11 +1473,11 @@ Four switches under **Setup › Match day**, off to start with. Test card **T13*
   otherwise it's what this board has celebrated, and says so: *HIS 5TH ON THIS BOARD*.
 - **The table shuffle**: in the full-time report, once your result counts: the points tick up and every row slides to its
   new place, following your club. The board needs to have been on when the game kicked off. Football and rugby leagues.
-- **The tifo**: in the last half hour before a final, a derby, a decider or a knockout tie, a stand full of fans holds up
+- **The tifo**: at 30, 15 and 5 minutes before a final, a derby, a decider or a knockout tie, a stand full of fans holds up
   cards that spell your message, a Mexican wave goes round, and it turns to your club's stripes. Type your own message,
-  or leave it blank for *COME ON* and your team. *The tifo before every game* does it for all of them.
+  or leave it blank for *COME ON* and your team. *The tifo, every game* does it for all of them.
 - **Breaking news**: a red *BREAKING* strap when ESPN reports something that has happened at one of your clubs: a manager
-  gone, a signing confirmed, a new ground. Never rumours, never during your live game, never in spoiler mode. It plays
+  gone, a signing confirmed, a new ground. Nothing about a match, never rumours, never during your live game, never in spoiler mode. It plays
   when it breaks and twice more, an hour apart.
 """),
     ("mascot", "The board's mascot", """
@@ -1556,8 +1577,9 @@ is drawn by the board: no real grounds, logos drawn by hand, mascots or players'
 - **The pixel stadium**, in the match-day show before kick-off: a roof, floodlights in the corners, a big screen
   and two tiers in your clubs' colours, with the competition's logo on a screen of its own. Each time the show
   comes round it moves on: about two hours out the groundsman mows the stripes, an hour out the sprinklers are
-  on, and in the last 25 minutes the ground fills, the mascot waddles past, the score goes up on the big screen
-  and *KICK-OFF* (*KICKOFF* for the NFL, *FIRST PITCH* for MLB; not for the NBA or NHL, which play in arenas).
+  on, and in the last 25 minutes the ground fills, the mascot waddles past and the band counts down: *14 MINS*,
+  then *KICK-OFF* in the last minute (*KICKOFF* for the NFL, *FIRST PITCH* for MLB; not for the NBA or NHL, which
+  play in arenas).
   Day, dusk or night is worked out from the kick-off time and the sunset at the ground.
 - **Head-to-head duel** (football), before kick-off only: the board picks it - your scorer (from the league's
   top scorers) against the keeper he faces (from the team sheet), or theirs against yours. They square up, VS,
@@ -1566,7 +1588,7 @@ is drawn by the board: no real grounds, logos drawn by hand, mascots or players'
 - **Player cards**: in the last 20 minutes, once the team sheet is out, STARTING XI, then a trading card
   for every starter with their shirt (keeper to forwards; 1 to 15 in rugby), then the team. The captain has a C,
   and any of the league's top six scorers shows their goals.
-- **Weather at the ground, animated**: the weather card shows your club's flag blowing (harder in a wind) and
+- **Animated weather**: the weather card shows your club's flag blowing (harder in a wind) and
   the rain or snow falling; during your game, rain, snow or fog falls behind the score on your live card. Only
   empty dots are used, so nothing is covered.
 - **Big moment gallery** (football), in your live game: after a goal's replay, the camera zooms to the

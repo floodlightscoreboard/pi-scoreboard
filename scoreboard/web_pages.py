@@ -23,7 +23,7 @@ APP_HEAD = """<link rel="manifest" href="/manifest.webmanifest">
 # Three places, named after jobs (now, rules, trust); pages that belong together share a place and get
 # a row of sub-tabs. The Guide sits behind the ? in the masthead (search takes over in step 3).
 NAV_GROUPS = [
-    ("Home", "/", [("/", "Home"), ("/almanac", "Almanac"), ("/collection", "Collection"), ("/bins", "Bins"), ("/quiz", "Quiz")]),
+    ("Home", "/", [("/", "Home"), ("/almanac", "Almanac"), ("/collection", "Collection"), ("/bins", "Bins"), ("/play", "Games")]),
     # Setup is one page of eight groups (step 3); these open from its groups, one level down, and show "‹ Setup"
     ("Setup", "/settings", [("/settings", "Setup"), ("/show", "Your show"), ("/setup", "Run setup"), ("/colours", "Colours and tests"),
                             ("/crests", "Crests"), ("/gallery", "Gallery")]),
@@ -40,6 +40,7 @@ def nav(path: str = "") -> str:
     (which replaced the Guide's ?, brief 7.1); then this place's sub-tabs. Setup has none of its own: its
     pages one level down get a way back instead."""
     top, sub = [], ""
+    path = {"/quiz": "/play"}.get(path, path)                # (Quiz night opens from Home › Games)
     for label, href, pages in NAV_GROUPS:
         here = path == href or any(path == h for h, _ in pages)
         top.append('<a href="%s"%s>%s</a>' % (href, ' class="on" aria-current="page"' if here else "", label))

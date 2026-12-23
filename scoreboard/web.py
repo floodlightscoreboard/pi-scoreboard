@@ -124,6 +124,15 @@ def board_choices(app) -> list:
     return out
 
 
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """A phone that's gone to sleep or walked out of the Wi-Fi in the middle of an answer isn't a fault (a page
+        waiting for news in the games room does it every time it's locked). Anything else is said, as before."""
+        import sys
+        if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            super().handle_error(request, client_address)
+
+
 def serve(app, port: int):
     def scratch_ctx():
         """A copy of the board's context to test-build boards in when settings are saved (code review,
@@ -204,6 +213,11 @@ def serve(app, port: int):
                 guest = self._cookie("sb_party")           # guests: the code from the panel is their pass
                 q = parse_qs(urlparse(self.path).query).get("code", [""])[0]
                 if any(self._guest_code(x) for x in (path[3:].strip("/"), q, guest)):
+                    return True
+            if low == "/g" or low.startswith("/g/") or path in ("/api/play/view", "/api/play/act", "/api/play/line",
+                                                                              "/api/play/teams"):
+                q = parse_qs(urlparse(self.path).query).get("code", [""])[0]        # a game's guests, the same way
+                if any(app.ctx.room.check_code(x) for x in (path[3:].strip("/"), q, self._cookie("sb_room"))):
                     return True
             if gate.valid(pinmod.cookie_value(self.headers.get("Cookie", ""))):
                 return True
@@ -382,6 +396,21 @@ def serve(app, port: int):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if path.lower() == "/g" or path.lower().startswith("/g/"):
+                from .play_page import GUEST_PAGE as ROOM_GUEST        # scanned off the board: the games room
+                code = path[3:].strip("/").upper()
+                body = ROOM_GUEST.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                if app.ctx.room.check_code(code):
+                    self.send_header("Set-Cookie", "sb_room=%s; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax" % code)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path in ("/api/play", "/api/play/view", "/api/play/line", "/api/play/teams"):
+                return play_get(self, path)
             if path == "/api/party/view":
                 code = parse_qs(urlparse(self.path).query).get("code", [""])[0] or self._cookie("sb_party")
                 pr = getattr(app.ctx, "predictions", None)
@@ -796,7 +825,8 @@ def serve(app, port: int):
                                    "showing_me": app.showing_me,        # a Show me (or the tour) on the panel now
                                    "frame": getattr(app.display, "frame_no", 0), "version": version(), "time": time.time(),
                                    "health": health_lamp(app),
-                                   "now_title": board_title(board.cfg) if what == "board" and board else ""})
+                                   "now_title": board_title(board.cfg) if what == "board" and board else
+                                   str(app.current).capitalize() if what == "room" else ""})
                 self._send(200, body.encode(), "application/json")
             elif path == "/crests":
                 self._send(200, CRESTS_PAGE.encode(), "text/html; charset=utf-8")
@@ -820,7 +850,10 @@ def serve(app, port: int):
                 self._send(200, BINS_PAGE.encode(), "text/html; charset=utf-8")
             elif path == "/api/bins":
                 self._json(200, bins_reply())
-            elif path == "/quiz":                           # Home › Quiz (W44)
+            elif path == "/play":                           # Home › Games (the games room)
+                from .play_page import PLAY_PAGE
+                self._send(200, PLAY_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/quiz":                           # Home › Games › Quiz night (W44)
                 from .quiz_page import QUIZ_PAGE
                 self._send(200, QUIZ_PAGE.encode(), "text/html; charset=utf-8")
             elif path == "/api/quiz":
@@ -1103,6 +1136,8 @@ def serve(app, port: int):
                 return bins_post(self, u.path)
             if u.path == "/api/quiz":
                 return quiz_post(self)
+            if u.path in ("/api/play", "/api/play/act"):
+                return play_post(self, u.path)
             if u.path == "/api/kicks":                       # the kicking competition, tapped on Home (W83)
                 return self._json(200, app.kick(q.get("side", [""])[0], q.get("made", ["0"])[0] == "1", "undo" in q))
             if u.path == "/api/matchday":                    # a chapter of match day, or the highlights, now (Home)
@@ -1506,6 +1541,89 @@ def serve(app, port: int):
         except Exception as e:
             return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
 
+    def play_get(handler, path):
+        """The games room: what a phone shows (answered as soon as there's news), or its open line."""
+        room = app.ctx.room
+        q = parse_qs(urlparse(handler.path).query)
+        device, code = q.get("device", [""])[0][:20], q.get("code", [""])[0]
+        owner = not pinmod.enabled(saved_config()) or gate.valid(pinmod.cookie_value(handler.headers.get("Cookie", "")))
+        own = owner and (path == "/api/play/teams" or (path == "/api/play/line" and q.get("host", [""])[0] == "1"))
+        host = path == "/api/play"
+        if not host and not own and not room.check_code(code or handler._cookie("sb_room")):
+            return handler._json(200 if path.endswith("view") else 403, {"ok": False, "gone": True,
+                                                                         "error": "That code has finished. Scan the one on the board."})
+        if path == "/api/play/teams":                    # the clubs in a league, or what goes in the hat
+            find = premium.attr("gamepages", "teams")
+            return handler._json(200, find(app, q) if find is not None else {"ok": False, "teams": []})
+        if path == "/api/play/line":
+            from . import openline
+
+            def on(line, msg):
+                if msg.startswith("p:"):                 # how long there and back takes (and hello, every 10 seconds)
+                    line.send(msg)
+                elif msg.startswith("test:"):
+                    test = premium.attr("arcade", "tap_test")
+                    if test is not None:
+                        line.send(test(app, msg[5:]))
+                else:
+                    room.live(device, msg, own)
+            return openline.serve(handler, on)
+        try:
+            since = int(q.get("since", ["0"])[0])
+        except ValueError:
+            since = 0
+        if since:
+            room.wait(since, 20.0)
+        return handler._json(200, room.view(device, host))
+
+    def play_post(handler, path):
+        """Something done to the games room: from Home › Games (the host), or a phone that scanned the code."""
+        room, body = app.ctx.room, handler._body(16384)
+        body = body if isinstance(body, dict) else {}
+        device, host, do = str(body.get("device") or "")[:20], path == "/api/play", str(body.get("do") or "")
+        try:
+            if not host and not room.check_code(str(body.get("code") or handler._cookie("sb_room"))):
+                raise ValueError("that code has finished: scan the one on the board")
+            if do == "me":
+                room.sit(device, body.get("name"))
+            elif do == "live":                               # (the open line couldn't be opened)
+                room.live(device, str(body.get("m") or "")[:60], host)
+                return handler._json(200, {"ok": True, "ver": 0})
+            elif do == "act":
+                room.act(device, body.get("a") or {}, host)
+            elif not host:
+                more = premium.attr("gamepages", "guest_act")
+                if more is None or not more(app, do, body, device):
+                    raise ValueError("that's for the phone running the games")
+            elif do == "add":
+                room.add(body.get("name"))
+            elif do == "drop":
+                room.drop(str(body.get("name") or ""))
+            elif do == "start":
+                q = getattr(app.ctx, "quiz", None)
+                if q is not None and q.on:
+                    q.act({"do": "end"})
+                room.start(str(body.get("game") or ""), [str(n) for n in body.get("names") or []][:16], body.get("opts") or {})
+            elif do == "end":
+                room.end()
+            elif do == "front":
+                with room.lock:
+                    room.touch()
+                    room.d["anyway"] = bool(body.get("anyway"))
+                    room.changed()
+                room.front()
+            elif do == "code":
+                from .joincard import JoinCard
+                app.show_scene(JoinCard(room, str(body.get("title") or ""), 25.0), "the code", "room")
+                app.wake.set()
+            else:
+                more = premium.attr("gamepages", "host_act")
+                if more is None or not more(app, do, body, device):
+                    raise ValueError("unknown")
+            return handler._json(200, room.view(device, host))
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
+
     def quiz_post(handler):
         try:
             q = app.ctx.quiz
@@ -1513,8 +1631,7 @@ def serve(app, port: int):
             body = handler._body(8192)
             state = q.act(body)
             if q.on and not was:
-                from .quiz import QuizScene
-                app.show_scene(QuizScene(q), "quiz night", "quiz")
+                app.ctx.room.end()                       # one thing at a time (it wakes the panel too)
                 log.info("quiz night: %d teams", len(q.s["teams"]))
             if was and not q.on:
                 app.wake.set()                           # back to the rotation
@@ -1667,11 +1784,11 @@ def serve(app, port: int):
         from . import privs
         early = privs.take(port)                  # opened as root before the board dropped root
         if early is not None:
-            httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler, bind_and_activate=False)
+            httpd = Server(("0.0.0.0", port), Handler, bind_and_activate=False)
             httpd.socket.close()
             httpd.socket, httpd.server_address = early, early.getsockname()
         else:
-            httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+            httpd = Server(("0.0.0.0", port), Handler)
     except OSError as e:
         log.error("web page could not start on port %d: %s", port, e)
         return

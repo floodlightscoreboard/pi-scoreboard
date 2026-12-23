@@ -37,7 +37,8 @@ MARK = "scoreboard-backup.json"
 MAX_BYTES = 200 * 1024 * 1024
 DATA_FILES = ("tvsync.json", "crest_styles.json", "crests_seen.json", "leagues_seen.json", "kits_seen.json",
               "whileout.json", "profile.json", "recording.json", "party.json", "pulse.json", "table_before.json",
-              "livetable.json", "results.json", "whatsnew.json", "spoiler.json")
+              "livetable.json", "results.json", "whatsnew.json", "spoiler.json", "seen.json", "bins.json", "quiz.json", "room.json",
+              "sweeps.json")
 NEVER = ("sessions.json", "spotify_token.json", "github_token")       # secrets: never in a backup, never restored
 
 

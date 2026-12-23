@@ -100,7 +100,7 @@ def status():
         return json.load(r)
 
 
-PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours", "/bins", "/quiz"]
+PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours", "/bins", "/quiz", "/play"]
 from scoreboard import premium as _premium  # noqa: E402
 if _premium.module("collection_page") is not None:
     PAGES.append("/collection")

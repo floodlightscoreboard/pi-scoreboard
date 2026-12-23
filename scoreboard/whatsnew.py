@@ -13,6 +13,24 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.23.7", "The games room", [
+        "**Home \u203a Games** is new. Put in who's playing and start a game: the board keeps the score, and other phones join by "
+        "scanning a code on it. Your team's live game still comes first; yours waits and carries on after.",
+        "**Darts** is free for everyone: 501 or 301, up to four players, every dart or just the total, and the way out worked out "
+        "for you. Averages, best checkouts and maximums are kept.",
+        "**Darts that fly** (Premium): each one goes in where you tapped it, with Game shot and a proper 180.",
+        "**Pool, table tennis and anything else to a number** (Premium): one big button each, a break to open every frame, "
+        "deuce and game point worked out, and a house table all year.",
+        "**The arcade** (Premium): Keepers, Snake and Keepy-uppy, with your phone as the controller. *Time a tap* tells you how "
+        "quick your Wi-Fi is.",
+        "**Penalties** (Premium): one shoots, one's in goal. It can offer itself at half time of your game.",
+        "**Draft night** and **the sweepstake** (Premium): the pick clock on the wall, and a draw that follows everyone's team "
+        "until somebody wins.",
+        "**Guest mode** (Premium): a visitor scans the board, picks their club, and it's their board as well until midnight.",
+        "**Backups** now keep your tickets and old games, the house table, your sweepstakes and your bins. They were being "
+        "left out: make a new one in Health \u203a Status.",
+        "**Quiz night** has moved into Home \u203a Games. It now makes way for your team's live game, as it always should have.",
+    ]),
     ("2026.12.23.6", "When you watch, I was there, the season chart and What if?", [
         "**When you watch** (Premium): your team's record with you on the sofa, and without you. Home asks how you saw each "
         "game, and guesses if it can.",

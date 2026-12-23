@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Pi Floodlight Scoreboard authors
 """Quiz night (Dec 2026, wishlist W44): a quiz or games-night scoreboard, run from a phone
-(Home › Quiz). Free.
+(Home › Games › Quiz night). Free.
 
 Start it with the teams' names; the panel then shows the scores until you end it: up to six
 teams, the leader in gold, a team's name flashing gold when it scores. The round (ROUND 3 OF 6
@@ -179,9 +179,14 @@ def draw(q: Quiz, W: int, H: int, mono: Optional[float] = None):
 class QuizScene(Scene):
     """The quiz on the panel until it ends (or something more important comes along)."""
 
-    def __init__(self, q: Quiz):
-        self.q = q
+    def __init__(self, q: Quiz, app=None):
+        self.q, self.app = q, app
 
     def frames(self, w, h):
+        looked = time.monotonic()
         while self.q.on:
+            if self.app is not None and time.monotonic() - looked >= 2.0:
+                looked = time.monotonic()
+                if self.app.room_waits() or self.app.room_break():
+                    return                               # your team's kicked off: it carries on afterwards
             yield draw(self.q, w, h), 0.25

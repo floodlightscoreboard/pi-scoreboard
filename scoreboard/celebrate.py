@@ -766,9 +766,10 @@ class Celebrations:
                     played.append(ev)
         self.played = played                             # (what's just gone up: the facts, stickers and scrapbook)
         notes = getattr(self.ctx, "season", None)        # the season reel's notes (season.py)
+        guests = getattr(self.ctx, "guests", None)
         for ev in played:
             try:
-                if notes is not None:
+                if notes is not None and (guests is None or guests.of_event(ev) is None):
                     notes.note(ev)
             except Exception as e:
                 log.warning("season note: %s", e)

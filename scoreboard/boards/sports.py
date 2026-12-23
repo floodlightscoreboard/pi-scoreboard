@@ -340,6 +340,9 @@ class LeagueBoard(Board):
         sb = self._scoreboard()
         live = [g for g in sb.games if g.live and g.involves(self.live_favs)]
         self._track_scores(live)
+        guests = getattr(self.ctx, "guests", None)
+        if live and guests is not None and guests.aside():       # yours is on: a guest's goes in the corner (corner.py)
+            live = [g for g in live if guests.theirs(g) is None]
         return live
 
     def sticky_scenes(self) -> List[Scene]:
@@ -377,7 +380,9 @@ class LeagueBoard(Board):
             if new_card and (tall is not None and tall.on(self.ctx)):              # 128x64: your game full height
                 out.append(tall.live_scene(self, g, plays, mday, mday.live_time, hide))
             elif new_card:
-                out.append(mday.live_scene(g, self.key, self.lg, plays, self.favs, mday.live_time, hide))
+                card = mday.live_scene(g, self.key, self.lg, plays, self.favs, mday.live_time, hide)
+                guests = getattr(self.ctx, "guests", None)
+                out.append(card if guests is None else guests.tag(card, g))      # TOM'S TEAM (W164)
                 d = getattr(self.ctx, "director", None)
                 partner = d.split_partner(g) if d is not None and not hide else None
                 if partner is not None:

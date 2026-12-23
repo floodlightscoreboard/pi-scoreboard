@@ -187,6 +187,15 @@ details.more select,details.more input{max-width:100%}
 .ban .tx{flex:1;min-width:200px;font-size:14px;color:var(--t2)}
 .ban .tx b{color:var(--ink)}
 .ban a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:#000;font-weight:700;text-decoration:none}
+/* Premium's extras, for an owner who hasn't picked how much of a show (showlevel.py) */
+.showc{background:var(--s1);border:1px solid var(--rule2);border-radius:12px;overflow:hidden;max-width:520px}
+.showc img{display:block;width:100%;height:auto;aspect-ratio:4/1;background:#000}
+.showc .in{padding:13px 14px 14px}
+.showc h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.showc p{margin:3px 0 13px;font-size:14px;color:var(--t2)}
+.showc .duo{display:flex;gap:8px}
+.showc .duo>*{flex:1;min-height:46px;border-radius:10px;font-size:15px}
+.showc a.btn{display:flex;align-items:center;justify-content:center;background:var(--ink);color:#000;font-weight:700;text-decoration:none}
 /* the status lamp in the masthead */
 /* toast: one polite live region */
 #toast{position:fixed;z-index:70;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));display:none;align-items:center;gap:12px;min-height:48px;padding:8px 8px 8px 16px;border-radius:12px;background:var(--s2);border:1px solid var(--rule2);font-weight:600;font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.6)}
@@ -218,6 +227,9 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <p class="hsub" id="hsub"></p>
 <div class="binbar" id="binbar" hidden><span id="bintext"></span><button type="button" id="binout">Bins out</button></div>
 </section>
+
+<section class="o1 showc prem" id="showc" aria-labelledby="showct" hidden><img id="showci" alt="A goal replay on the panel" width="768" height="192">
+<div class="in"><h2 id="showct"></h2><p id="showcp"></p><div class="duo"><a class="btn" href="/show">Pick your show</a><button type="button" onclick="showLater()">Not now</button></div></div></section>
 
 <section class="o2" id="panelv" aria-label="The panel">
 <canvas class="led" id="led" role="img" aria-label="The LED panel"></canvas>
@@ -419,6 +431,12 @@ async function partyPost(u){await fetch(u,{method:'POST'});$('party').dataset.mo
 function newLoad(){fetch('/api/whatsnew').then(r=>r.json()).then(w=>{const u=w.unseen||[];$('newban').classList.toggle('show',u.length>0);if(!u.length)return;
  $('nbv').textContent=w.version;$('nbt').textContent=u.map(n=>n.title).join(' · ')}).catch(()=>{})}
 function seenNew(){fetch('/api/whatsnew/seen',{method:'POST'}).then(()=>$('newban').classList.remove('show'))}
+async function showLoad(){try{const s=await (await fetch('/api/showlevel',{cache:'no-store'})).json(),n=s.of-s.on;$('showc').hidden=!s.ask;if(!s.ask)return;
+ if(!$('showci').getAttribute('src'))$('showci').src='/api/showlevel/picture.png?level=recommended';
+ $('showct').textContent=n+(n===1?' extra is':' extras are')+' waiting';
+ $('showcp').textContent=s.on?'You have '+s.on+' of '+s.of+' on. Your own mix stays as it is until you pick.':'They come with your Premium and they’re switched off. Pick how much you want'+(H&&H.game?' before the game.':'.')}catch(e){}}
+function showLater(){fetch('/api/showlevel',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"later":true}'}).then(r=>{if(!r.ok)throw 0;$('showc').hidden=true;
+ toast('It’s in Setup, Match day, when you want it')}).catch(()=>toast("The Pi didn't answer. Nothing changed.",true))}
 function almLoad(){fetch('/api/almanac?brief=1').then(r=>r.json()).then(a=>{
  if(!a.enabled){$('almt').textContent='The Almanac is off (Setup › Boards and rotation).';$('almg').textContent='';return}
  const n=(a.today||[]).length;
@@ -610,5 +628,5 @@ async function binLoad(){try{const j=await (await fetch('/api/bins',{cache:'no-s
  $('binbar').hidden=!d;if(d)$('bintext').textContent=(d.when==='tonight'?'Bins tonight: ':'Bin day: ')+d.bins.join(', ')}catch(e){}}
 $('binout').onclick=async()=>{try{await fetch('/api/bins/out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});$('binbar').hidden=true}catch(e){}};
 binLoad();setInterval(()=>{if(!document.hidden)binLoad()},60000);
-getStatus().catch(()=>{});loadHome();frameLoop();almLoad();setInterval(almLoad,60000);newLoad();partyLoad();setInterval(partyLoad,15000);
+getStatus().catch(()=>{});loadHome().then(showLoad);frameLoop();almLoad();setInterval(almLoad,60000);newLoad();partyLoad();setInterval(partyLoad,15000);
 </script></body></html>"""

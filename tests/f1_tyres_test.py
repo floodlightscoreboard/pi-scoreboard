@@ -91,7 +91,7 @@ check("the winner's page, then 3 pages of strips = %d" % len(frames), len(frames
 img = frames[1]
 soft, med, hard = (design.ident(k) for k in ("TYRE_SOFT", "TYRE_MEDIUM", "TYRE_HARD"))
 row = lambda im, y: [im.getpixel((x, y)) for x in range(34, 126)]   # noqa: E731
-r1 = row(img, 8)
+r1 = row(img, design.row(0))
 check("NOR: yellow then white", r1[0] == med and r1[-1] == hard)
 gap = next(i for i in range(1, len(r1)) if r1[i] == (0, 0, 0) and r1[i - 1] == med)
 check("a dark gap at the stop, about a third of the way (lap 24 of 71 at dot %d)" % gap, 28 <= gap <= 34)
@@ -99,7 +99,7 @@ r3 = row(img, 24)
 check("LEC: red, white, yellow", r3[0] == soft and hard in r3 and r3[-1] == med)
 check("the compound's letter inside a stint", (0, 0, 0) in [img.getpixel((x, 10)) for x in range(35, 40)])
 last = frames[3]
-hul = row(last, 8)
+hul = row(last, design.row(0))
 check("HUL's intermediates green, the strip stopping short", hul[0] == design.ident("TYRE_INTER") and hul[-1] == (0, 0, 0))
 win = frames[0]
 check("the winner's page: one big strip", win.getpixel((20, 12)) == med and win.getpixel((120, 12)) == hard)

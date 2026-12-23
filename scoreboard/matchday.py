@@ -207,6 +207,11 @@ class MatchDay:
             self._cache = (mono, hit)
         return hit
 
+    def look_again(self) -> None:
+        """Your game has just ended: ask again now, not when the half-minute cache runs out."""
+        with self._lock:
+            self._cache = (-1e9, None)
+
     def _find(self) -> Optional[Tuple[str, Fixture]]:
         now = self.ctx.clock.now()
         mono = time.monotonic()

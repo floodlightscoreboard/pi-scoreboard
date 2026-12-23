@@ -98,7 +98,7 @@ def coming_up_scenes(board, items, pause: float) -> List[Scene]:
             k = len(items)
             design.label(img, board.name.upper(), "%d %s" % (k, "GAME" if k == 1 else "GAMES"))
             for i, ((g, key, lg, team), tv) in enumerate(zip(page, tvs)):
-                y = 8 + i * 8
+                y = design.row(i)
                 left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)
                 if g.live:
                     text(img, 1, y + 1, "LIVE", "label", c("LIVE"))

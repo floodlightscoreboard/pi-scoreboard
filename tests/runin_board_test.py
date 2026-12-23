@@ -129,7 +129,7 @@ same = [im.tobytes() for im, _ in tables.full_table_scene("X", rows, kit, [], "s
 lined = [im.tobytes() for im, _ in tables.full_table_scene("X", rows, kit, [], "soccer", 0.05, 1.0, lines={1: mark}).frames(128, 32)]
 check("a line on the full table; without it, the table's unchanged", plain == same and plain != lined)
 held = [im for im, d in tables.full_table_scene("X", rows, kit, [], "soccer", 0.05, 1.0, lines={20: mark}).frames(128, 32) if d >= 1]
-check("...and one that falls between two pages shows on the next", any(im.getpixel((1, 7)) == mark for im in held)
+check("...and one that falls between two pages shows on the next", any(im.getpixel((1, design.row(0) - 1)) == mark for im in held)
       and held[0].getpixel((1, 7)) != mark)
 app._lines_tick()                                                                # off or nothing on: quiet
 card = NS(ctx=app.ctx, display=NS(width=128, height=32))

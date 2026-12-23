@@ -234,6 +234,7 @@ class Glance:
             log.debug("glance: %s", e)
         self._state = st
         self._window = window
+        design.set_edges(st != (None, None))
         return st
 
     def overlay(self, img):

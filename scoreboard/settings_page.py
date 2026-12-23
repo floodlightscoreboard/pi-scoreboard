@@ -90,6 +90,21 @@ a.ghost,button.ghost{position:relative;min-height:48px;border-radius:10px;border
 .seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--s2)}
 .seg2 button{min-height:44px;border:0;border-radius:9px;background:none;font-weight:600;font-size:14px;color:var(--t2)}
 .seg2 button.on{background:var(--ink);color:#000}
+.seg2.three{grid-template-columns:repeat(3,minmax(0,1fr))}.seg2.three button{padding:0 2px}
+.gsec h2+.seg2.three{margin-top:8px}
+.count{margin:10px 0 0;min-height:42px;font-size:14px;color:var(--t2)}.count b{color:var(--ink);font-weight:700}
+.wide{width:100%;min-height:46px;margin-top:8px;font-weight:600}
+.lk .ct{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.lk .ct.no{color:var(--t2)}
+.lk small{color:var(--t2)}
+.lk.one{min-height:52px}
+/* Show me: the feature on the panel, and the same picture under its row */
+.showme{flex:none;min-height:44px;padding:0 4px;border:0;background:none;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.srw{border-top:1px solid var(--rule)}.rows>.srw:first-child{border-top:0}
+.srw>.sr{border-top:0}
+.nowp{padding:0 0 12px}
+.nowp canvas{border:1px solid var(--rule2);border-radius:6px}
+.nowp p{display:flex;align-items:center;gap:7px;margin:6px 0 0;font-size:13px;color:var(--t2)}
+.nowp i{width:8px;height:8px;border-radius:50%;background:var(--live);flex:none}
 .seg2 button.sending{outline:1.5px dashed var(--warn);outline-offset:-3px}
 .calsl{display:grid;grid-template-columns:64px minmax(0,1fr) 52px;align-items:center;gap:10px;min-height:44px}
 .calsl label{font-size:14px;font-weight:600}
@@ -227,7 +242,7 @@ a.ghost,button.ghost{position:relative;min-height:48px;border-radius:10px;border
  .grp.on .gbtn{background:var(--s2)}
  .grp .gt small{display:none}
  .grp.on .gt small{display:block}
- .back{display:none}
+ .back{display:none}body.insub .back{display:flex}
  .gbar{min-height:8px}
  .dock{display:block;position:sticky;top:16px}
  .dock .kick{margin:8px 0 10px;font-size:12px;font-weight:700;color:var(--t2)}
@@ -262,7 +277,7 @@ SETTINGS_PAGE = r"""<!doctype html><html lang="en-GB"><head><meta charset="utf-8
 <div class="again"><a class="ghost" href="/setup">Run setup again</a><a class="ghost" href="/welcome">Replay the title page</a></div>
 </div>
 <div class="suC" id="gp">
-<div class="gbar"><button class="back" id="back" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Setup</button></div>
+<div class="gbar"><button class="back" id="back" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg><span id="backt">Setup</span></button></div>
 <div class="gh"><div class="tt"><h1 id="gname" tabindex="-1">Setup</h1><p class="saved idle" id="saved" role="status"><i></i><span>Everything here is saved</span></p></div>
 <button class="qb" id="gq" type="button"><span aria-hidden="true">?</span></button></div>
 <div id="gbody"></div>
@@ -350,8 +365,24 @@ function field(gid,f){
   ctl.onchange=go;ctl.onkeydown=e=>{if(e.key==='Enter')ctl.blur()};
   if(f.kind==='list'||(f.kind==='text'&&!/time|starts|ends|from/i.test(f.label)))row.classList.add('stack')}
  const wrap=el('div',{class:'ctl'},ctl);if(!row.classList.contains('stack'))wrap.style.display='contents';
+ const key=f.path.join('.'),can=!noPack(f.premium)&&D.show&&D.show.samples.includes(key);
  if(noPack(f.premium)){row.classList.add('prem');ctl.disabled=true;ctl.setAttribute('aria-disabled','true')}
- row.append(lab,wrap);return row}
+ row.append(lab,can?showBtn(key,f.label):'',wrap);
+ return can?el('div',{class:'srw','data-show':key},row):row}
+/* ---------------- Show me: on the panel now, with made-up teams (showme.py) ---------------- */
+let SHOWING='',ASKED=0;
+function showBtn(key,label){const b=el('button',{class:'showme',type:'button','aria-label':'Show me: '+label},'Show me');b.onclick=()=>showMe(key);return b}
+async function showMe(key){const stop=SHOWING===key,was=SHOWING;SHOWING=stop?'':key;ASKED=Date.now();paintShow();
+ try{await post(key==='tour'?'/api/tour':'/api/showme',stop?{stop:true}:{key:key})}
+ catch(e){SHOWING=was;ASKED=0;paintShow();toast(e.message,true)}}
+function paintShow(){for(const w of document.querySelectorAll('.srw')){const on=w.dataset.show===SHOWING,b=w.querySelector('.showme');let p=w.querySelector('.nowp');
+  b.textContent=on?'Stop':'Show me';
+  if(on&&!p){w.append(el('div',{class:'nowp'},el('canvas',{class:'led',role:'img','aria-label':'The panel now'}),el('p',{role:'status'},el('i',{'aria-hidden':'true'}),'On your panel now, with made-up teams')));drawLed(true)}
+  else if(!on&&p)p.remove()}
+ const t=$('tourb');if(t)t.textContent=SHOWING==='tour'?'Stop the tour':'Play the 60-second tour'}
+function heardShow(){if(!ST||ST.showing_me===undefined)return;if(Date.now()-ASKED<4000&&ST.showing_me!==SHOWING)return;      /* (it's on its way) */
+ if(ST.showing_me!==SHOWING){SHOWING=ST.showing_me;paintShow()}}
+setInterval(()=>{if(SHOWING&&!document.hidden)getStatus().then(heardShow).catch(()=>{})},1000);
 /* sections fold away (17 Dec 2026): tap a heading; the board remembers which are open in this browser */
 function folds(){try{return JSON.parse(localStorage.getItem('setupFolds')||'{}')}catch(e){return {}}}
 function foldable(box,title,first){const k=title,st=folds();const open=k in st?st[k]:!!first;
@@ -381,25 +412,27 @@ function route(){if(!D)return;
  if(FIRSTROUTE){FIRSTROUTE=false;const lg=!location.hash&&lastGroup();if(lg&&D.groups.some(x=>x.id===lg)){history.replaceState(null,'','#'+lg)}}
  const h=decodeURIComponent(location.hash.slice(1)).split('/');let g=h[0];
  if(!D.groups.some(x=>x.id===g))g=DESK.matches?(GID||D.groups[0].id):null;
- const changed=g!==GID;GID=g;document.body.classList.toggle('ingroup',!!g);if(location.hash||!DESK.matches)keepGroup(g&&location.hash?g:null);
+ const sub=g==='match'?subFor(h[1]):null;const changed=g!==GID||sub!==SUB;SUB=sub;GID=g;document.body.classList.toggle('insub',!!sub);document.body.classList.toggle('ingroup',!!g);if(location.hash||!DESK.matches)keepGroup(g&&location.hash?g:null);
  for(const e of document.querySelectorAll('.grp'))e.classList.toggle('on',e.dataset.g===g);
  for(const e of document.querySelectorAll('.grp .gbtn'))e.setAttribute('aria-current',e.parentNode.dataset.g===g?'page':'false');
  if(!g){document.title='Setup';return}
  if(changed)drawGroup();
- const t=h[1]&&document.getElementById(h[1]);
+ const t=h[1]&&h[1]!==sub&&document.getElementById(h[1]);
  if(t){const sh=t.closest('.gsec.shut');if(sh){const fb=sh.querySelector('.fold');if(fb)fb.click()}
   t.scrollIntoView({block:'center'});t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');const c=t.querySelector('button,select,input');if(c)c.focus({preventScroll:true})}
  else if(changed&&!DESK.matches){window.scrollTo(0,0);$('gname').focus({preventScroll:true})}}
 window.onSetupHash=route;
 window.addEventListener('hashchange',route);
-$('back').onclick=()=>{if(FROM_INDEX){FROM_INDEX=false;history.back()}else location.hash=''};
+$('back').onclick=()=>{if(SUB){if(FROM_MATCH){FROM_MATCH=false;history.back()}else location.hash='match';return}
+ if(FROM_INDEX){FROM_INDEX=false;history.back()}else location.hash=''};
 $('gq').onclick=()=>help(GID);
-function drawGroup(){const g=D.groups.find(x=>x.id===GID);document.title=g.name+' · Setup';$('gname').textContent=g.name;
+function drawGroup(){const g=D.groups.find(x=>x.id===GID),sb=SUB&&D.show.groups.find(x=>x.id===SUB),nm=sb?sb.name:g.name;
+ document.title=nm+' · Setup';$('gname').textContent=nm;$('backt').textContent=sb?g.name:'Setup';
  $('gq').setAttribute('aria-label','Help with '+g.name);paintSaved();RP=null;
  const B=$('gbody');B.innerHTML='';
  if(noPack(g.premium)){B.append(el('div',{class:'gsec'},el('h2',{},g.name,ptag()),...(g.help||[]).map(t=>el('p',{class:'note'},t)),
   el('p',{class:'note'},el('b',{},'Part of the Premium pack.'),' Health › Updates says how to add it.')));dockMode();drawLed(true);return}
- (BUILD[g.id]||generic)(B,g);dockMode();drawLed(true)}
+ (BUILD[g.id]||generic)(B,g);dockMode();drawLed(true);paintShow()}
 function generic(B,g,noneOpen){secs(g.id).forEach((s,i)=>B.append(section(g.id,s,null,!noneOpen&&i===0)))}
 /* ---------------- help ---------------- */
 function help(gid){const g=D.groups.find(x=>x.id===gid);if(!g)return;$('hkick').textContent='Help · '+g.name;
@@ -427,11 +460,11 @@ function drawLed(force){for(const cv of leds()){const r=cv.getBoundingClientRect
   x.fillStyle='rgb('+(f(R)*lr|0)+','+(f(G)*lg|0)+','+(f(B)*lb|0)+')';x.beginPath();x.arc((xx+.5)*p,(yy+.5)*p,rad,0,6.2832);x.fill()}}
  const g=cv.getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';g.fillStyle='#000';g.fillRect(0,0,W,H);g.drawImage(off,0,0);
  if(!REDUCE){g.globalCompositeOperation='lighter';g.globalAlpha=.24;g.filter='blur('+(p*1.1).toFixed(2)+'px)';g.drawImage(off,0,0);g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over'}}}
-let FT=0;async function frameLoop(){await pull();FT=setTimeout(frameLoop,document.hidden?1500:250)}
+let FT=0;async function frameLoop(){await pull();FT=setTimeout(frameLoop,document.hidden?1500:SHOWING?100:250)}
 window.addEventListener('resize',()=>{drawLed(true);route()});
 function dockMode(){const look=GID==='look';$('dkick').textContent=look?'Preview with your calibration':'The panel';
  $('dnote').textContent=look?'Calibration changes the preview as you drag. The panel takes it when you let go.':'The preview stays beside every group, so a change and its effect are on screen together.'}
-function nowName(){const n=ST&&(ST.now_title||(ST.current==='message'?'A message':ST.current))||'…';for(const id of ['dname','lname']){const e=$(id);if(e)e.textContent=n}}
+function nowName(){const n=ST&&(ST.showing_me&&(ST.showing_me==='tour'?'The tour':'Show me')||ST.now_title||(ST.current==='message'?'A message':ST.current))||'…';for(const id of ['dname','lname']){const e=$(id);if(e)e.textContent=n}}
 /* ---------------- the groups that aren't just a list of settings ---------------- */
 const BUILD={};
 /* Teams */
@@ -690,6 +723,43 @@ async function sendCal(){mark('look','sending');
  try{await post('/api/calibration',Object.assign({},CAL,{save:true}));mark('look','ok');
   const c=D.sections.find(s=>s.title==='Calibration');if(c)for(const f of c.fields)f.value={gamma:CAL.gamma,redLevel:CAL.red,greenLevel:CAL.green,blueLevel:CAL.blue}[f.path[1]]}
  catch(e){mark('look','failed',{msg:e.message});toast(e.message,true)}}
+/* Match day and alerts: one choice for the extras, then the long list in groups, each on its own page */
+let SUB=null,FROM_MATCH=false;
+function fieldsByKey(){const m={};for(const s of D.sections)for(const f of s.fields)m[f.path.join('.')]=f;return m}
+function subFields(sb){const M=fieldsByKey();if(sb.paths)return sb.paths.map(p=>M[p]).filter(Boolean);
+ const own=new Set(D.show.groups.flatMap(x=>x.paths||[]));
+ return sb.sections.flatMap(t=>(D.sections.find(s=>s.title===t)||{fields:[]}).fields).filter(f=>!own.has(f.path.join('.')))}
+/* a link to one setting (from search, the Guide or an old bookmark) opens the group it's in */
+function subFor(a){if(!a||!D.show)return null;const G=D.show.groups;if(G.some(x=>x.id===a))return a;
+ const sb=G.find(x=>subFields(x).some(f=>f.guide===a));return sb?sb.id:null}
+function counted(sb){const fs=subFields(sb).filter(f=>f.kind==='bool'&&!noPack(f.premium));return [fs.filter(f=>f.value).length,fs.length]}
+function levelNow(){const M=fieldsByKey(),S=D.show,on=S.extras.filter(k=>M[k]&&M[k].value===true);
+ return {on:on.length,of:S.extras.length,level:on.length===0?'essential':on.length===S.extras.length?'full':
+  S.extras.every(k=>(M[k]&&M[k].value===true)===!S.fullOnly.includes(k))?'recommended':'own'}}
+function drawSub(B,sb){const fs=subFields(sb),line=el('p',{class:'note'}),shows=fs.some(f=>D.show.samples.includes(f.path.join('.'))&&!noPack(f.premium));
+ const paint=()=>{const [a,b]=counted(sb);line.textContent=(b&&!sb.timing&&!sb.also?a+' of '+b+' on. ':'')+(shows?'Show me plays it on your panel.':'')};
+ const note=sb.also&&D.sections.find(s=>s.title===sb.sections[0]);if(note&&note.note&&!shows)line.textContent=note.note;else paint();
+ const rows=el('div',{class:'rows'});for(const f of fs){if(f.kind==='bool'&&!sb.also)f.onSaved=paint;rows.append(field('match',f))}
+ B.append(line,rows)}
+async function pickLevel(id,undo){mark('match','sending');
+ try{await post('/api/showlevel',undo?{undo:true}:{level:id},8000);mark('match','ok');await reloadD();if(GID==='match')drawGroup();
+  if(undo)toast('Put back as it was');else toast(D.show.levels.find(l=>l.id===id).name+' is on',false,[['Undo',()=>pickLevel(id,true)]])}
+ catch(e){mark('match','failed',{msg:e.message});toast(e.message,true);if(GID==='match')drawGroup()}}
+BUILD.match=(B,g)=>{const S=D.show,sb=SUB&&S.groups.find(x=>x.id===SUB);if(sb){drawSub(B,sb);return}
+ if(D.premium.installed){const L=levelNow(),lv=S.levels.find(l=>l.id===L.level);const seg=el('div',{class:'seg2 three',role:'group','aria-labelledby':'howm'});
+  for(const l of S.levels){const on=l.id===L.level,b=el('button',{type:'button',class:on?'on':'','aria-pressed':String(on)},l.name);
+   b.onclick=()=>{if(on||seg.dataset.busy)return;seg.dataset.busy=1;b.classList.add('sending');pickLevel(l.id)};seg.append(b)}
+  const tour=el('button',{type:'button',class:'wide',id:'tourb'},'Play the 60-second tour');tour.onclick=()=>showMe('tour');
+  B.append(el('div',{class:'gsec',id:'howmuch'},el('h2',{id:'howm'},'How much of a show?'),seg,
+   el('p',{class:'count'},el('b',{},(L.on===L.of?'All '+L.of:L.on+' of '+L.of)+' extras on.'),' ',lv?lv.line:'Your own mix: it stays until you pick one of these.'),tour))}
+ const M=fieldsByKey(),val=k=>{const f=M['matchDay.'+k];return f&&f.value?String(f.value).replace(/ /g,''):''};
+ const row=x=>{const [a,b]=counted(x),free=b===0&&!x.timing&&!x.also;
+  const r=el('a',{class:'lk'+(x.also?' one':''),href:'#match/'+x.id},el('span',{class:'l'},el('b',{},x.name,free?ptag():null),
+    x.also?null:el('small',{},x.timing&&val('startBefore')&&!noPack('matchday')?'Starts '+val('startBefore')+' before, report stays '+val('keepAfter'):x.what)),
+   x.timing||x.also||free?null:el('span',{class:'ct'+(a?'':' no')},a+' of '+b+' on'),svg(CHEV,18));
+  r.lastChild.classList.add('chev');r.onclick=()=>{FROM_MATCH=true};return r};
+ B.append(el('div',{class:'gsec'},el('h2',{},'The match-day show'),el('div',{class:'rows'},...S.groups.filter(x=>!x.also).map(row))),
+  el('div',{class:'gsec'},el('h2',{},'Also here'),el('div',{class:'rows'},...S.groups.filter(x=>x.also).map(row))))};
 /* Night and power */
 BUILD.night=(B,g)=>{generic(B,g);B.append(el('p',{class:'note',style:'margin-top:16px'},'Brightness right now and Screen off are on Home.'))};
 /* Phones: While You Were Out (audit P2.3): the address each phone sends, how to set it up, a test */
@@ -751,7 +821,7 @@ BUILD.adv=(B,g)=>{const s=el('p',{class:'note',id:'pins'},'…');
 /* ---------------- start ---------------- */
 async function start(){try{D=await (await fetch('/api/settings',{cache:'no-store'})).json()}catch(e){$('groups').append(el('p',{class:'note'},FAIL));return}
  drawIndex();route();frameLoop()}
-setInterval(()=>{if(document.hidden)return;getStatus().then(()=>{nowName();repaint()}).catch(()=>{})},2000);
+setInterval(()=>{if(document.hidden)return;getStatus().then(()=>{nowName();repaint();heardShow()}).catch(()=>{})},2000);
 getStatus().then(nowName).catch(()=>{});
 DESK.addEventListener?DESK.addEventListener('change',route):DESK.addListener(route);
 start();

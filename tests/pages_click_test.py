@@ -98,6 +98,8 @@ PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests",
 from scoreboard import premium as _premium  # noqa: E402
 if _premium.module("collection_page") is not None:
     PAGES.append("/collection")
+if _premium.installed():
+    PAGES.append("/show")
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     for path in PAGES:
@@ -137,6 +139,42 @@ with sync_playwright() as p:
     pg.click("#kpower")
     pg.wait_for_timeout(1200)
     check("Home: Screen off turns the panel off", not status().get("screen", True))
+    pg.close()
+
+    # Setup › Match day: the groups open, a switch moves the count, and (Premium) one tap sets the lot
+    app.screen_override = True
+    pg = browser.new_page(viewport={"width": 390, "height": 844})
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(BASE + "/settings#match")
+    pg.wait_for_selector("a[href='#match/during']")
+    pg.click("a[href='#match/during']")
+    pg.wait_for_selector("[data-show='matchDay.liveCard']")
+    count = lambda: pg.inner_text("#gbody .note >> nth=0")  # noqa: E731
+    before = count()
+    pg.click("[data-show='matchDay.liveCard'] .sw")
+    pg.wait_for_timeout(1500)
+    check("Setup: a switch in its group saves, and the count follows (%s -> %s)" % (before[:10], count()[:10]),
+          "liveCard: false" in open(cfg).read() and count() != before and not errs)
+    pg.click("[data-show='matchDay.crowdCard'] .showme") if pg.locator("[data-show='matchDay.crowdCard']").count() else \
+        pg.click("[data-show='matchDay.subsBoard'] .showme")
+    pg.wait_for_timeout(1200)
+    check("Setup: Show me asks the board for it", "made-up teams" in str((app._message or [""])[0]) and
+          pg.locator(".nowp canvas").count() == 1)
+    app._message = None
+    pg.click("#back")
+    pg.wait_for_selector("a[href='#match/before']")
+    check("Setup: back to the groups", pg.inner_text("#gname") == "Match day and alerts" and not errs)
+    if _premium.installed():
+        pg.click(".seg2.three button >> nth=1")
+        pg.wait_for_selector("#toast.show")
+        check("Setup: Recommended in one tap, with Undo (%s)" % pg.inner_text(".count")[:20],
+              "27 of 34" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
+        pg.click("#toast button")
+        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 34')", timeout=5000)
+        check("Setup: ...and undone", "tifo: true" not in open(cfg).read() and not errs)
+    else:
+        check("Setup: no levels without the pack", pg.locator(".seg2.three").count() == 0)
     pg.close()
 
     # Home › Bins: add a bin, save, and the next collections follow from its date (W59)

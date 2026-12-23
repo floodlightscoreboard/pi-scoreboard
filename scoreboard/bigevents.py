@@ -132,7 +132,7 @@ def bars(events, today: date, W: int = 128, H: int = 32) -> Image.Image:
     palette = (c("LIVE"), c("HONOUR"), c("RIVAL"))
     name_w = 62 if W >= 128 else 0
     for k, ev in enumerate(shown):
-        y = 8 + k * 8
+        y = design.row(k)
         n = (ev[0] - today).days
         if name_w:
             text(img, 1, y, design.fit(ev[3], "data", name_w), "data", c("INK") if k == 0 else c("QUIET"))

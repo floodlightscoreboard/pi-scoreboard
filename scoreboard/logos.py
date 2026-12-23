@@ -57,10 +57,17 @@ def today() -> int:
     return int(time.time() // 86400)
 
 
+def made_up(url, team_id) -> bool:
+    """A club from a test card, the showcase or a Show me: no picture, and not one of ESPN's numbers for an id.
+    It's drawn as a letter badge and kept off the Crests page."""
+    return not url and bool(team_id) and not str(team_id).lstrip("-").isdigit()
+
+
 def tidy_seen(seen: Dict[str, dict]) -> Dict[str, dict]:
     """Drop crests recorded without a team id when the same club (competition and code) is also
     recorded with one: the table colour bars drew crests without the id until 2026.10.24.5, so
     every club with a table showed twice on the Crests page."""
+    seen = {k: v for k, v in seen.items() if not made_up(v.get("url"), v.get("id"))}
     with_id = {(v.get("league"), v.get("abbr")) for v in seen.values() if v.get("id")}
     return {k: v for k, v in seen.items() if v.get("id") or (v.get("league"), v.get("abbr")) not in with_id}
 
@@ -309,6 +316,8 @@ class LogoStore:
             self.forget()
 
     def _remember(self, url, league, abbr, team_id, name: str = ""):
+        if made_up(url, team_id):
+            return
         k = self.crest_key(league, abbr, team_id)
         old = self.seen.get(k, {})
         if old.get("url") == url and (not name or old.get("name") == name):

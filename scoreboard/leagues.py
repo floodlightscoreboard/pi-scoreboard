@@ -98,6 +98,14 @@ TENNIS: Dict[str, League] = {
 }
 
 
+WOMENS = {"wrwc", "wwc", "wnba", "ncaaw", "wta"}
+
+
+def womens(key: str, *names: str) -> bool:
+    """A women's competition: one of the board's own, or a league or team that says so (England Women)."""
+    return str(key or "").lower() in WOMENS or any("women" in str(n or "").lower() for n in (key,) + names)
+
+
 def resolve(cfg: dict, table: Dict[str, League]) -> League:
     key = str(cfg.get("league", "")).lower()
     if key in table:

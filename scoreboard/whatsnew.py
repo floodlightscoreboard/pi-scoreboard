@@ -13,6 +13,19 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.23.3", "Pick your show, Show me, and a smoother match day", [
+        "**How much of a show?** (Premium): Essential, Recommended or Full in one tap, at the top of Setup › Match day. "
+        "If you've switched extras on yourself, they stay as they are until you pick.",
+        "**Show me** beside every match-day switch plays it on the panel with made-up teams.",
+        "**The 60-second tour** (Premium) of the extras, from the same page.",
+        "The long Match day list is now in groups: before kick-off, during the game, half time and full time, the season.",
+        "**Full time** goes straight into the report. It used to wait up to 28 seconds.",
+        "After a goal, the live card comes back with the new score.",
+        "**The tifo** (Premium) plays before derbies and deciders too, at 30, 15 and 5 minutes to go.",
+        "**Breaking news** (Premium) is club news only now, nothing about a match.",
+        "**The pixel stadium** (Premium) counts down (*14 MINS*); KICK-OFF is for the last minute.",
+        "Text on three-line pages has a clear line above the bar at the bottom.",
+    ]),
     ("2026.12.23.2", "A mascot, stickers, goals to share, and the finals", [
         "**The board's mascot** (Premium, Setup › Look): a fox, owl, dog or robot in your colours. It backflips when you "
         "win and sulks when you lose.",

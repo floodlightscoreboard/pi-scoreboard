@@ -379,7 +379,9 @@ $('ksweep').onclick=()=>test($('ksweep'),'/api/transitions/test','Transition tes
 /* ---------------- updates ---------------- */
 let chosen=null,BUSY=false;
 function updates(h){if(BUSY)return;$('uver').textContent='Version '+h.version;const n=(h.backups||[]).length;
- const prev=n?h.backups[0].replace('code-','').replace('.zip',''):'';const pm=h.premium||{};$('usub').textContent='Installed and running'+(h.app_uptime!=null?' for '+dur(h.app_uptime):'')+
+ const prev=n?h.backups[0].replace('code-','').replace('.zip',''):'';const pm=h.premium||{};
+ if(HADPACK===false&&pm.installed){location.href='/show';return}HADPACK=!!pm.installed;     /* Premium's just arrived: how much of a show? */
+ $('usub').textContent='Installed and running'+(h.app_uptime!=null?' for '+dur(h.app_uptime):'')+
  (pm.installed?' · Premium pack '+pm.version:pm.problem?' · '+pm.problem:' · Free (no premium pack)');
  $('rb').disabled=!n;$('rb').textContent=n?'Go back to '+prev:'No earlier version saved yet';$('rbq').textContent='Put '+prev+' back and restart?'}
 function pick(f){chosen=f;$('pick').textContent=f.name;$('picks').textContent=(f.size/1048576).toFixed(1)+' MB · chosen from this '+(matchMedia('(pointer:coarse)').matches?'phone':'computer');$('go').disabled=false}
@@ -387,6 +389,7 @@ $('file').onchange=()=>{if($('file').files[0])pick($('file').files[0])};
 const drop=$('drop');drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files[0])pick(e.dataTransfer.files[0])};
 function steps(id,list,ok,running){$(id).innerHTML=list.map((s,i)=>'<li class="'+(i===list.length-1?(running?'now':ok===false?'bad':''):'')+'"><i></i><span>'+esc(s)+'</span></li>').join('')}
+let HADPACK=null;
 function waitBack(){let n=0;$('busy').textContent='Restarting…';const t=setInterval(()=>{n++;fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(h=>{
  clearInterval(t);BUSY=false;$('busy').textContent='Back up and running: version '+h.version+'.';toast('Updated to '+h.version+'. The board carried on.');load();wnLoad(true);$('new').open=true}).catch(()=>{
  $('busy').textContent='Restarting… '+n+' s';if(n>90){clearInterval(t);$('busy').textContent='Taking a while: refresh this page in a minute.'}})},1000)}

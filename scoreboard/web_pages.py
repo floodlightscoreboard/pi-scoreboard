@@ -25,7 +25,7 @@ APP_HEAD = """<link rel="manifest" href="/manifest.webmanifest">
 NAV_GROUPS = [
     ("Home", "/", [("/", "Home"), ("/almanac", "Almanac"), ("/collection", "Collection"), ("/bins", "Bins"), ("/quiz", "Quiz")]),
     # Setup is one page of eight groups (step 3); these open from its groups, one level down, and show "‹ Setup"
-    ("Setup", "/settings", [("/settings", "Setup"), ("/setup", "Run setup"), ("/colours", "Colours and tests"),
+    ("Setup", "/settings", [("/settings", "Setup"), ("/show", "Your show"), ("/setup", "Run setup"), ("/colours", "Colours and tests"),
                             ("/crests", "Crests"), ("/gallery", "Gallery")]),
     ("Health", "/health", [("/health", "Health")]),
 ]

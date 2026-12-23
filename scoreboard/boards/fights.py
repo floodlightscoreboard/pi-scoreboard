@@ -309,7 +309,7 @@ class FightsBoard(Board):
         design.label(img, "%s · %s" % (card.title, first.strftime("%a %d %b").upper()))
         last_day = first.date()
         for j, (name, t) in enumerate(card.parts[-3:]):
-            y = 8 + j * 8
+            y = design.row(j)
             local = self.ctx.clock.local(t)
             when = self._when(t, day=local.date() != last_day)
             last_day = local.date()
@@ -380,7 +380,7 @@ class FightsBoard(Board):
             img = render.canvas(W, self.height)
             design.label(img, "%s · %s" % (card.title, part), "%d/%d" % (n + 1, len(out)) if len(out) > 1 else "")
             for j, f in enumerate(fs):
-                y = 8 + j * 8
+                y = design.row(j)
                 _, short = how(f)
                 if short in ("KO", "SUB", "DQ"):
                     short = "%s R%d" % (short, f.period)

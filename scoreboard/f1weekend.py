@@ -234,7 +234,7 @@ class F1Weekend:
                 done = t + timedelta(hours=2) <= now
                 role = "data_bold" if i == nxt else "data"
                 col = c("QUIET") if done else c("INK")
-                y = 8 + j * 8
+                y = design.row(j)
                 room = W - 2 - design.font(role).width(when) - 5
                 name = label if design.font(role).width(label) <= room else SHORT.get(label, label)
                 text(img, 1, y, design.fit(name, role, room), role, col)
@@ -361,7 +361,7 @@ class F1Weekend:
             img = render.canvas(W, H)
             self._head(img, "TYRES · " + short_name(race), "%d/%d" % (k + 1, len(pages)))
             for j, (pos, code, col, st, _f) in enumerate(page):
-                y = 8 + j * 8
+                y = design.row(j)
                 text_right(img, 6, y, pos, "data", c("QUIET"))
                 box(img, 8, y, 9, y + 6, col)
                 text(img, 11, y, code, "data_bold", c("INK"))

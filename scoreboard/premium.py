@@ -113,6 +113,9 @@ FEATURES = [
      "about": "the start of each Grand Prix: five red lights, LIGHTS OUT, the cars away, then lap 1's gains"},
     {"key": "idents", "label": "Station idents", "modules": ["idents"], "settings": ["display.idents"],
      "about": "on the hour, the floodlights clunk on and FLOODLIGHT lights up, like a TV channel's ident"},
+    {"key": "showme", "label": "Show me, the tour and how much of a show", "modules": ["samples", "tour"], "settings": [],
+     "about": "Essential, Recommended or Full show in one tap, a 60-second tour, and every extra played on the "
+              "panel with made-up teams"},
     {"key": "retro", "label": "Retro looks and the half-time board", "modules": ["retro", "halftime"],
      "settings": ["display.retroLook", "halfTimeBoard"],
      "about": "the whole board as Teletext, an amber dot-matrix or split-flaps, and the half-time scores slotted in"},

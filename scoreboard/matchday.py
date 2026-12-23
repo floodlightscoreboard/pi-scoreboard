@@ -156,6 +156,13 @@ class MatchDay:
         self.tifo_message = str(cfg.get("tifoMessage") or "").strip()[:40]
         self.breaking_news = flag("breakingNews", "breaking")          # the breaking strap (W160)
         self.lights_after = duration(cfg.get("lightsOutAfter"), 150.0)
+        # the match-day arc (Premium, release 2): match day shares the panel until half an hour to go, and half
+        # time and full time are each told once
+        arc = premium.module("arc") is not None
+        self.share = arc and str(cfg.get("sharePanel") or "share").lower() != "all"
+        self.tell_once = arc and str(cfg.get("tellOnce") or "once").lower() != "loop"
+        self.highlights = flag("highlights", "highlights")             # your highlights show, at night
+        self.highlights_at = str(cfg.get("highlightsAt") or "22:30").strip()
         self._cache = (-1e9, None)
 
     @property

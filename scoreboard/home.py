@@ -633,4 +633,45 @@ def info(app) -> dict:
         return out
     out = dict(_cached("info", make))
     out["rotation"] = rotation(app)
+    try:
+        out["matchday"] = match_day_order(app)
+    except Exception as e:
+        log.warning("home match day: %s", e)
+        out["matchday"] = None
     return out
+
+
+def match_day_order(app) -> Optional[dict]:
+    """Match day, in order (Premium, arc.py): the chapters before kick-off with their times, then kick-off
+    and tonight's highlights. None when there's no match day on, or nothing to show for it."""
+    md = getattr(app.ctx, "matchday", None)
+    arc = getattr(md, "arc", None)
+    if arc is None or not arc.on():
+        return None
+    from . import premium
+    hl = premium.module("highlights")
+    tonight = {"id": "highlights", "name": "Highlights", "at": md.highlights_at, "state": "next", "show": False,
+               "sub": "Your day's goals, once"} if hl is not None and md.highlights else None
+    hit = md.current()
+    if not hit:
+        return None
+    phase, fx = hit
+    g = fx.game
+    if phase == "pre" and g.start:
+        subs = {"buildup": "A visit every few minutes", "h2h": "Three pages, then your boards", "news": "Both line-ups",
+                "fills": "Match day takes the panel", "five": "The clock and the crowd"}
+        from . import ussports
+        if ussports.is_us(fx.lg.sport):
+            subs["news"] = "Who's out"
+        if not md.share:
+            subs["buildup"] = subs["h2h"] = "All match day"
+        rows = [dict(r, sub=subs.get(r["id"], "")) for r in arc.order(fx)]
+        for r in rows:
+            if r["id"] == "news" and r["state"] == "wait":
+                r["sub"] += ", as soon as they land" if subs["news"] == "Both line-ups" else ", an hour or so before"
+        rows.append({"id": "kickoff", "name": ussports.walkout_word(fx.lg.sport).capitalize(), "show": False, "state": "next",
+                     "at": app.ctx.clock.local(g.start).strftime("%H:%M"), "sub": "Then your live game"})
+        return {"title": "Match day, in order", "rows": rows + ([tonight] if tonight else [])}
+    if phase == "post" and tonight is not None and not app.ctx.spoiler() and not getattr(g, "hidden", False):
+        return {"title": "Still to come", "rows": [dict(tonight, show=True)]}
+    return None

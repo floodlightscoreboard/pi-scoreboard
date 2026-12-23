@@ -163,8 +163,16 @@ SECTIONS = [
          {'default': True}),
         (('matchDay', 'startBefore'), 'Show starts before kick-off', 'duration',
          {'default': '2h'}),
+        (('matchDay', 'sharePanel'), 'Until the last 30 minutes', 'select',
+         {'options': [['share', 'Share the panel'], ['all', 'All match day']], 'default': 'share', 'seg': True}),
+        (('matchDay', 'tellOnce'), 'Half time and full time', 'select',
+         {'options': [['once', 'Told once'], ['loop', 'Keep going']], 'default': 'once', 'seg': True}),
         (('matchDay', 'keepAfter'), 'Full-time report stays up for', 'duration',
          {'default': '20m'}),
+        (('matchDay', 'highlights'), 'Highlights at night', 'bool',
+         {'default': False}),
+        (('matchDay', 'highlightsAt'), 'Highlights start at', 'text',
+         {'default': '22:30'}),
         (('matchDay', 'autoMode'), 'Match day mode starts itself', 'bool',
          {'default': True}),
         (('matchDay', 'walkOut'), 'Kick-off walk-out', 'bool',
@@ -492,6 +500,10 @@ EFFECTS = {
     "matchDay.enabled": "Kick-off clock, match card, form, line-ups and the full-time report",
     "matchDay.startBefore": "How long before kick-off the show takes over",
     "matchDay.keepAfter": "The report, form and table after the final whistle",
+    "matchDay.sharePanel": "Share: your boards carry on, with a visit every few minutes",
+    "matchDay.tellOnce": "Once: a story, then your boards. Keep going: round and round",
+    "matchDay.highlights": "Your day's goals, once, before bed",
+    "matchDay.highlightsAt": "e.g. 22:30",
     "whileOut.nothingMissed": "A trip with nothing to tell: one frame saying so, or nothing at all",
     "matchDay.autoMode": "Match day mode from the show's start until 20 minutes after full time; never over Night or a mode you picked",
     "matchDay.cardTime": "Each card of the show",
@@ -765,6 +777,7 @@ PREMIUM_PATHS = {
     "celebrations.replayBanner": "celebrations", "celebrations.scale": "celebrations",
     "celebrations.helmets": "celebrations",
     "matchDay.startBefore": "matchday", "matchDay.keepAfter": "matchday", "matchDay.autoMode": "matchday",
+    "matchDay.sharePanel": "arc", "matchDay.tellOnce": "arc", "matchDay.highlights": "arc", "matchDay.highlightsAt": "arc",
     "matchDay.cardTime": "matchday", "matchDay.groundWeather": "matchday", "matchDay.otherBoards": "matchday",
     "display.retroLook": "retro", "halfTimeBoard": "retro", "display.idents": "idents",
     "matchDay.goalReplay": "goalreplay", "matchDay.shotMap": "goalreplay", "matchDay.pixelKits": "goalreplay",
@@ -805,7 +818,7 @@ def _field(path: Sequence, label: str, kind: str, extra: dict, value: Any, guide
         out["premium"] = premium_of(path)
     if eff and not extra.get("help"):
         out["help"] = eff
-    for k in ("options", "help", "min", "max"):
+    for k in ("options", "help", "min", "max", "seg"):
         if k in extra:
             out[k] = extra[k]
     return out

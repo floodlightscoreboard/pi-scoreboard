@@ -596,7 +596,10 @@ def t5_samples(app):
            ("FORM", mc.form_card(mday, fx, summ)), ("MEETINGS", mc.h2h_card(mday, fx, summ)),
            ("WEATHER", mc.weather_card(mday, fx, {"temp": 14, "code": 61, "rain": 35, "wind": 14, "night": False,
                                                   "city": ""}))]
-    for i, sc in enumerate(mc.lineup_pages([mine], summ["lineups"], lg.sport, True, 3.0)):
+    walk = premium.module("teamwalk") if mday.W >= 128 else None
+    from .matchcards import lineup_pages
+    for i, sc in enumerate(walk.scenes(mday, fx, summ) if walk is not None else
+                           lineup_pages([mine], summ["lineups"], lg.sport, True, 3.0)):
         out.append(("LINE-UP %d" % (i + 1), sc))
     return [(n, s) for n, s in out if s is not None]
 

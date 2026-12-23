@@ -47,6 +47,7 @@ SOURCES = {
     "programme": "The Programme (Today, Tonight, This weekend)",
     "whileout": "While You Were Out",
     "walkout": "Kick-off walk-outs",
+    "highlights": "Your highlights show",
     "morning": "The morning after",
     "party": "Watch-party predictor",
     "predictions": "The prediction league",

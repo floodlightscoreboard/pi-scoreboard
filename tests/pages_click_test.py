@@ -89,6 +89,12 @@ for _ in range(50):
 BASE = "http://127.0.0.1:%d" % port
 
 
+def SHOT(pg, name):
+    """SHOTS=/some/folder saves a picture of the page, to look at."""
+    if os.environ.get("SHOTS"):
+        pg.screenshot(path=os.path.join(os.environ["SHOTS"], name + ".png"), full_page=True)
+
+
 def status():
     with urllib.request.urlopen(BASE + "/api/status", timeout=5) as r:
         return json.load(r)
@@ -169,13 +175,48 @@ with sync_playwright() as p:
         pg.click(".seg2.three button >> nth=1")
         pg.wait_for_selector("#toast.show")
         check("Setup: Recommended in one tap, with Undo (%s)" % pg.inner_text(".count")[:20],
-              "27 of 34" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
+              "28 of 35" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
         pg.click("#toast button")
-        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 34')", timeout=5000)
+        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 35')", timeout=5000)
         check("Setup: ...and undone", "tifo: true" not in open(cfg).read() and not errs)
+        # Timing: share the panel or all match day, on two buttons (release 2)
+        pg.click("a[href='#match/timing']")
+        pg.wait_for_selector("text=All match day")
+        SHOT(pg, "timing")
+        pg.click("text=All match day")
+        pg.wait_for_timeout(1500)
+        check("Setup: All match day is one tap", "sharePanel: all" in open(cfg).read() and not errs)
     else:
         check("Setup: no levels without the pack", pg.locator(".seg2.three").count() == 0)
     pg.close()
+
+    # Home: match day, in order (release 2): the chapters and their times, and Show now
+    if _premium.installed():
+        from datetime import timedelta
+        from scoreboard import showcase
+        from scoreboard.matchday import Fixture
+        w, md = showcase._world(), app.ctx.matchday
+        ko = app.ctx.clock.now() + timedelta(minutes=48)
+        g = showcase._game("mdo", w["teams"][0], w["teams"][1], "0", "0", ko, state="pre", start=ko)
+        md._candidates, md._cache = (lambda: [Fixture(g, "epl", w["foot"], g.home.name, None)]), (-1e9, None)
+        app.ctx.espn.summary = lambda *a, **k: {}
+        pg = browser.new_page(viewport={"width": 390, "height": 844})
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(BASE + "/")
+        pg.wait_for_selector("#mdol .fr", timeout=15000)
+        SHOT(pg, "home")
+        names = pg.locator("#mdol .fr b").all_inner_texts()
+        check("Home: match day in order (%s)" % ", ".join(names), names[:2] == ["The build-up", "Team news"]
+              and "Kick-off" in names and "ON NOW" in pg.inner_text("#mdol") and not errs)
+        check("Home: ...no sideways scroll", pg.evaluate("document.documentElement.scrollWidth") <= 390)
+        asked = []
+        app.show_match_day = lambda what: asked.append(what) or True
+        pg.click("#mdol .sh[data-id=five]")
+        pg.wait_for_timeout(900)
+        check("Home: Show now asks for that chapter", asked == ["five"] and not errs)
+        pg.close()
+        md._candidates, md._cache = (lambda: []), (-1e9, None)
 
     # Home › Bins: add a bin, save, and the next collections follow from its date (W59)
     pg = browser.new_page(viewport={"width": 390, "height": 844})

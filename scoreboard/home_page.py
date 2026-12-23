@@ -148,6 +148,8 @@ body.islive #lglab{display:none}
 .kmarks{display:flex;flex-wrap:wrap;gap:4px}.kmarks i{font-style:normal;font-weight:700}.kmarks .in{color:#28dc5a}.kmarks .out{color:#ff5a4a}
 .fr .m b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .m small{display:block;font-size:12px;color:var(--t3)}
+.fr.md{grid-template-columns:52px minmax(0,1fr) auto}.fr.md .t{font-size:14px}.fr.md.past .m b{color:var(--t2)}
+#mdo h2{margin:0 0 4px;font-size:18px;font-weight:700;letter-spacing:-.02em}
 .fr .onnow{font-size:12px;font-weight:700;color:var(--live)}
 .sh{position:relative;min-height:44px;padding:0 26px 0 14px;border-radius:999px;font-size:13px;white-space:nowrap}
 .sh .lamp{top:50%;right:11px;margin-top:-4px}
@@ -261,6 +263,8 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <span class="vh">Brightness</span><input id="b" type="range" min="5" max="100" oninput="brMove()" onchange="brSend()"><span class="v n"><b id="bv"></b><span class="lamp" id="lb" aria-hidden="true"></span><span class="vh" id="bvh"></span></span></label>
 <button type="button" id="kpower" onclick="doPower()">Screen off</button></div>
 </section>
+
+<section class="o4 prem" id="mdo" aria-labelledby="mdot" hidden><h2 id="mdot">Match day, in order</h2><div class="list" id="mdol"></div></section>
 
 <section class="o4 modes prem" aria-label="Mode">
 <div class="mrow"><label for="modesel">Mode</label><a href="/settings#modes">Edit modes</a><span class="sp"></span><select id="modesel" onchange="pickMode(this)"></select></div>
@@ -524,7 +528,7 @@ function paint(){if(!S)return;
   const rec=(S.recording||[]).some(r=>r.id===g.id);$('krec').className=keyCls('ghost','rec');$('lrec').className=lampCls('rec',rec);$('krec').setAttribute('aria-pressed',String(rec));$('reclab').textContent=rec?'Recording':'I’m recording this';
   const pty=!!(PARTY&&PARTY.on&&PARTY.game===g.id);$('kparty').className=keyCls('ghost','party');$('lparty').className=lampCls('party',pty);$('kparty').setAttribute('aria-pressed',String(pty));$('partylab').textContent=pty?'Watch party on':'Watch party'}
  /* the Rail and the queue */
- drawRail();
+ drawRail();drawMatchDay();
  /* the folded sections */
  drawRec(S.recording,S.recordable);drawPredict();if(WK&&!WK.loading)drawWeek();$('setupban').classList.toggle('show',S.setup===false);
  if(JSON.stringify(S.boards)!==ALLK){ALLK=JSON.stringify(S.boards);drawAll()}}
@@ -566,6 +570,12 @@ function drawRail(){const R=H&&H.rotation;if(!R)return;const items=R.items||[];
   $('rots').textContent=(nb?nb+' boards':'The boards the panel goes round')+(nx?' · next up '+nx.title+', '+nx.when:'');
   $('queue').innerHTML=q.length?q.map(x=>'<div class="fr"><span class="t n">'+esc(x.when)+'</span><span class="m"><b>'+esc(x.title)+'</b></span>'+(x.now?'<span class="onnow">ON NOW</span>':'<button class="sh'+(PEND['show'+x.i]==='sending'?' sending':'')+'" data-i="'+x.i+'" data-t="'+esc(x.title)+'"><span class="'+lampCls('show'+x.i,false)+'" aria-hidden="true"></span>Show now</button>')+'</div>').join(''):'<p class="note">Nothing in the rotation right now.</p>';
   $('queue').querySelectorAll('.sh').forEach(b=>b.onclick=()=>showNow(+b.dataset.i,b.dataset.t))}}
+let MDK='';
+function drawMatchDay(){const M=H&&H.matchday,k=JSON.stringify([M||0,PEND]);if(k===MDK)return;MDK=k;$('mdo').hidden=!M;if(!M)return;
+ $('mdot').textContent=M.title;
+ $('mdol').innerHTML=M.rows.map(r=>'<div class="fr md'+(r.state==='done'?' past':'')+'"><span class="t n">'+esc(r.at||'')+'</span><span class="m"><b>'+esc(r.name)+'</b><small>'+esc(r.sub||'')+'</small></span>'+
+  (r.state==='now'?'<span class="onnow">ON NOW</span>':r.show?'<button class="sh'+(PEND['md'+r.id]==='sending'?' sending':'')+'" data-id="'+esc(r.id)+'" data-t="'+esc(r.name)+'" aria-label="Show '+esc(r.name)+(r.state==='done'?' again':' now')+'"><span class="'+lampCls('md'+r.id,false)+'" aria-hidden="true"></span>'+(r.state==='done'?'Show again':'Show now')+'</button>':'<span></span>')+'</div>').join('');
+ $('mdol').querySelectorAll('.sh').forEach(b=>b.onclick=()=>{const s0=S;act('md'+b.dataset.id,'/api/matchday?show='+b.dataset.id,s=>s.now_seq!==s0.now_seq||s.current!==s0.current,()=>toast('Showing '+b.dataset.t))})}
 function tickRail(){const R=H&&H.rotation;const f=$('rfill');if(!R||!f)return;const items=R.items||[];
  let secs=30;if(R.what==='board'){const it=items.find(x=>x.i===R.current);if(it)secs=it.secs}else return f.style.transform='scaleX(1)';
  const el=R.since?Math.max(0,Date.now()/1000-OFF-R.since):0;f.style.transform='scaleX('+(S&&S.hold?1:Math.min(1,el/Math.max(1,secs))).toFixed(4)+')'}

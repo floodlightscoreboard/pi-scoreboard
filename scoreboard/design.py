@@ -169,6 +169,15 @@ IDENTITY = {
     "SKY_DAY_TOP": (70, 130, 210), "SKY_DAY_LOW": (150, 195, 240), "SKY_DUSK_TOP": (40, 30, 80),
     "SKY_DUSK_LOW": (230, 120, 60), "SKY_NIGHT_TOP": (0, 0, 8), "SKY_NIGHT_LOW": (6, 10, 30),
     "STAND_DAY": (20, 26, 44), "STAND_NIGHT": (6, 10, 26), "KO_BAND": (0, 8, 40),
+    # every sport's own ground (Dec 2026, release 2): the gridiron, the court, the ice, the ballpark
+    "SEAT_DARK": (58, 58, 66), "KIT_FLOOR": (26, 26, 30), "GRID_A": (24, 104, 44), "GRID_B": (20, 90, 38),
+    "COURT_A": (196, 128, 62), "COURT_B": (182, 116, 54), "HOOP": (255, 96, 30),
+    "ICE": (206, 226, 240), "ICE_RED": (226, 40, 50), "ICE_BLUE": (40, 90, 220), "ICE_BOARDS": (250, 214, 60),
+    "ICE_NET": (150, 160, 170), "ICE_LAMP": (120, 20, 24),
+    "PARK_A": (30, 120, 50), "PARK_B": (25, 104, 43), "PARK_DIRT": (168, 104, 58),
+    "FLAME_HOT": (255, 230, 120), "FLAME_MID": (255, 150, 30), "FLAME_LOW": (255, 80, 20), "SMOKE": (200, 200, 210),
+    "SHEET_LINE": (26, 92, 44), "DRIVE_GRASS": (5, 26, 11), "DRIVE_LINE": (16, 56, 28), "DRIVE_HALFWAY": (30, 84, 44),
+    "MAN_KIT": (225, 225, 230), "MAN_SKIN": (150, 100, 70), "FLOW_GRID": (34, 34, 40),
     "SPRINKLER": (205, 235, 255), "PENGUIN": (12, 12, 16), "SPRITE_HAIR": (40, 30, 24),
     "SPRITE_BOOT": (30, 30, 34), "MOWER_WHEEL": (60, 60, 66), "KEEPER_GLOVE": (40, 200, 90),
     # the cup draw reveal (W153): the pot and the numbers on its balls

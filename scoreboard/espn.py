@@ -744,8 +744,11 @@ def _us_extras(data: dict) -> dict:
     us_division  each team's division as ESPN sends it: {"name": "AFC EAST", "rows": [{id, w, l, t, pct, gb}]}
     us_injuries  {team id: [(status, short name)]}, Out and Doubtful only (injured reserve is old news)
     us_series    the NBA's season series: "DAL LEADS 1-0"
-    us_leaders   {team id: {category: (name, display value)}}"""
-    out = {"us_division": [], "us_injuries": {}, "us_series": "", "us_leaders": {}}
+    us_leaders   {team id: {category: (name, display value)}}
+    us_people    the same leaders with their shirt and position, for the player cards (Dec 2026):
+                 {team id: {category: {"name", "value", "num", "jersey", "pos"}}}
+    us_out       {team id: [(surname, position)]}: who's out, for TEAM NEWS"""
+    out = {"us_division": [], "us_injuries": {}, "us_series": "", "us_leaders": {}, "us_people": {}, "us_out": {}}
     box = {}
     for t in ((data.get("boxscore") or {}).get("teams") or []):
         tid = str((t.get("team") or {}).get("id") or "")
@@ -780,20 +783,70 @@ def _us_extras(data: dict) -> dict:
                 for i in team.get("injuries") or [] if str(i.get("status") or "").lower() in ("out", "doubtful")]
         if tid and hurt:
             out["us_injuries"][tid] = [h for h in hurt if h[1]]
+            out["us_out"][tid] = _who_out(team.get("injuries") or [])
     ser = data.get("seasonseries") or []
     if ser and isinstance(ser[0], dict):
         out["us_series"] = str(ser[0].get("summary") or "").upper().replace(" SERIES", "")
     for team in data.get("leaders") or []:
         tid = str((team.get("team") or {}).get("id") or "")
-        cats = {}
+        cats, people = {}, {}
         for cat in team.get("leaders") or []:
             if cat.get("leaders"):
                 top = cat["leaders"][0]
-                cats[cat.get("name") or ""] = (((top.get("athlete") or {}).get("displayName") or ""),
-                                               str(top.get("displayValue") or ""))
+                who = top.get("athlete") or {}
+                cats[cat.get("name") or ""] = ((who.get("displayName") or ""), str(top.get("displayValue") or ""))
+                pos = who.get("position") or {}
+                people[cat.get("name") or ""] = {
+                    "name": who.get("displayName") or "", "value": str(top.get("displayValue") or ""),
+                    "num": top.get("value"), "jersey": _jersey(who.get("jersey")),
+                    "pos": str(pos.get("abbreviation") or "").upper() if isinstance(pos, dict) else ""}
         if tid:
-            out["us_leaders"][tid] = cats
+            out["us_leaders"][tid], out["us_people"][tid] = cats, people
     return out
+
+
+def _who_out(rows) -> List[tuple]:
+    """(surname, position) of the players listed Out or Doubtful, Out first."""
+    got = []
+    for i in rows:
+        st = str(i.get("status") or "").lower()
+        who = i.get("athlete") or {}
+        name = who.get("displayName") or who.get("shortName") or ""
+        if st in ("out", "doubtful") and name:
+            pos = who.get("position") or {}
+            got.append((st != "out", name, str(pos.get("abbreviation") or "").upper() if isinstance(pos, dict) else ""))
+    from .ussports import _surname
+    return [(_surname(n), p) for _, n, p in sorted(got, key=lambda g: g[0])]
+
+
+def _us_flow(data: dict) -> List[tuple]:
+    """The NBA game as (seconds played, home score, away score) after every basket, for the game flow."""
+    out = []
+    for pl in data.get("plays") or []:
+        if not isinstance(pl, dict) or not pl.get("scoringPlay"):
+            continue
+        per = int(((pl.get("period") or {}).get("number")) or 0)
+        try:
+            h, a = int(pl.get("homeScore")), int(pl.get("awayScore"))
+        except (TypeError, ValueError):
+            continue
+        left = _clock_left((pl.get("clock") or {}).get("displayValue"))
+        if not per or left is None:
+            continue
+        length = 720 if per <= 4 else 300
+        out.append((720 * min(per - 1, 4) + 300 * max(0, per - 5) + max(0, length - left), h, a))
+    return out
+
+
+def _clock_left(v) -> Optional[float]:
+    s = str(v or "").strip()
+    try:
+        if ":" in s:
+            m, sec = s.split(":", 1)
+            return int(m) * 60 + float(sec)
+        return float(s)
+    except ValueError:
+        return None
 
 
 def _basket_player(pl: dict) -> str:
@@ -1273,6 +1326,7 @@ class ESPN:
                 "us_scoring": _us_scoring(data) if lg.sport == "football" else [],
                 "us_baskets": _us_baskets(data) if lg.sport == "basketball" else [],
                 "us_hockey": _us_hockey(data) if lg.sport == "hockey" else {},
+                "us_flow": _us_flow(data) if lg.sport == "basketball" else [],
                 **(_us_extras(data) if lg.sport in ("football", "basketball", "hockey", "baseball") else {}),
                 "venue": {"name": venue.get("fullName") or venue.get("shortName") or "",
                           "short": venue.get("shortName") or "", "city": addr.get("city") or "",
@@ -1282,6 +1336,7 @@ class ESPN:
                 "subs": _subs(data),
                 "added_time": (slim.added_time(data) if data.get("commentary") else data.get("_addedTime")) or [],
                 "drive": (slim.current_drive(data) if data.get("drives") else data.get("_drive")) or {},
+                "drives": (slim.all_drives(data) if data.get("drives") else data.get("_drives")) or [],
                 "shots": (slim.shots(data) if data.get("commentary") else data.get("_shots")) or [],
                 "kits": slim.kits(data),
                 "var": (slim.var_calls(data) if data.get("commentary") else data.get("_var")) or [],
@@ -1368,6 +1423,8 @@ class ESPN:
                     "tries": val("triesFor"),
                     "pf": val("pointsFor"),
                     "pa": val("pointsAgainst"),
+                    "apf": val("avgPointsFor"),            # (the NBA's table has the averages)
+                    "apa": val("avgPointsAgainst"),
                     "id": str(t.get("id") or ""),
                     "logo": logos[0].get("href", "") if logos else "",
                     "note": str((e.get("note") or {}).get("description") or ""),   # ESPN's zone: "Relegation" (W21)

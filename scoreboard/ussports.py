@@ -44,6 +44,11 @@ def walkout_word(sport: str) -> str:
     return WALKOUT.get(sport, "KICK-OFF")
 
 
+def starts(sport: str, at: str) -> str:
+    """KO 15:00, or 19:30 by itself in the sports nobody kicks off."""
+    return at if sport in ("basketball", "hockey", "baseball") else "KO " + at
+
+
 # ------------------------------------------------------------------ the clock
 def clock_secs(g) -> Optional[float]:
     """Seconds left in the period, from ESPN's display clock ("10:08", "36.4", "0.0")."""

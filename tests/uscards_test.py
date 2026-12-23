@@ -183,9 +183,11 @@ mday.card_time = 6.0
 if _show is not None:  # (premium)
     sc = _show.records_card(mday, fx, summ)
     check("RECORDS card before the game", sc is not None and sc.frames(128, 32))
-    sc = _show.injuries_card(mday, fx, summ)
-    check("OUT card: yours (the Vikings have nobody listed)", sc is not None)
-    check("...and none when nobody's out", _show.injuries_card(mday, fx, {"us_injuries": {}}) is None)
+    from scoreboard import usshow as _us
+    fx.sides = (fx.other, fx.mine)
+    news = _us.team_news(NS(W=128, H=32), fx, summ)
+    check("TEAM NEWS: who's out, yours (the Vikings have nobody listed)", len(news) >= 1 and len(summ["us_out"]["2"]) == len(summ["us_injuries"]["2"]))
+    check("...and none when nobody's out", _us.team_news(NS(W=128, H=32), fx, {"us_out": {}}) == [])
 cards.hourglass = hook
 print("all good" if good else "PROBLEMS")
 sys.exit(0 if good else 1)

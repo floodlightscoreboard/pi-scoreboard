@@ -216,12 +216,23 @@ def moments(app) -> List[_Moment]:
     if show is not None:
         from .matchday import Fixture
         fx = Fixture(pre, "epl", FOOT, HAR.abbr, None)
-        m("kick-off countdown", lambda: _scene_frames(show.kickoff_scene(mday, fx, summ), W, H), 2.5, True)
+        grounds, walk = premium.module("grounds"), premium.module("teamwalk")
+        if grounds is None or walk is None or W < 128:
+            m("kick-off countdown", lambda: _scene_frames(show.kickoff_scene(mday, fx, summ), W, H), 2.5, True)
+        else:
+            def ground():
+                from .theatre import _fit
+                g = grounds.for_game(mday, fx, summ)
+                for i in range(26):                          # the seats, then the people, then the clock
+                    t = i * 0.1
+                    yield _fit(g.frame(0.05 + 0.95 * min(1.0, t / 1.9) ** 1.2, t, "4:%02d" % (12 - int(t)), bold=True), W, H), 0.1
 
-        def lineup():
-            pages = show.lineup_pages([HAR], summ["lineups"], "soccer", True, 2.4)
-            return _scene_frames(pages[0], W, H) if pages else []
-        m("line-up", lineup, 2.4, True)
+            def lineup():
+                from .theatre import _fit
+                got = walk.plan(ctx, HAR, summ["lineups"][HAR.id], "soccer", "epl")
+                return ((_fit(im, W, H), d) for im, d in walk.play(got, 0.9)) if got else []
+            m("the ground fills", ground, 2.6, True)
+            m("line-up", lineup, 3.2, True)
     wo = premium.module("walkout")
     if wo is not None:
         m("walk-out", lambda: wo.frames(ctx, pre, "epl", FOOT, "Harbour Park", W, H), 3.5, True)

@@ -2550,6 +2550,12 @@ class App:
             except Exception as e:
                 log.debug("lights out: %s", e)
             try:
+                hl = premium.module("highlights")    # your highlights show, at night (release 2)
+                if hl is not None and getattr(self.ctx.matchday, "highlights", False):
+                    hl.tick(self)
+            except Exception as e:
+                log.warning("highlights: %s: %s", type(e).__name__, e)
+            try:
                 self.ctx.events.poll()
             except Exception as e:
                 log.warning("events: %s", e)
@@ -2626,9 +2632,91 @@ class App:
                 log.warning("sticky %s: %s", b.name, e)
         return out
 
+    # ---- your game at half time: its story once, then your boards (Premium, story.py)
+    BREAK_EVERY = 180.0          # the score and the second-half countdown come back this often
+
+    def _break(self):
+        """(Fixture, seconds into the break) while your team's game is at half time and the story is told
+        once, else None - also when another of your teams is playing on, or the score is hidden."""
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "tell_once", False) or not md.live_card or self.ctx.spoiler() \
+                or not getattr(md, "arc", None) or not md.arc.on():
+            return None
+        from .cards import is_half_time
+        from .matchday import Fixture
+        hit = None
+        for b in self._sticky_boards():
+            for g in b.fav_live():
+                if g.state != "in" or not is_half_time(g) or b.hide_fav or getattr(g, "hidden", False) \
+                        or b.lg.sport not in ("soccer", "rugby", "football", "basketball"):
+                    return None
+                hit = hit or (b, g)
+        if hit is None:
+            return None
+        b, g = hit
+        team = next((f for f in b.live_favs if g.home.matches(f)), None) or \
+            next((f for f in b.live_favs if g.away.matches(f)), "")
+        cd = next((x for x in getattr(self.ctx, "countdowns", []) or [] if x.team and g.involves([x.team])), None)
+        fx = Fixture(g, b.key, b.lg, team, cd)
+        return fx, time.monotonic() - self._break_state(g)["began"]
+
+    def _break_state(self, g) -> dict:
+        """What's been shown this half time. The board notes when it began; started during one, it works it
+        out from the kick-off."""
+        held = self.__dict__.setdefault("_breaks", {})
+        st = held.get(g.id)
+        if st is None:
+            now, gone = time.monotonic(), 0.0
+            if g.id not in self.ctx.matchday._was_live and g.start is not None:
+                played = (self.ctx.clock.now() - g.start).total_seconds()
+                gone = max(0.0, min(840.0, played - 48 * 60)) if played < 70 * 60 else 0.0
+            if len(held) > 8:
+                held.clear()
+            st = held[g.id] = {"began": now - gone, "told": False, "last": -1e9}
+        return st
+
+    def _break_due(self, fx) -> bool:
+        st = self._break_state(fx.game)
+        return not st["told"] or time.monotonic() - st["last"] >= self.BREAK_EVERY
+
+    def _break_round(self, fx, since: float) -> bool:
+        """The story of the half, or the score and the countdown; then the rotation carries on."""
+        st = self._break_state(fx.game)
+        if not self._break_due(fx):
+            return False
+        scenes = self.ctx.matchday.half_time(fx, since, st["told"])
+        first, st["told"], st["last"] = not st["told"], True, time.monotonic()
+        if not scenes:
+            return False
+        self.current = "half time"
+        self._now = ("live", None)
+        self.skip = False
+        self.wake.clear()
+        for i, sc in enumerate(scenes):
+            if self.stopping or not self.screen_on() or self._interrupt() or self._break() is None:
+                break                            # (the second half: straight back to the game)
+            self._celebrate()
+            self.play([sc], transition=(i == 0), why=("live", "half time", "live", "your game at half time",
+                                                      getattr(self, "_sticky_age", 0)))
+            if self.wake.is_set():
+                break
+        else:
+            self._party_spot()
+            if first:
+                self._halftime_spot(own=True)    # the other half-time scores, after yours (W48)
+        self.wake.clear()
+        return True
+
     def _fav_playing(self) -> bool:
         if self.ctx.spoiler():
             return False
+        try:
+            br = self._break()
+        except Exception as e:
+            log.debug("half time: %s", e)
+            br = None
+        if br is not None:
+            return self._break_due(br[0])        # between its visits the panel is your boards'
         for b in self._sticky_boards():
             try:
                 if b.fav_live():
@@ -2641,6 +2729,9 @@ class App:
         """A favourite is playing: stay on their game for stickyDelay, then show the
         other live scores once (stickyBreak: live) and come back. Returns True if it
         showed anything."""
+        br = self._break()
+        if br is not None:
+            return self._break_round(*br)
         sticky = self._sticky()
         if not sticky:
             return False
@@ -2655,6 +2746,8 @@ class App:
             seen = self._celebrations
             self._celebrate()
             done = False
+            if self._break() is not None:
+                return True                  # half time: its story (the next pass), then your boards
             for scene in sticky:             # score card, then the match ticker
                 if self._celebrations != seen:
                     break                    # made before the goal, or before the final whistle: make them again
@@ -2702,6 +2795,28 @@ class App:
                                        "break from your game (stickyBreak)", getattr(b, "data_age", 0)))
         self.wake.clear()
         return True
+
+    def show_match_day(self, what: str) -> bool:
+        """Home's "Show now" on a chapter of match day, or on tonight's highlights."""
+        md = getattr(self.ctx, "matchday", None)
+        if what == "highlights":
+            hl = premium.module("highlights")
+            ok = hl is not None and not self.ctx.spoiler() and hl.play(self)
+        else:
+            arc, hit = getattr(md, "arc", None), md.current() if md is not None else None
+            ok = arc is not None and bool(hit) and hit[0] == "pre" and arc.ask(what)
+        if ok:
+            self._md_retry = 0.0
+            self.wake.set()
+        return bool(ok)
+
+    def _come_back_to(self, board) -> None:
+        """A visit from match day (or half time) breaks the rotation here: carry on from this board after it,
+        or the boards at the end would never come round."""
+        try:
+            self._resume_from = self.boards.index(board)
+        except ValueError:
+            self._resume_from = None
 
     def _match_day_due(self) -> bool:
         if self._break_all or time.monotonic() < getattr(self, "_md_retry", 0.0):
@@ -2898,9 +3013,11 @@ class App:
             self._celebrate()
             if not self._break_all and time.monotonic() >= getattr(self, "_live_retry", 0.0) and self._fav_playing():
                 shown_anything = True
+                self._come_back_to(board)
                 break  # kick-off for a favourite: switch to their game
             if self._match_day_due():
                 shown_anything = True
+                self._come_back_to(board)
                 break  # match day: switch to the match-day show
             if not board.active():
                 continue

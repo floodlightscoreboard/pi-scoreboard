@@ -24,6 +24,7 @@ PREMIUM_ROUTES = (("/almanac", "almanac"), ("/api/almanac", "almanac"), ("/api/r
                   ("/api/profiles", "profiles"), ("/api/recording", "profiles"),
                   ("/api/watched", "profiles"), ("/api/tvsync", "tvsync"), ("/api/whileout", "programme"),
                   ("/api/kicks", "premfinal"), ("/collection", "collection"), ("/api/collection", "collection"),
+                  ("/games", "yourgames"), ("/api/games", "yourgames"), ("/whatif", "whatif"), ("/api/whatif", "whatif"),
                   ("/clip", "collection"), ("/year", "collection"), ("/show", "showme"), ("/api/tour", "showme"))
 
 
@@ -637,6 +638,19 @@ def serve(app, port: int):
                 from . import collection_page
                 q = parse_qs(urlparse(self.path).query)
                 self._json(200, collection_page.info(app, q.get("team", [""])[0], q.get("season", [""])[0]))
+            elif path == "/games":                          # how you saw each game, and your tickets (W25, W26)
+                from .games_page import GAMES_PAGE
+                self._send(200, GAMES_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/games":
+                from . import games_page
+                self._json(200, games_page.info(app, parse_qs(urlparse(self.path).query).get("team", [""])[0]))
+            elif path == "/whatif":                         # tap the results you'd like (W126)
+                from .whatif_page import WHATIF_PAGE
+                self._send(200, WHATIF_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/whatif":
+                from . import whatif
+                q = parse_qs(urlparse(self.path).query)
+                self._json(200, whatif.state(app.ctx, q.get("key", [""])[0], q.get("team", [""])[0]))
             elif path in ("/clip.gif", "/clip.png", "/year.png"):
                 self._collection_file(path, parse_qs(urlparse(self.path).query))
             elif path == "/api/reels":                      # the season reels (reel.py)
@@ -1134,11 +1148,30 @@ def serve(app, port: int):
                 if not gid and app.ctx.recording.games:      # Shortcut without a game: the oldest one
                     gid = app.ctx.recording.info()[0]["id"]
                 ok = app.ctx.recording.watched(gid)
+                if ok and app.ctx.seen is not None:
+                    app.ctx.seen.watched(gid)                 # how you saw it (W25)
                 from . import home as _home
                 _home.clear_cache()
                 return self._send(200 if ok else 404, b"watched" if ok else b"not recorded", "text/plain")
             if u.path == "/api/profiles":
                 return self._save_profiles()
+            if u.path.startswith("/api/games/"):                 # how you saw it, old games, "I'm going"
+                from . import games_page
+                from . import home as _home
+                try:
+                    code, ans = games_page.act(app, u.path.rsplit("/", 1)[1], self._body())
+                except (TypeError, ValueError):
+                    code, ans = 400, {"ok": False, "error": "That didn't make sense"}
+                _home.clear_cache()
+                return self._json(code, ans)
+            if u.path in ("/api/whatif", "/api/whatif/play"):
+                from . import whatif
+                b = self._body(65536)
+                key, team = str(b.get("key") or ""), str(b.get("team") or "")
+                if u.path == "/api/whatif":
+                    return self._json(200, whatif.state(app.ctx, key, team, b.get("picks") or {}))
+                wrong = whatif.play(app, key, team, b.get("picks") or {})
+                return self._json(409 if wrong else 200, {"ok": not wrong, "error": wrong})
             if u.path.startswith("/api/collection/"):
                 return self._collection(u.path, q)
             if u.path.startswith("/api/almanac/"):
@@ -1178,6 +1211,8 @@ def serve(app, port: int):
                 return self._send(200, res["message"].encode(), "text/plain")
             if u.path == "/api/tvsync/saw":
                 res = app.ctx.tvsync.saw_it()
+                if app.ctx.seen is not None:
+                    app.ctx.seen.tapped()                     # you're watching (W25)
                 app.ctx.recorder.note("saw", ok=res["ok"], message=res["message"])      # in the match recording
                 return self._send(200 if res["ok"] else 409, res["message"].encode(), "text/plain")
             if u.path == "/api/tvsync/watch":

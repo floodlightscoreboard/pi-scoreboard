@@ -165,6 +165,9 @@ class MatchDay:
         self.turning = flag("turningPoint", "turning")                 # the turning point, at full time (W159)
         self.slept = flag("whileYouSlept", "slept")                    # last night's results, in the morning (W80)
         self.deadline = flag("deadlineDay", "deadline")                # the transfer window closing (W39)
+        self.watch_you = flag("whenYouWatch", "sofa")                  # is it you? (W25)
+        self.was_there = flag("iWasThere", "ticket")                   # a ticket for every game you go to (W26)
+        self.season_chart = flag("seasonChart", "seasonchart")         # your place after every round (W22)
         self.highlights = flag("highlights", "highlights")             # your highlights show, at night
         self.highlights_at = str(cfg.get("highlightsAt") or "22:30").strip()
         self._cache = (-1e9, None)

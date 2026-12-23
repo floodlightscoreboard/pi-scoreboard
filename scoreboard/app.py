@@ -84,6 +84,8 @@ class Context:
         self.yearly = make("wrapped", "Wrapped", self)         # your year in sport (W91)
         self.slept = make("slept", "Slept", self, self.data_dir)            # while you slept (W80)
         self.deadline = make("deadline", "DeadlineDay", self, self.data_dir)    # deadline day (W39)
+        self.seen = make("seen", "Seen", self, self.data_dir)               # how you saw each game (W25, W26)
+        self.yours = make("yourseason", "YourSeason", self)                 # when those and the season chart play (W22)
         from .flight import FlightRecorder
         self.flight = FlightRecorder(self.data_dir)            # what was shown, and why (audit P0.1)
         self.flight.ctx = self
@@ -1388,7 +1390,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("champions", "breaking", "deadline", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "breaking", "deadline", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1665,6 +1667,11 @@ class App:
             ctx.breaking.on = bool(md.breaking_news)
         if ctx.deadline is not None:
             ctx.deadline.on = bool(getattr(md, "deadline", False))
+        if ctx.yours is not None:
+            ctx.yours.configure(md)
+            if not getattr(self, "_seen_subscribed", False):
+                ctx.events.subscribe(ctx.seen.on_event, ("final",))
+                self._seen_subscribed = True
         from . import premium
         shuffle = premium.module("tableshuffle")
         if shuffle is not None and not getattr(self, "_extras_subscribed", False):
@@ -1783,6 +1790,52 @@ class App:
                                 "breaking news", "breaking")
 
         self._deadline_tick()
+        if self.ctx.yours is not None:
+            self.ctx.yours.tick()
+
+    # ---- your ticket on the day, the season chart and when you watch (W22, W25, W26: the pack's yourseason.py)
+    def _yours_due(self) -> bool:
+        y, md = self.ctx.yours, self.ctx.matchday
+        if y is None or self.display.width < 128 or not self.screen_on() or self._period() == "ember":
+            return False
+        now = md.current()
+        if now and now[0] == "live":
+            return False
+        night = (self.cfg.get("display") or {}).get("nightBrightness") not in (None, "")
+        over = self.ctx.profiles.current() != "night" and not (night and self._period() != "day")
+        return y.due(over) is not None
+
+    def _yours_spot(self) -> bool:
+        if self.wake.is_set() or not self._yours_due():
+            return False
+        from .bins import Frames
+        what, seq = self.ctx.yours.take(self.display.width, self.display.height)
+        if not seq:
+            return False
+        self.current = what
+        self.play([Frames(seq)], transition=True, why=("yours", what, "yours", what))
+        return True
+
+    def saw_game(self, gid: str, how: str) -> Optional[dict]:
+        """How you saw it, tapped on the phone; "I was there" plays its ticket (the pack's ticket.py, W26)."""
+        ctx = self.ctx
+        r = ctx.seen.set(gid, how) if ctx.seen is not None else None
+        if r is not None and how == "there":
+            self.play_ticket(r)
+        return r
+
+    def play_ticket(self, r: dict) -> bool:
+        ctx = self.ctx
+        if not ctx.matchday.was_there or self.display.width < 128 or ctx.spoiler():
+            return False
+        from . import sofa, ticket
+        from .bins import Frames
+        from .yourseason import club
+        if not str(r["id"]).startswith("old"):
+            ctx.seen.place(r)
+        col = sofa.colour(club(ctx, r["team"]), r.get("sport") or "soccer")
+        self.show_scene(Frames(ticket.frames(ctx.seen, r, col, self.display.width, self.display.height)), "I was there", "yours")
+        return True
 
     # ---- deadline day (W39, the pack's deadline.py)
     def _deadline_tick(self) -> None:

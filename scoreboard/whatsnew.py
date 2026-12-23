@@ -13,7 +13,17 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.23.6", "One of your boards in each break", [
+    ("2026.12.23.6", "When you watch, I was there, the season chart and What if?", [
+        "**When you watch** (Premium): your team's record with you on the sofa, and without you. Home asks how you saw each "
+        "game, and guesses if it can.",
+        "**I was there** (Premium): a ticket for every game you go to, stamped and torn, with a scarf for the round numbers. "
+        "Add your old games in Home › Collection › Your games.",
+        "**The season chart** (Premium): your place after every round as one line, the morning after a league game or any "
+        "time from Home.",
+        "**What if?** (Premium): tap the results you'd like on Home › Extras › What if? and the board plays the table out.",
+        "**The cup draw reveal** (Premium) looks for your tie another way: ESPN may not answer the way it asked before.",
+        "The first three are in Setup › Match day, each with *Show me*, and switched off until you choose. Picking "
+        "Recommended again switches them on.",
         "**The break from your live game** can show the other live scores and then one of your own boards, a different one "
         "each time. Twenty seconds at most, and a longer board carries on from its next page.",
         "Choose it in Setup › Your teams' live games, *The break shows*. It stays as it was until you do.",

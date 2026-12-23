@@ -79,6 +79,16 @@ class VScroll(Scene):
         yield t.crop((0, t.height - h, w, t.height)), self.hold
 
 
+class Drawn:
+    """(image, seconds) pairs drawn as they're shown, not all at once: `make` gives them, and it can be gone through again."""
+
+    def __init__(self, make):
+        self.make = make
+
+    def __iter__(self):
+        return iter(self.make())
+
+
 class Live(Scene):
     """Calls a function to draw each frame (for clocks, Spotify progress etc.)."""
 

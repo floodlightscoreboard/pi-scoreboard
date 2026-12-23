@@ -495,6 +495,12 @@ FIELD_HELP: Dict[str, str] = {
                               "[while you slept](#t-slept).",
     "matchDay.deadlineDay": "**Deadline day** (Premium): the window closing, and your club's deals as they're done. See "
                             "[deadline day](#t-deadline).",
+    "matchDay.whenYouWatch": "**When you watch** (Premium): your team's record in the games you saw, and in the ones you "
+                             "missed. See [your games](#t-yourgames).",
+    "matchDay.iWasThere": "**I was there** (Premium): a ticket for every game you go to, stamped and torn. See "
+                          "[your games](#t-yourgames).",
+    "matchDay.seasonChart": "**The season chart** (Premium): your place after every round, as one line. See "
+                            "[the season chart](#t-seasonchart).",
     "matchDay.roadToFinal": "**The Prem final** (Premium): the semi-finals as they stand, the road to Twickenham, extra "
                             "time and the kicking competition. See [the Prem final](#t-premfinal).",
     "matchDay.championsReel": "**The champions' reel** (Premium): your team's season straight after it wins something. "
@@ -1297,13 +1303,13 @@ forgotten 14 days after you marked them. Shortcut: POST `/api/watched` (the olde
 `?game=` with its id).
 """),
     ("showlevel", "How much of a show: Essential, Recommended or Full", """
-Premium adds 39 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
+Premium adds 42 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
 **Setup › Match day and alerts** (and on the page that opens when Premium is installed):
 
 - **Essential**: none of them. The score, the live card, celebrations and the full-time report.
-- **Recommended**: 31 of them - the big moments, without filling every minute. It leaves off animated weather, the
+- **Recommended**: 34 of them - the big moments, without filling every minute. It leaves off animated weather, the
   tifo before every game, breaking news, record watch, saved clips, deadline day, station idents and the half-time board.
-- **Full show**: all 39.
+- **Full show**: all 42.
 
 It saves at once, with **Undo**. Recommended and Full also switch on *Two-legged ties* and *Your score in the corner*,
 and Full *The results, typed out*. An update never switches a new extra on: pick your level again to get them. You can still switch any extra
@@ -1514,7 +1520,7 @@ Test card **T11** on the Colours and tests page plays these with made-up clubs.
   and with the premium pack the confetti finale says *PROMOTED!*
 """),
     ("collection", "Stickers, the scrapbook and your year in sport", """
-**Home › Collection** keeps what your season has given you. Three switches, all under **Setup › Match day** and off to
+**Home › Collection** keeps what your season has given you, with a link to [your games](#t-yourgames). Three switches, all under **Setup › Match day** and off to
 start with. Test card **T13** plays samples with made-up clubs.
 
 - **The sticker album**: the first time a player scores for your team, *GOT IT!* deals his sticker on to the panel: his
@@ -1584,6 +1590,55 @@ comes off it, with his name and the other club. Rumours and talks don't count, a
 club the page leaves it out. If *Breaking news* is on as well, a deal gets this page and not the strap.
 
 The next one is Monday 1 February 2027, at 23:00. Later windows are added in updates, once the league has set the date.
+"""),
+    ("yourgames", "Your games: when you watch, and I was there", """
+Two switches under **Setup › Match day and alerts › Your collection**, off to start with.
+
+After your game, **Home** asks *How did you see it?*: *I was there*, *Watched it* or *Missed it*. The board guesses when it
+has something to go on, and says why: a watch party, a tap on *Just saw it*, a recording you marked as watched, or your
+phone being home during the game (that needs [While You Were Out](#t-whileout)). With nothing to go on it asks and
+doesn't guess. Change it with one tap. It all stays on your board.
+
+- **When you watch**: your team's record with you on the sofa, then without you, and what the board makes of it. It plays
+  once the morning after a game, when there are five of each. Before your next game it says what run you're on, once
+  you've watched five. Games you went to count as watched; old games you add don't count here.
+- **I was there**: your ticket is stamped and torn, with your number for that team on the stub. A scarf goes up for your
+  10th, 25th, 50th, 75th and 100th and then every hundred. Your record at that ground comes next, and the first time you
+  go somewhere, the league's grounds with the new one lit. Tap **I'm going** on Home and the ticket is up every two hours
+  on the day, until kick-off.
+
+**Home › Collection › Your games** lists every game, with the grounds you've been to. *Add an old game* takes them one at a
+time. *Games before this* is a starting number for a ground, such as 212 games since 2009.
+
+Nothing is asked in Spoiler mode, or about a game you're recording until you tap **Watched**.
+"""),
+    ("seasonchart", "The season chart", """
+A Premium extra: **Setup › Match day and alerts › The season**.
+
+Your place after every round, drawn as one line with first at the top. The two sides nearest you in the table are there
+too, dimmer and in their own colours, with dotted lines for the top places and the drop. Then whose line is whose, and
+the best and worst it's been.
+
+- It plays once, the morning after each of your league games, between 07:00 and noon.
+- **Home › Extras › Season chart** plays it any time.
+- It needs four rounds, and every result of the season. The first time, the board reads them in the background: a few
+  minutes for football, longer for rugby because of the bonus points.
+- The NFL, NBA, NHL and MLB have no one table to climb, so theirs is wins above or below level.
+- The last point is the real table, with any points taken off. Earlier ones are worked out from the results.
+"""),
+    ("whatif", "What if?", """
+**Home › Extras › What if?** (Premium). Tap who wins and the table moves; *Play it on the board* sends it to the panel,
+a round at a time. It's purple with a moving dashed line, because none of it has happened. There's no switch: it only
+plays when you send it, and it never changes the real table.
+
+- It starts with your team winning every game. *Clear* empties it, and it remembers your last one.
+- It has the next ten rounds. When that reaches the last day it says how it ends: *CHAMPIONS*, *PLAY-OFFS*, or how far
+  short you are. Before that it says where you'd be after that round.
+- A game you haven't tapped gives nobody a point. If that leaves it open, the board says what it takes instead: *WIN ALL
+  4*, *IRO DROP 5 POINTS*.
+- Sides level on points are split by today's goal difference, or wins first in rugby.
+- In rugby each side can have a bonus point, and the Premiership's top four go on to the semi-finals.
+- It works for football and rugby leagues where everyone plays the same number of games.
 """),
     ("mascot", "The board's mascot", """
 **Setup › Look › The board's mascot**: a fox, an owl, a dog or a robot, in your first club's colours. It lives on the
@@ -2294,7 +2349,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

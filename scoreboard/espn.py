@@ -158,6 +158,8 @@ class Game:
     mended: bool = False                               # ESPN's list was stuck: status and score from the match page (results.py)
     stale: bool = False                                # ESPN stopped answering: this reading is out of date (P0.4)
     situation: dict = field(default_factory=dict)     # US sports: down and distance, the ball, last play (_situation)
+    agg: dict = field(default_factory=dict)           # a second leg: {"home", "away": the aggregate, "through": id} (_agg)
+    round: str = ""                                    # football: ESPN's round, e.g. "promotion-semifinals", "final"
     series: dict = field(default_factory=dict)        # US playoffs: {"best": 7, "wins": {team id: n}} (_series)
 
     def last_play(self, team_id: str, plays: Optional[List[dict]] = None) -> Optional[dict]:
@@ -587,7 +589,34 @@ def _game(ev: dict) -> Optional[Game]:
                         if isinstance(n, dict) and n.get("headline")),
         situation=_situation(comp),
         series=_series(comp),
+        agg=_agg(comp, home, away),
+        round=str(((ev.get("season") or {}).get("slug") if isinstance(ev.get("season"), dict) else "") or "").lower(),
     )
+
+
+_ADVANCE = re.compile(r"([^·]+?)\s+(?:advance|advances|advanced|win|wins)\b", re.I)
+
+
+def _agg(comp: dict, home: dict, away: dict) -> dict:
+    """A second leg's aggregate score: {"home": 2, "away": 3} with "through" (a team id) once ESPN says who
+    advanced; {} for any other game. ESPN sends aggregateScore for each side on second legs only."""
+    h, a = _num(home.get("aggregateScore")), _num(away.get("aggregateScore"))
+    if h is None or a is None:
+        return {}
+    out = {"home": int(h), "away": int(a)}
+    for x in (home, away):
+        if x.get("advance") is True:
+            out["through"] = _s((x.get("team") or {}).get("id") or x.get("id"))
+    if "through" not in out:
+        # "2nd Leg - Hull City advance 2-0 on aggregate", "2nd Leg - Tied on aggregate - Cartaginés advance 4-2 on penalties"
+        for n in comp.get("notes") or []:
+            m = _ADVANCE.search(str(n.get("headline") or "").split(" - ")[-1]) if isinstance(n, dict) else None
+            who = m.group(1).strip().lower() if m else ""
+            for x in (home, away) if who else ():
+                t = x.get("team") or {}
+                if who in {_s(t.get(k)).lower() for k in ("displayName", "name", "shortDisplayName", "location")}:
+                    out["through"] = _s(t.get("id") or x.get("id"))
+    return out
 
 
 def _series(comp: dict) -> dict:
@@ -846,6 +875,11 @@ def _half_time(g: "Game") -> bool:
     return d in ("HT", "HALFTIME") or "HALFTIME" in d
 
 
+def sport_half(half: float) -> bool:
+    """Rugby (40-minute halves), whose extra time is 20 minutes; football's is 30."""
+    return half <= 40
+
+
 class ClockFixer:
     """ESPN's rugby feeds (Champions Cup, Premiership...) sometimes leave the match
     clock at 1' for the whole game. For rugby and football, a minute that can't be
@@ -886,6 +920,8 @@ class ClockFixer:
         elapsed = (now - g.start).total_seconds() / 60.0
         if g.period >= 2 or (g.period == 0 and elapsed > half + 3 + BREAK_MIN):
             est = min(max(half + 1.0, elapsed - BREAK_MIN - 3), 2 * half + 10)
+            if g.period in (3, 4):                             # extra time: another break, then it runs on
+                est = min(max(2 * half + 1.0, elapsed - BREAK_MIN - 8), 2 * half + (20 if sport_half(half) else 30))
             period = g.period or 2
         else:
             est = max(1.0, min(elapsed, half + 3.0))

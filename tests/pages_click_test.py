@@ -95,6 +95,9 @@ def status():
 
 
 PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests", "/colours", "/bins", "/quiz"]
+from scoreboard import premium as _premium  # noqa: E402
+if _premium.module("collection_page") is not None:
+    PAGES.append("/collection")
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     for path in PAGES:
@@ -161,6 +164,71 @@ with sync_playwright() as p:
     check("Bins: a bad name is refused, nothing written", "<b>" not in open(cfg).read()
           and "letters" in pg.inner_text("#msg"))
     pg.close()
+
+    # Home: the kicking competition's buttons (W83): each tap counts once, and a refresh doesn't put the old count back
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace as NS
+    from scoreboard import home, premium
+    from scoreboard.espn import Game, Team
+    from scoreboard.leagues import LEAGUES
+    side = lambda i, n: Team(id=i, abbr=n[:3].upper(), name=n, short_name=n, color="1f6fd0", score="27")   # noqa: E731
+    g = Game(id="k1", start=datetime.now(timezone.utc) - timedelta(minutes=115), state="in", detail="100'", clock="100'",
+             period=4, home=side("1", "Harbour"), away=side("2", "Ironbridge"), note="Final")
+    lg = LEAGUES["prem"]
+    home.live_games = lambda a: [(g, "prem", lg, None)]
+    app.ctx.matchday.current = lambda *a, **k: ("live", NS(game=g, lg=lg, key="prem", team="Harbour"))
+    app.ctx.matchday.road = True
+    app.ctx.spoiler = lambda: False                         # (switched on above)
+    home.clear_cache()
+    pg = browser.new_page(viewport={"width": 390, "height": 844})
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(BASE + "/")
+    pg.wait_for_timeout(2000)
+    if premium.module("extratime") is None:
+        check("Home: no kick buttons without the pack", not pg.is_visible("#kicks"))
+    else:
+        rows = pg.locator("#kicks .krow")
+        for i, word in ((0, "Good"), (1, "Missed"), (0, "Good")):
+            rows.nth(i).get_by_text(word).click()
+            pg.wait_for_timeout(500)
+        seen = set()
+        for _ in range(6):
+            pg.evaluate("loadHome()")
+            pg.wait_for_timeout(300)
+            seen.add((rows.nth(0).locator("b").inner_text(), rows.nth(1).locator("b").inner_text()))
+        check("Home: the kicks are tapped in, and stay through a refresh (%s)" % sorted(seen), seen == {("HAR 2", "IRO 0")} and not errs)
+        pg.get_by_text("Undo the last kick").click()
+        pg.wait_for_timeout(600)
+        check("Home: ...and the last taken back", rows.nth(0).locator("b").inner_text() == "HAR 1")
+    pg.close()
+
+    # Home › Collection (W89-W91): a test celebration's clip opens, and can be removed
+    if premium.module("scrapbook") is not None:
+        from PIL import Image
+        app.ctx.matchday.current = lambda *a, **k: None
+        home.live_games = lambda a: []
+        book = app.ctx.scrapbook
+        book.on = True
+        ev = NS(kind="score", what="TRY", left=side("1", "Harbour"), right=side("2", "Ironbridge"), lscore="24", rscore="17", key=(),
+                fav_left=True, scorer_left=True, league="prem", scorer="Joe Marlow", minute="52'")
+        mid = book.keep(ev, [(Image.new("RGB", (128, 32), (i * 9, 0, 0)), 0.1) for i in range(20)], wait=True)
+        home.clear_cache()
+        pg = browser.new_page(viewport={"width": 390, "height": 844})
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.on("dialog", lambda d: d.accept())
+        pg.goto(BASE + "/")
+        pg.wait_for_selector("#shareb:not([hidden])", timeout=8000)
+        check("Home: Share this try, after a celebration", pg.inner_text("#shareb b") == "Share this try")
+        pg.click("#shareb")
+        pg.wait_for_selector("img.gif", timeout=8000)
+        pg.wait_for_function("document.querySelector('img.gif').naturalWidth > 0", timeout=15000)
+        check("Collection: it opens on the clip, a real picture", pg.evaluate("document.querySelector('img.gif').naturalWidth") == 792 and not errs)
+        pg.locator(".mo .rm").first.click()
+        pg.wait_for_timeout(1200)
+        check("Collection: Remove takes it out", book.get(mid) is None and pg.locator(".mo img").count() == 0 and not errs)
+        pg.close()
     browser.close()
 
 app.stopping = True

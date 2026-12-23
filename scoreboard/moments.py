@@ -81,6 +81,21 @@ def is_final(note: str) -> bool:
     return "final" in n and not any(w in n for w in ("semi", "quarter", "1/8", "round of", "qualif", "third", "play-off"))
 
 
+def promotion_final(g) -> bool:
+    """An EFL play-off final (W85): one game for a place in the division above. ESPN's round for it is a
+    "promotion" one; its note may say nothing."""
+    text = "%s %s" % (getattr(g, "round", "") or "", (getattr(g, "note", "") or "").lower())
+    return "final" in text and any(w in text for w in ("promotion", "play-off", "playoff")) and \
+        not any(w in text for w in ("semi", "quarter", "eliminat"))
+
+
+def final_game(g, sport: str = "soccer") -> bool:
+    """The game that decides a cup or a promotion, by ESPN's note or (football) its round."""
+    if is_final(getattr(g, "note", "")):
+        return True
+    return sport == "soccer" and ((getattr(g, "round", "") or "") == "final" or promotion_final(g))
+
+
 def _early_in_series(g) -> bool:
     """A Finals game that can't win the title yet."""
     from . import ussports
@@ -88,7 +103,7 @@ def _early_in_series(g) -> bool:
 
 
 def _big_day(ctx, g, mine_side=None) -> bool:
-    if is_final(getattr(g, "note", "")) and not _early_in_series(g):
+    if final_game(g) and not _early_in_series(g):
         return True
     rivals = list(getattr(getattr(ctx, "events", None), "rivals", []) or [])
     if mine_side is not None:

@@ -173,6 +173,19 @@ class LeagueBoard(Board):
                     out = sbw.week_scenes(self.ctx, self.lg, self.width, self.height) + out
                 except Exception as e:
                     log.debug("super bowl week: %s", e)
+        md = getattr(self.ctx, "matchday", None)
+        if self.lg.sport == "rugby" and getattr(md, "road", False) and design.floodlight() and not self.hide_fav:
+            rt = premium.module("roadto")             # the road to Twickenham (premium, W82)
+            try:
+                out = (rt.board_scenes(self, self.live_table()) if rt is not None else []) + out
+            except Exception as e:
+                log.debug("road to the final: %s", e)
+        if self.lg.sport == "soccer" and getattr(md, "two_legs", False) and design.floodlight() and not self.hide_fav:
+            from .. import legs                       # second legs: the aggregate and who's through (W86)
+            try:
+                out = out + legs.board_scenes(self)
+            except Exception as e:
+                log.debug("two legs: %s", e)
         if self.lg.sport in ("basketball", "hockey") and getattr(getattr(self.ctx, "matchday", None), "playoffs", False):
             po = premium.module("playoffs")           # the NBA and NHL playoffs (premium, W74-W79)
             if po is not None and not self.hide_fav:
@@ -391,10 +404,16 @@ class LeagueBoard(Board):
             else:
                 out.append(Static(self.draw_game(g), min(self.board_delay, 8.0)))
             from .. import feed, shootout
+            et = premium.module("extratime") if self.lg.sport == "rugby" and getattr(mday, "road", False) and not hide \
+                else None
+            settle = et.scenes(self.ctx, g, self.lg, plays, self.live_favs, self.width, self.height) if et is not None else []
+            out.extend(settle)                          # extra time: what settles it, then the kicks (W83)
             if not hide and self.lg.sport == "soccer" and self.width >= 128 and shootout.on(g, plays):
                 # a penalty shoot-out: kick by kick, in place of the match feed (code review, 16 Nov 2026)
                 out.append(shootout.scene(self.ctx, g, self.lg, plays, self.favs,
                                           max(6.0, md.feed_time if md is not None else 8.0)))
+            elif settle:
+                pass
             elif md is not None and md.wants(g) and not hide and feed.wanted(self.ctx) and self.width >= 128:
                 # the Floodlight match feed (audit P1.1): the last three events, still
                 secs = mday._game_secs(g) if mday is not None else None

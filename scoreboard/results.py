@@ -73,7 +73,8 @@ def _num(v, default: int = 0) -> int:
         return default
 
 
-KNOCKOUT = ("final", "semi", "quarter", "round of", "play-off", "playoff", "knockout", "third place", "3rd place")
+KNOCKOUT = ("final", "semi", "quarter", "round of", "play-off", "playoff", "knockout", "third place", "3rd place",
+            "1st leg", "2nd leg", "on aggregate", "eliminator")
 
 
 def knockout(note: str) -> bool:

@@ -13,6 +13,24 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.23.2", "A mascot, stickers, goals to share, and the finals", [
+        "**The board's mascot** (Premium, Setup › Look): a fox, owl, dog or robot in your colours. It backflips when you "
+        "win and sulks when you lose.",
+        "**Home › Collection** (Premium): a sticker for every scorer, each celebration as a clip to share, and your year in "
+        "sport on New Year's Eve. Switch them on in Setup › Match day.",
+        "**Scorer facts, the table shuffle, the tifo and breaking news** (Premium, Setup › Match day). Test card T13.",
+        "**The Prem final** (Premium, Setup › Match day): the semi-finals as they stand, each side's team bus to "
+        "Twickenham, and what settles a level final. Test card T12.",
+        "**The kicking competition**: tap each kick on Home and the panel plays it.",
+        "**The champions' reel** (Premium): win something, and the celebration runs into your season.",
+        "League finals now say *CHAMPIONS*, not cup winners.",
+        "**Two-legged ties** (Setup › Match day): the aggregate and who's going through, in time for the Carabao Cup "
+        "semi-finals. Going through is celebrated even if you lose on the night.",
+        "**Promotion and relegation lines** (Premium, Setup › Match day): on the football tables, up close in the "
+        "run-in, and a flash when one flips on the last day.",
+        "**The EFL play-off finals** are finals now: gold on the day, and *PROMOTED!* at the end (Premium).",
+        "Test card T11 shows the football ones with made-up clubs.",
+    ]),
     ("2026.12.23.1", "The NBA and NHL playoffs, ready for April", [
         "**The NBA and NHL playoffs** (Premium, Setup › Match day): each series game by game, the bracket, "
         "win-or-go-home cards, sudden-death overtime and the handshake line. See it now with test card T10.",

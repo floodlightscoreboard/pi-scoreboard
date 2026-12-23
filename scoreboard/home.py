@@ -408,7 +408,28 @@ def game_card(app) -> Optional[dict]:
         "hidden": bool(hide), "recording": g.id in rec_ids,
         "recorded": bool(getattr(g, "hidden", False) or g.id in rec_ids),   # you're not watching it live
         "name": "%s v %s (%s)" % (left.abbr, right.abbr, lg.short),
+        "kicks": _kicks(app, g, lg) if state == "live" and not hide else None,
     }
+
+
+def _kicks(app, g, lg) -> Optional[dict]:
+    """The kick buttons, once a knockout's level in extra time (premium, W83)."""
+    if lg.sport != "rugby" or not getattr(getattr(app.ctx, "matchday", None), "road", False):
+        return None
+    from . import premium
+    et = premium.module("extratime")
+    try:
+        from types import SimpleNamespace
+        return et.phone(app.ctx, g, lg, app._game_plays(SimpleNamespace(game=g, lg=lg))) if et is not None else None
+    except Exception:
+        return None
+
+
+def _share(app) -> Optional[dict]:
+    """The celebration that's just played, to share (W90, premium): offered for 45 minutes."""
+    from . import premium
+    cp = premium.module("collection_page")
+    return cp.offer(app) if cp is not None and not app.ctx.spoiler() else None
 
 
 # ------------------------------------------------------------------ the week strip (brief 7.3, a proposal in step 5)
@@ -602,7 +623,8 @@ def info(app) -> dict:
     """Everything Home needs that /api/status doesn't have. Cached for a few seconds."""
     def make():
         out = {}
-        for k, fn in (("headline", headline), ("game", game_card), ("predictions", predictions)):
+        for k, fn in (("headline", headline), ("game", game_card), ("predictions", predictions),
+                      ("share", _share)):
             try:
                 out[k] = fn(app)
             except Exception as e:

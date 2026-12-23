@@ -143,6 +143,9 @@ body.islive #lglab{display:none}
 .fr:first-child{border-top:0}
 .fr .t{font-size:13px;color:var(--t2)}
 .fr .m{min-width:0}
+.krow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;margin:8px 0}
+.krow .ghost{padding:0 14px}.krow .nxt{border-color:var(--gold,#ffbe28)}
+.kmarks{display:flex;flex-wrap:wrap;gap:4px}.kmarks i{font-style:normal;font-weight:700}.kmarks .in{color:#28dc5a}.kmarks .out{color:#ff5a4a}
 .fr .m b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .m small{display:block;font-size:12px;color:var(--t3)}
 .fr .onnow{font-size:12px;font-weight:700;color:var(--live)}
@@ -151,6 +154,10 @@ body.islive #lglab{display:none}
 a.sh{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;text-decoration:none;color:inherit;border:1px solid var(--rule)}
 .pt{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--rule);font-size:15px}
 .pt .n{color:var(--t2)}.pt b.n{color:inherit}.pt.lead{color:var(--you)}
+/* the celebration that's just played, to share */
+.sharebar{order:1;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;margin:0 0 12px;border:1px solid var(--rule2);border-radius:12px;background:var(--s1);color:var(--ink);text-decoration:none}
+.sharebar>span:first-child{flex:1;min-width:0}.sharebar b{display:block}.sharebar small{display:block;font-size:13px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sharebar[hidden]{display:none}
 /* almanac */
 .alm{display:flex;align-items:center;gap:12px;padding:6px 0;text-decoration:none;color:inherit;min-height:48px}
 .alm .tx{flex:1;font-size:14px;color:var(--t2)}
@@ -218,9 +225,11 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <div class="rail" id="rail" role="group" aria-label="The rotation: tap a board to show it now"></div>
 </section>
 
+<a class="prem sharebar" id="shareb" href="/collection#latest" hidden><span><b>Share this <span id="sharew">goal</span></b><small id="shares"></small></span><span aria-hidden="true">›</span></a>
 <section class="hero o3" id="livehero" aria-label="Your game" hidden>
 <p class="glab" id="lglab"></p>
 <div class="fx" id="lfx"></div>
+<div id="kicks" class="prem" role="group" aria-label="The kicking competition" hidden></div>
 <div class="tvl" id="tvl"></div>
 <button class="saw prem" id="saw" onclick="saw()">Just saw it on TV</button>
 <button class="saw" id="kwatched" onclick="recw(this)" hidden>Watched</button>
@@ -278,6 +287,7 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <div id="allb"></div><a class="note" href="/gallery" style="display:inline-flex;align-items:center;min-height:44px">Every board as it last looked: Gallery</a></div></details>
 <details class="more" id="extras"><summary><span class="st"><b>Extras</b><small id="exs">Watch party, recording, showcase and the Almanac</small></span></summary><div>
 <a class="alm prem" href="/almanac" id="alm"><span class="tx"><b>Almanac</b><span id="almt">The board remembers every result it sees.</span></span><span class="gold" id="almg"></span></a>
+<a class="alm prem" href="/collection"><span class="tx"><b>Collection</b><span>Stickers, celebrations to share and your year in sport.</span></span></a>
 <section class="prem" id="predict" aria-label="Prediction league" hidden>
 <h3 class="sub" id="prh">Prediction league</h3>
 <div class="list" id="prlist"></div>
@@ -471,12 +481,15 @@ function paint(){if(!S)return;
   const mw=$('modewhy');if(mw){mw.hidden=!P.why;mw.textContent=P.why?'Match day by itself, for '+P.why+' (until 20 minutes after full time)':''}}
  /* message */
  const sd=$('send');sd.textContent=PEND.msg==='sending'?'Sending…':'Send';sd.className=PEND.msg==='sending'?'sending':'';msgState();
+ /* the celebration to share */
+ const sh=H&&H.share;$('shareb').hidden=!sh;if(sh){$('sharew').textContent=/^try/i.test(sh.title)?'try':/^goal/i.test(sh.title)?'goal':/^win/i.test(sh.title)?'win':'moment';$('shares').textContent=sh.title+'. '+sh.score}
  /* live hero and next game */
  const g=H&&H.game;const lh=$('livehero'),nh=$('nexthero');
  lh.hidden=!(g&&g.state==='live');document.body.classList.toggle('islive',!!(g&&g.state==='live'));nh.hidden=!(g&&g.state!=='live');
  if(g&&g.state==='live'){$('lglab').innerHTML='<span class="live">'+esc(g.label)+'</span><span>'+esc([g.league,g.tv].filter(Boolean).join(' · '))+'</span>';
   const hid=g.hidden||!!S.spoiler;const sc=hid?'<div class="mid"><div class="cd">Hidden</div></div>':'<div class="big n"><span class="'+(g.left.mine?'you':'')+'">'+esc(g.left.score||'0')+'</span><i>-</i><span class="'+(g.right.mine?'you':'')+'">'+esc(g.right.score||'0')+'</span></div>';
   setHTML($('lfx'),teamBox(g.left,false)+sc+teamBox(g.right,true));
+  drawKicks(g.kicks);
   /* a game you're recording: you're not watching it live, so no TV keys; Watched is what you'll want */
   const rec=!!g.recorded;for(const id of ['saw','tvkeys','tvl','tvnote'])$(id).hidden=rec;
   const kw=$('kwatched');kw.hidden=!rec;kw.dataset.id=g.id;kw.className='saw'+(PEND.recl==='sending'?' sending':'');
@@ -497,6 +510,17 @@ function paint(){if(!S)return;
  /* the folded sections */
  drawRec(S.recording,S.recordable);drawPredict();if(WK&&!WK.loading)drawWeek();$('setupban').classList.toggle('show',S.setup===false);
  if(JSON.stringify(S.boards)!==ALLK){ALLK=JSON.stringify(S.boards);drawAll()}}
+let KICKK='';
+function drawKicks(k){const el=$('kicks');el.hidden=!k;if(!k){KICKK='';return}
+ const key=JSON.stringify([k,PEND.kick]);if(key===KICKK)return;KICKK=key;
+ const row=s=>'<div class="krow"><b>'+esc(s.abbr)+' '+s.score+'</b><span class="kmarks" aria-label="'+s.marks.filter(Boolean).length+' of '+s.marks.length+'">'+s.marks.map(m=>'<i class="'+(m?'in':'out')+'">'+(m?'✓':'✕')+'</i>').join('')+
+  '</span><button type="button" class="ghost'+(k.next===s.side&&!k.won?' nxt':'')+'" onclick="kick(\\''+s.side+'\\',1)">Good</button><button type="button" class="ghost" onclick="kick(\\''+s.side+'\\',0)">Missed</button></div>';
+ el.innerHTML='<p class="note">'+(k.won?esc(k.won)+' win the kicking competition.':'Still level after extra time? Tap each kick as it’s taken: the panel shows it.')+'</p>'+k.sides.map(row).join('')+
+  (k.count?'<button type="button" class="ghost" onclick="kick(\\'\\',0,1)">Undo the last kick</button>':'')}
+async function kick(side,made,undo){if(PEND.kick==='sending')return;PEND.kick='sending';
+ try{const r=await fetch('/api/kicks?'+(undo?'undo=1':'side='+side+'&made='+made),{method:'POST'});const j=await r.json();
+  if(!j.ok)toast(j.error||'That didn’t reach the board');else if(H&&H.game){H.game.kicks=j.kicks}}catch(e){toast('That didn’t reach the board')}
+ delete PEND.kick;paint();homeSoon()}
 function drawPredict(){const P=H&&H.predictions;const el=$('predict');el.hidden=!(P&&P.on);exSum();if(!P||!P.on)return;
  $('prh').textContent='Prediction league '+(P.season||'');
  const R=P.rounds||[];

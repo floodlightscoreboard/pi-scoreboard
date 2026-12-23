@@ -178,9 +178,18 @@ def match_length(sport: str) -> float:
     return 80 * 60.0 if sport == "rugby" else 90 * 60.0
 
 
-def match_rail(img, sport: str, secs: Optional[float], plays: List[dict], fill=None, hide: bool = False):
+def et_length(g, sport: str) -> Optional[float]:
+    """The whole game's length once it's in extra time (rugby 100 minutes, football 120), else None."""
+    d = (getattr(g, "detail", "") or "").upper()
+    if g.state == "in" and (int(getattr(g, "period", 0) or 0) in (3, 4) or "EXTRA" in d):
+        return 100 * 60.0 if sport == "rugby" else 120 * 60.0
+    return None
+
+
+def match_rail(img, sport: str, secs: Optional[float], plays: List[dict], fill=None, hide: bool = False,
+               total: Optional[float] = None):
     """The Rail as match time, with a tick for each score and card."""
-    total = match_length(sport)
+    total = total or match_length(sport)
     ticks = []
     if not hide:
         for p in plays:
@@ -513,7 +522,17 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
             sc = [p for p in plays if p.get("kind") in SCORING and p.get("kind") != "conversion"]
             turns = list(cards) + ([sc[-1]] if sc else [])
             pick = turns[int(t // 3) % len(turns)] if turns else None
-            if pick is not None and pick.get("kind") == "red":
+            tie = None
+            if getattr(mday, "two_legs", False) and getattr(g, "agg", None):       # AGG 3-2, HUL THROUGH (W86)
+                from . import legs
+                tie = legs.live_line(g, lg, t)
+            if lg.sport == "rugby" and getattr(mday, "road", False):               # extra time: TRIES 4-3 (W83)
+                from . import premium
+                et = premium.module("extratime")
+                tie = et.live_line(g, lg, plays, t) if et is not None else None
+            if tie:
+                line = tie
+            elif pick is not None and pick.get("kind") == "red":
                 line = [(surname(pick["player"]) + " ", c("INK")), (pick.get("clock") or "", c("QUIET"))]
                 chip = c("AGAINST")
             elif pick is not None:
@@ -526,7 +545,7 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
         _bottom_line(img, line, chip)
     if not hide:
         secs = mday._game_secs(g)
-        match_rail(img, lg.sport, secs, plays)
+        match_rail(img, lg.sport, secs, plays, total=et_length(g, lg.sport))
     hourglass(img, mday.ctx, g)
     return img
 

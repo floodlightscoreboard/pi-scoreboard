@@ -222,6 +222,7 @@ class Celebrations:
         self.ctx = ctx
         self.lock = threading.Lock()
         self.queue: deque = deque()
+        self.played: List[Event] = []
         self.enabled, self.opposition, self.wins = True, True, True
         self.scale = True
         self.max_age = 600.0
@@ -660,8 +661,20 @@ class Celebrations:
             won = mine > theirs or (mine == theirs and bool(fav.winner) and not other.winner)
         except ValueError:
             won = fav.winner
+        tag = "FULL TIME"
+        if sport == "rugby" and mine == theirs and not fav.winner and not other.winner:
+            from .results import knockout                # level after extra time: the most tries wins it (W83)
+            from .tablerules import tries_in
+            t = tries_in(g.plays)
+            if knockout(getattr(g, "note", "")) and t.get(fav.id, 0) > t.get(other.id, 0):
+                won, tag = True, "WON ON TRIES"
+        if getattr(getattr(self.ctx, "matchday", None), "two_legs", False) and getattr(g, "agg", None):
+            from . import legs                       # a second leg: what counts is going through (W86)
+            t = legs.through(g)
+            if t is not None:
+                won, tag = t is fav, "THROUGH %d-%d" % (max(legs.aggregate(g)), min(legs.aggregate(g)))
         if won:
-            ev = self._event(g, league, sport, home_first, fav_home, "win", "WIN", "FULL TIME", fav_home)
+            ev = self._event(g, league, sport, home_first, fav_home, "win", "WIN", tag, fav_home)
             occ = getattr(self.ctx, "occasions", None)
             if occ is not None and hasattr(occ, "final_for"):
                 try:
@@ -718,6 +731,12 @@ class Celebrations:
                 notes.ruled_out(g.id, side_home, now)
             except Exception as e:
                 log.debug("season note: %s", e)
+        book = getattr(self.ctx, "scrapbook", None)      # ...and its clip (W90)
+        if book is not None:
+            try:
+                book.ruled_out(g.id, side_home, now)
+            except Exception as e:
+                log.debug("scrapbook: %s", e)
 
     # -- called by the main loop --
     def pending(self) -> bool:
@@ -745,6 +764,7 @@ class Celebrations:
                                     type(e).__name__, e, exc_info=True)
                         continue
                     played.append(ev)
+        self.played = played                             # (what's just gone up: the facts, stickers and scrapbook)
         notes = getattr(self.ctx, "season", None)        # the season reel's notes (season.py)
         for ev in played:
             try:

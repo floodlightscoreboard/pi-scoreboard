@@ -78,6 +78,10 @@ class Context:
         self.predictions = make("predictions", "Predictions", self, self.almanac) if self.almanac else None
         self.season = make("season", "SeasonNotes", self, self.almanac) if self.almanac else None
         self.reels = make("reel", "Reels", self)               # the season reel (decided 11 Nov 2026)
+        self.mascot = make("mascot", "Mascot", self)           # the board's mascot (W88)
+        self.scrapbook = make("scrapbook", "Scrapbook", self, os.path.join(self.data_dir, "scrapbook"))    # W90
+        self.breaking = make("breaking", "Breaking", self, os.path.join(self.data_dir, "breaking.json"))   # W160
+        self.yearly = make("wrapped", "Wrapped", self)         # your year in sport (W91)
         from .flight import FlightRecorder
         self.flight = FlightRecorder(self.data_dir)            # what was shown, and why (audit P0.1)
         self.flight.ctx = self
@@ -215,6 +219,21 @@ def build_boards(cfg: dict, ctx: Context, strict: bool = True) -> List[Board]:
     return boards
 
 
+class _Under:
+    """The snow with the mascot standing in it (W49, W88): what the display loop lays with a held frame."""
+
+    def __init__(self, snow, pet, problem):
+        self.snow, self.pet, self.problem = snow, pet, problem
+
+    def under(self, img, i: int):
+        out = img
+        try:
+            out = self.pet.under(img, i // 2)               # (its own pace: half the snow's)
+        except Exception:
+            self.problem("the mascot")
+        return self.snow.under(out, i) if self.snow is not None else out
+
+
 class App:
     _clean = False            # the showcase is up: no banners, looks, dressing or cut-ins over it (showcase.py)
 
@@ -338,6 +357,7 @@ class App:
             self.ctx.pulse.favs = list(mine)
         self.ctx.match_detail = MatchDetail(self.cfg.get("matchDetail"), favs)
         self.ctx.matchday.configure(self.cfg.get("matchDay"))
+        self._extras_config()
         cel = self.ctx.celebrations                          # the home run in the ballpark (MLB diamond, W34)
         cel.artist.diamond = bool(self.ctx.matchday.diamond and getattr(cel, "full", None) is not None)
         self.ctx.alerts.configure(self.cfg.get("alerts"),
@@ -964,7 +984,7 @@ class App:
             last = time.monotonic()
         noted = False
         ahead = None
-        snow = self._snow_for_scene(W, H)            # December: snow under the quiet boards (W49)
+        snow = self._under_scene(W, H)               # the mascot (W88); December: snow under the quiet boards (W49)
         while True:
             t0 = time.monotonic()
             if ahead is not None:
@@ -1058,6 +1078,15 @@ class App:
         except Exception:
             self._problem("the snow")
             return None
+
+    def _under_scene(self, W: int, H: int):
+        """What moves behind (or beside) a quiet board: the snow, the mascot, or both; None for neither."""
+        snow = self._snow_for_scene(W, H)
+        pet, now = self.ctx.mascot, getattr(self, "_now", None)
+        if pet is None or pet.kind == "none" or getattr(self, "_messaging", False) or getattr(self, "_celebrating", False) \
+                or not now or now[0] != "board" or not pet.on(now[1]):
+            return snow
+        return _Under(snow, pet, self._problem)
 
     @staticmethod
     def _snow_tick() -> int:
@@ -1290,7 +1319,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "breaking", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1526,6 +1555,265 @@ class App:
         cd = premium.module("cupdraw")
         if cd is not None:
             cd.watcher(self.ctx).tick(self.boards)
+
+    # ---- your team has just won something (W84, reel.champion_frames): the season, straight after the celebration
+    def _champions_due(self) -> bool:
+        occ, md = self.ctx.occasions, getattr(self.ctx, "matchday", None)
+        crown = getattr(occ, "crowned", None) if occ is not None else None
+        if not crown or md is None or not getattr(md, "champions_reel", False):
+            return False
+        if time.monotonic() - crown["at"] > 3 * 3600:
+            occ.crowned = None
+            return False
+        return self.screen_on() and not self.ctx.spoiler() and self.display.width >= 128
+
+    def _champions_spot(self) -> bool:
+        if self.wake.is_set() or not self._champions_due():
+            return False
+        from . import reel
+        from .bins import Frames
+        crown, self.ctx.occasions.crowned = self.ctx.occasions.crowned, None
+        try:
+            seq = reel.champion_frames(self.ctx, crown, 128, 32)
+            from .playoffs import _centre
+            seq = _centre(seq, self.display.width, self.display.height)
+        except Exception as e:
+            log.warning("champions' reel: %s", e)
+            return False
+        self.current = "champions' reel"
+        self.play([Frames(seq)], transition=True, why=("reel", crown["team"], "champions", crown["title"]))
+        return True
+
+    # ---- the season's collection and the match's extras (W88-W91, W95, W104, W114, W160; the pack's)
+    def _extras_config(self):
+        """The switches, and what listens to the games. Every one of them is off until it's switched on."""
+        md, ctx = self.ctx.matchday, self.ctx
+        if ctx.mascot is not None:
+            ctx.mascot.configure(self.cfg)
+        if ctx.scrapbook is not None:
+            ctx.scrapbook.on = bool(md.scrapbook)
+        if ctx.breaking is not None:
+            ctx.breaking.on = bool(md.breaking_news)
+        from . import premium
+        shuffle = premium.module("tableshuffle")
+        if shuffle is not None and not getattr(self, "_extras_subscribed", False):
+            ctx.events.subscribe(shuffle.on_event(ctx), ("kickoff", "reading"))
+            ctx.events.subscribe(self._totals_event, ("kickoff", "reading"))
+            self._extras_subscribed = True
+
+    def _totals_event(self, e):
+        """Your football game kicks off: the scorers' totals as they stand (scorerfacts.py)."""
+        if e.mine and getattr(self.ctx.matchday, "scorer_facts", False):
+            from . import scorerfacts
+            scorerfacts.note_totals(self.ctx, e.game, e.lg)
+
+    def _keep_clip(self, scenes):
+        """With the scrapbook on, the celebration's frames are kept as they go up (W90)."""
+        book = self.ctx.scrapbook
+        if book is None or not book.on or self.display.width < 64:
+            return scenes, None
+        from .scrapbook import Tee
+        kept: list = []
+        return [Tee(s, kept) for s in scenes], kept
+
+    def _after_celebration(self, played, kept):
+        """Straight after it: the clip into the scrapbook, a fact about the scorer with the mascot's backflip,
+        and a new sticker."""
+        md, ctx = self.ctx.matchday, self.ctx
+        mine = [ev for ev in played if ev.kind == "score"]
+        clip = None
+        try:
+            if kept and ctx.scrapbook is not None and not self.wake.is_set():
+                clip = ctx.scrapbook.keep(ctx.scrapbook.worth(played), kept)
+        except Exception:
+            self._problem("the scrapbook")
+        if not mine or self.wake.is_set() or self.stopping:
+            return
+        ev = mine[-1]
+        done = True
+        stickers = None
+        if ctx.season is not None and (md.stickers or md.scorer_facts or clip):
+            from . import stickers
+            for e in mine:
+                try:
+                    done = stickers.complete(ctx, e) and done
+                except Exception:
+                    self._problem("a sticker")
+        if not done or (clip and not ev.scorer):             # ESPN hasn't named him, or his number: keep looking
+            self.__dict__.setdefault("_unnamed", []).append({"t": time.monotonic(), "events": mine, "clip": clip})
+        if self.display.width < 128:
+            return
+        from .bins import Frames
+        extra = []
+        try:
+            pet = ctx.mascot.the_pet() if ctx.mascot is not None and ctx.mascot.kind != "none" else None
+            lines = []
+            if md.scorer_facts and ev.key:
+                from . import scorerfacts
+                lines = scorerfacts.facts(ctx, ev)
+            if lines or (pet is not None and ev.key and ev.what in ("GOAL", "TRY", "TRY+CONV", "TD", "PPG", "HOME RUN")):
+                from . import scorerfacts
+                day = ctx.clock.local(ctx.clock.now()).date()
+                extra.append(Frames(scorerfacts.frames(ctx, ev, lines, pet, self.display.width, self.display.height,
+                                                       day.month == 12 and day.day <= 26)))
+        except Exception:
+            self._problem("a scorer's fact")
+        if md.stickers and stickers is not None:
+            extra += self._sticker_scenes(mine)
+        if extra:
+            self.play(extra, why=("celebration", "after the celebration", "", "the scorer: a fact, or his sticker"))
+
+    def _sticker_scenes(self, events) -> list:
+        from . import stickers
+        from .bins import Frames
+        out = []
+        for e in events:
+            try:
+                got = stickers.earned(self.ctx, e)
+                if got and not getattr(e, "stuck", False):
+                    e.stuck = True
+                    out.append(Frames(stickers.got_it_frames(self.ctx, got, self.display.width, self.display.height)))
+            except Exception:
+                self._problem("a sticker")
+        return out
+
+    def _extras_tick(self):
+        """In the poller: scorers ESPN names late (for ten minutes), and the news."""
+        waiting = self.__dict__.get("_unnamed") or []
+        for w in list(waiting):
+            from . import stickers
+            if time.monotonic() - w["t"] > 600:
+                waiting.remove(w)
+                continue
+            if time.monotonic() - w.get("last", w["t"]) < 20:
+                continue
+            w["last"] = time.monotonic()
+            done = all([stickers.complete(self.ctx, e) for e in w["events"]])
+            named = [e for e in w["events"] if e.scorer]
+            if w["clip"] and named:
+                self.ctx.scrapbook.name(w["clip"], named[-1].scorer, named[-1].minute)
+                w["clip"] = None
+            if named and self.ctx.matchday.stickers and self.display.width >= 128 and not self.ctx.spoiler():
+                for sc in self._sticker_scenes(named):
+                    self.show_scene(sc, "a new sticker", "stickers")
+            if done:
+                waiting.remove(w)
+        br = self.ctx.breaking
+        if br is not None and br.on:
+            br.tick()
+            item = br.take() if self.screen_on() and self.display.width >= 128 and self._period() != "ember" else None
+            if item is not None:
+                from . import breaking
+                from .bins import Frames
+                self.show_scene(Frames(breaking.frames(self.ctx, item, self.display.width, self.display.height)),
+                                "breaking news", "breaking")
+
+    def _breaking_due(self) -> bool:
+        br = self.ctx.breaking
+        return br is not None and br.on and self.display.width >= 128 and self.screen_on() \
+            and self._period() != "ember" and br.due() is not None
+
+    def _breaking_spot(self) -> bool:
+        item = self.ctx.breaking.due() if not self.wake.is_set() and self._breaking_due() else None
+        if item is None:
+            return False
+        from . import breaking
+        from .bins import Frames
+        seq = breaking.frames(self.ctx, item, self.display.width, self.display.height)
+        self.ctx.breaking.shown(item)
+        self.current = "breaking news"
+        self.play([Frames(seq)], transition=True, why=("breaking", item["team"], "breaking", item["head"][:80]))
+        return True
+
+    def _yearly_due(self) -> bool:
+        y, md = self.ctx.yearly, self.ctx.matchday
+        if y is None or not md.year_in_sport or self.display.width < 128 or not self.screen_on() \
+                or self._period() == "ember":
+            return False
+        now = md.current()
+        return not (now and now[0] == "live") and y.due() is not None
+
+    def _yearly_spot(self) -> bool:
+        w = self.ctx.yearly.due() if not self.wake.is_set() and self._yearly_due() else None
+        if w is None:
+            return False
+        from . import wrapped
+        self.ctx.yearly.played(w)
+        self.current = "your year in sport" if w["key"].startswith("year:") else "your season"
+        self.play(wrapped.scenes(w, self.display.width, self.display.height), transition=True,
+                  why=("yearly", w["title"], w["key"], "the year, or the season, is over"))
+        return True
+
+    # ---- the road to the Prem final (W82, the pack's roadto.py): its knockouts, read in the background
+    def _road_tick(self):
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "road", False):
+            return
+        from . import premium
+        rt = premium.module("roadto")
+        if rt is None:
+            return
+        lgs = {}
+        for b in self.boards:
+            if not getattr(b, "enabled", True):
+                continue
+            pairs = [(b.key, b.lg)] if getattr(b, "kind", "") == "league" else (
+                list(getattr(b, "leagues", []) or []) if getattr(b, "kind", "") == "countdown" else [])
+            lgs.update({lg.espn: lg for _, lg in pairs if lg.espn in rt.COMPS})
+        if lgs:
+            rt.knockouts(self.ctx).tick(list(lgs.values()))
+
+    def kick(self, side: str = "", made: bool = False, undo: bool = False) -> dict:
+        """A kick in the kicking competition, tapped on the phone (W83): kept, and shown on the panel."""
+        from . import premium
+        et = premium.module("extratime")
+        md = getattr(self.ctx, "matchday", None)
+        now = md.current() if md is not None else None
+        if et is None or not getattr(md, "road", False) or not now or now[0] != "live":
+            return {"ok": False, "error": "There's no kicking competition on."}
+        fx = now[1]
+        if et.phone(self.ctx, fx.game, fx.lg, self._game_plays(fx)) is None:
+            return {"ok": False, "error": "The kicks start once it's level after extra time."}
+        ks = et.tap(self.ctx, fx.game.id, side, made, undo)
+        from . import home
+        home.clear_cache()                                       # or the page's next look puts the old count back
+        if ks and not undo and not self.ctx.spoiler() and self.display.width >= 128:
+            from .bins import Frames
+            seq = et.fit(et.kick_frames(fx.game, fx.lg, ks, [fx.team]), self.display.width, self.display.height)
+            self.show_scene(Frames(seq), "the kicks", "extratime")
+        return {"ok": True, "kicks": et.phone(self.ctx, fx.game, fx.lg, self._game_plays(fx))}
+
+    def _game_plays(self, fx) -> list:
+        held = getattr(self.ctx.espn, "summary_held", None)
+        try:
+            data = held(fx.lg, fx.game.id) if held else {}
+            from .espn import _plays
+            comp = (((data.get("header") or {}).get("competitions") or [{}])[0]) or {}
+            return _plays({"keyEvents": data.get("keyEvents")} if data.get("keyEvents") else comp) or fx.game.plays
+        except Exception:
+            return fx.game.plays
+
+    # ---- the last day's lines (W87, the pack's zonelines.py): a side crosses one, there and then
+    def _lines_tick(self):
+        md = getattr(self.ctx, "matchday", None)
+        if md is None or not getattr(md, "zone_lines", False) or self.ctx.spoiler() or self.display.width < 128:
+            return
+        from . import premium
+        zl = premium.module("zonelines")
+        if zl is None:
+            return
+        now = md.current()
+        mine = now[1].key if now and now[0] == "live" else ""
+        for b in self.boards:
+            if getattr(b, "kind", "") != "league" or not getattr(b, "enabled", True) or b.lg.sport != "soccer":
+                continue
+            if mine and mine != b.key:
+                continue                              # your own game's on in another competition: it keeps the panel
+            seq = zl.flip_due(self.ctx, b)
+            if seq:
+                from .bins import Frames
+                self.show_scene(Frames(zl.fit(seq, self.display.width, self.display.height)), "the line", "zonelines")
+                return
 
     # ---- the NBA and NHL playoffs (W74-W79, the pack's playoffs.py)
     def _playoffs_tick(self):
@@ -2120,14 +2408,19 @@ class App:
                 takeover = getattr(self.display, "set_takeover", None)
                 if takeover:
                     takeover(True)               # bigger panels: the celebration fills it all
+                played = list(self.ctx.celebrations.played)
+                scenes, kept = self._keep_clip(scenes)
                 try:
                     self.play(scenes, why=("celebration", "celebration", "", "your team scored or won"))
+                    self._after_celebration(played, kept)
                 finally:
                     if takeover:
                         takeover(False)
                 self.current = previous
         finally:
             self._celebrating = False
+        if self.ctx.occasions is not None and getattr(self.ctx.occasions, "crowned", None):
+            self._champions_spot()                   # you've just won something: straight into the reel (W84)
 
     def _watch_list(self):
         """What the live event engine looks after: league boards with your teams,
@@ -2200,10 +2493,22 @@ class App:
         except Exception as e:
             log.debug("cup draw: %s", e)
         try:
+            self._road_tick()                        # the road to the Prem final (W82)
+        except Exception as e:
+            log.debug("road to the final: %s", e)
+        try:
+            self._extras_tick()                      # late scorers' stickers, breaking news (W89, W160)
+        except Exception as e:
+            log.debug("match extras: %s", e)
+        try:
             self._playoffs_tick()                    # the NBA and NHL playoffs (W74-W79)
         except Exception as e:
             log.debug("playoffs: %s", e)
         if self.screen_on():
+            try:
+                self._lines_tick()                   # a promotion or relegation line flips (W87)
+            except Exception as e:
+                log.debug("zone lines: %s", e)
             try:
                 self._new_year()
             except Exception as e:

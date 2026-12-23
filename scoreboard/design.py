@@ -182,6 +182,22 @@ IDENTITY = {
     "LIGHT_GLINT": (255, 200, 190), "CAR_TYRE": (14, 14, 16), "CAR_HUB": (110, 110, 118), "CAR_COCKPIT": (5, 5, 8),
     "CAR_BLUE": (47, 127, 224), "CAR_ORANGE": (232, 160, 32), "CAR_RED": (208, 48, 58), "CAR_GREEN": (32, 160, 112),
     "CAR_WHITE": (240, 240, 240), "CAR_BLACK": (20, 20, 20),
+    # the road to the final (W82-W84): the bus, the road, its signs, and the cup; extra time's lit step
+    "BUS_GLASS": (120, 175, 215), "ROAD_HILL": (8, 26, 16), "ROAD_VERGE": (20, 70, 34), "ROAD_TAR": (20, 20, 24),
+    "ROAD_LINE": (150, 150, 140), "SIGN_GREEN": (0, 88, 50), "SIGN_BROWN": (92, 50, 12), "CUP_BASE": (62, 42, 26),
+    "STEP_LIT": (34, 28, 8),
+    # the board's mascot (W88): the fox, the owl, the dog and the robot, and what they wear
+    "PET_FOX": (240, 110, 20), "PET_FOX_DARK": (150, 60, 10), "PET_CREAM": (245, 235, 215), "PET_NOSE": (30, 22, 20),
+    "PET_OWL": (150, 100, 55), "PET_OWL_DARK": (95, 60, 32), "PET_BEAK": (255, 175, 30), "PET_DOG": (225, 185, 125),
+    "PET_DOG_EAR": (120, 72, 36), "PET_ROBOT": (165, 178, 195), "PET_ROBOT_DARK": (95, 105, 122),
+    "PET_VISOR": (12, 26, 40), "PET_GLOW": (70, 230, 255), "SANTA_RED": (215, 25, 35), "PET_CLOUD": (120, 126, 140),
+    "PET_RAIN": (70, 135, 255),
+    # the sticker album (W89): the card, its shine, and a gap; the tifo's crowd (W114); the breaking strap (W160)
+    "CARD_EDGE": (235, 235, 225), "CARD_FACE": (26, 30, 44), "SHINE_1": (255, 120, 170), "SHINE_2": (255, 225, 110),
+    "SHINE_3": (110, 235, 200), "SHINE_4": (130, 160, 255), "CARD_GAP": (40, 42, 50),
+    "TIFO_SKIN": (120, 88, 66), "TIFO_COAT": (24, 28, 40), "BREAKING_RED": (205, 0, 20), "BREAKING_DARK": (110, 0, 12),
+    # the lines in a football table (W87): up, the play-offs, down
+    "LINE_UP": (40, 200, 90), "LINE_PLAYOFF": (255, 190, 40), "LINE_DOWN": (255, 60, 50), "LINE_EUROPE": (70, 130, 255),
     # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line
     "RINK_ICE": (16, 24, 36), "RINK_RED": (200, 30, 40), "RINK_BLUE": (40, 90, 210), "GOAL_LIGHT": (255, 30, 20),
     "GOAL_LIGHT_OFF": (60, 6, 6), "BROOM_STICK": (170, 110, 50), "BROOM_HEAD": (240, 200, 90),

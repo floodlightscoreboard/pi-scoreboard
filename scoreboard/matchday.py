@@ -139,7 +139,22 @@ class MatchDay:
         self.diamond = cfg.get("diamond", False) is True and premium.module("diamond") is not None
         self.cup_draw = cfg.get("cupDraw", False) is True and premium.module("cupdraw") is not None
         self.lights_out = cfg.get("lightsOut", False) is True and premium.module("lightsout") is not None
+        self.two_legs = cfg.get("twoLegs", False) is True                # the aggregate on second legs (legs.py, W86)
+        self.zone_lines = cfg.get("zoneLines", False) is True and premium.module("zonelines") is not None      # W87
+        self.road = cfg.get("roadToFinal", False) is True and premium.module("roadto") is not None       # W82, W83
+        self.champions_reel = cfg.get("championsReel", False) is True and premium.module("reel") is not None    # W84
         self.playoffs = cfg.get("playoffs", False) is True and premium.module("playoffs") is not None  # W74-W79
+        # Premium, Dec 2026, off by default: the season's collection and the match's extras (W89-W114, W160)
+        flag = lambda key, mod: cfg.get(key, False) is True and premium.module(mod) is not None      # noqa: E731
+        self.stickers = flag("stickers", "stickers")                   # GOT IT!: the sticker album (W89)
+        self.scrapbook = flag("scrapbook", "scrapbook")                # Share this goal (W90)
+        self.year_in_sport = flag("yearInSport", "wrapped")            # your year, and your season (W91)
+        self.table_shuffle = flag("tableShuffle", "tableshuffle")      # the table moves at full time (W95)
+        self.scorer_facts = flag("scorerFacts", "scorerfacts")         # HIS 9TH LEAGUE GOAL (W104)
+        self.tifo = flag("tifo", "tifo")                               # the tifo before a big game (W114)
+        self.tifo_always = cfg.get("tifoAlways", False) is True
+        self.tifo_message = str(cfg.get("tifoMessage") or "").strip()[:40]
+        self.breaking_news = flag("breakingNews", "breaking")          # the breaking strap (W160)
         self.lights_after = duration(cfg.get("lightsOutAfter"), 150.0)
         self._cache = (-1e9, None)
 

@@ -306,7 +306,8 @@ def window_frame(title: str, rows: List[dict], kit: Kit, favs, W: int = 128, H: 
 
 # ------------------------------------------------------------------ the full table
 def full_table_scene(title: str, rows: List[dict], kit: Kit, favs, sport: str, delay: float, pause: float,
-                     W: int = 128, H: int = 32, live=None) -> Scene:
+                     W: int = 128, H: int = 32, live=None, lines: Optional[dict] = None) -> Scene:
+    """`lines`: row index -> colour, a dotted rule under that row (promotion, play-offs, relegation: W87)."""
     fd, fb, fl = design.font("data"), design.font("data_bold"), design.font("label")
     draws = has_draws(rows) or sport == "soccer"
     bp = sport == "rugby" and any(_num(r.get("bp")) for r in rows)
@@ -387,6 +388,9 @@ def full_table_scene(title: str, rows: List[dict], kit: Kit, favs, sport: str, d
             role = "data_bold" if key == "points" else "data"
             pc = (live_ink(r, you) if live is not None else ink) if key == "points" else quiet
             text_right(body, xr, y, val(r, key), role, pc)
+        if lines and i in lines:
+            for x in range(1, W - 1, 2):
+                body.putpixel((x, y + 7), lines[i])
     per = 3 * ROW
     stops = pages(body.height, per)
     n = len(stops)
@@ -394,6 +398,10 @@ def full_table_scene(title: str, rows: List[dict], kit: Kit, favs, sport: str, d
     def overlay(img, idx):
         if n > 1:
             design.rail_pages(img, n, min(idx, n - 1))
+        top = stops[min(idx, n - 1)] // ROW - 1            # a line under the last page's last row: over this one
+        if lines and top in lines:
+            for x in range(1, W - 1, 2):
+                img.putpixel((x, 7), lines[top])
     return StopGo(body, stops, delay, pause, "y", box=(0, 8, W, per - 1), base=head, overlay=overlay)
 
 
@@ -506,6 +514,19 @@ def team_need_scene(ctx, lg, team: str, game, kit_cols, W: int = 128, H: int = 3
     return need_card(need, lg.short, kit_cols, res.live and bool(hit[1].get("playing")), W, H)
 
 
+def lines_for(board, rows) -> Optional[dict]:
+    """{row index: colour} for the table's lines when they're switched on (premium, W87)."""
+    if not getattr(getattr(board.ctx, "matchday", None), "zone_lines", False):
+        return None
+    from . import premium
+    zl = premium.module("zonelines")
+    try:
+        return zl.table_lines(board.lg, rows) if zl is not None else None
+    except Exception as e:
+        log.debug("zone lines: %s", e)
+        return None
+
+
 def live_result(board):
     """The As It Stands table for a league board, or None (nothing on, switched
     off, or spoiler mode with one of your games in it)."""
@@ -565,7 +586,8 @@ def standings_scene(board, groups, live=None) -> Optional[Scene]:
         shown = rows[:limit] if limit else rows
         if limit and favs and not any(is_you(r, favs) for r in shown):
             shown = shown + [r for r in rows if is_you(r, favs)][:1]
-        out.append(full_table_scene(title, shown, kit, favs, sport, delay, board.scroll_pause, W, H, live))
+        out.append(full_table_scene(title, shown, kit, favs, sport, delay, board.scroll_pause, W, H, live,
+                                    lines_for(board, rows) if len(groups) == 1 else None))
     if live is not None and str(sc.get("whatYouNeed", True)).lower() not in ("false", "0", "no", "off"):
         out += need_scenes(board, live, groups)
     md = getattr(board.ctx, "matchday", None)
@@ -579,6 +601,13 @@ def standings_scene(board, groups, live=None) -> Optional[Scene]:
                 out = ss.room_scenes(board.ctx, board.lg, board.key, live) + out
         except Exception as e:
             log.debug("season story: %s", e)
+    if out and live is not None and getattr(md, "zone_lines", False):
+        from . import premium
+        zl = premium.module("zonelines")            # the promotion, play-off and relegation lines (W87)
+        try:
+            out = (zl.line_scenes(board, live) if zl is not None else []) + out
+        except Exception as e:
+            log.debug("zone lines: %s", e)
     if out and live is None and md is not None and getattr(md, "clinched", False):
         from . import premium
         cl = premium.module("clinched")             # PLAY-OFF PLACE CLINCHED, SAFE... once a day (W21)

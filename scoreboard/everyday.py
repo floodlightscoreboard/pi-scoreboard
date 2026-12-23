@@ -177,6 +177,9 @@ def clock_scene(board) -> Scene:
         except Exception:
             sun = None
 
+    pet = getattr(ctx, "mascot", None)               # the mascot's corner, bottom right (W88, premium)
+    E = W - 22 if pet is not None and pet.on(board) else W
+
     def draw(t):
         now = ctx.clock.now()
         img = render.canvas(W, H)
@@ -186,12 +189,12 @@ def clock_scene(board) -> Scene:
                    "data_bold", c("INK"))
         if wx:
             col = c("INK") if wx.startswith("RAIN") else c("QUIET")
-            room = W - 6 - x
+            room = E - 6 - x
             s = wx
             if design.font("data").width(s) > room and " " in s and not s.startswith("RAIN"):
                 temp, words = s.split(" ", 1)
                 s = temp + " " + words.split()[-1]          # 13° PARTLY CLOUDY -> 13° CLOUDY
-            text_right(img, W - 2, 11, design.fit(s, "data", room), "data", col)
+            text_right(img, E - 2, 11, design.fit(s, "data", room), "data", col)
         if games:
             g, key, lg, team = games[int(t // 5) % len(games)]
             left, right = (g.home, g.away) if lg.home_first else (g.away, g.home)
@@ -217,10 +220,10 @@ def clock_scene(board) -> Scene:
             scratch = render.canvas(W, H)
             # empty columns between the last team's letters and the kick-off: W - width - xx
             pick = next(((w, tight) for w in whens for tight in (False, True)
-                         if W - fx.width(w) - teams(scratch, tight) >= GAP), (whens[-1], True))
+                         if E - fx.width(w) - teams(scratch, tight) >= GAP), (whens[-1], True))
             when = pick[0]
             teams(img, pick[1])
-            text_right(img, W - 2, 22, when, "data", c("LIVE") if g.live else c("INK"))
+            text_right(img, E - 2, 22, when, "data", c("LIVE") if g.live else c("INK"))
         # the Rail is the day: ticks for your kick-offs today and for sunset
         day_frac = (now.hour * 3600 + now.minute * 60 + now.second) / 86400.0
         ticks = []

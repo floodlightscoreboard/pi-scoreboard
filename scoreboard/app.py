@@ -236,6 +236,25 @@ class _Under:
         return self.snow.under(out, i) if self.snow is not None else out
 
 
+class _Turn:
+    """One page of a board that has only so long (App._own_turn): it's left out once the time's up, and a long
+    scroll ends where the page holds still."""
+
+    def __init__(self, scene, clock: dict):
+        self.scene, self.clock = scene, clock
+
+    def frames(self, w, h):
+        clock = self.clock
+        if clock["left"] <= 0:
+            return
+        clock["played"] += 1
+        for img, delay in self.scene.frames(w, h):
+            yield img, delay
+            clock["left"] -= delay
+            if clock["left"] <= 0 and (delay >= 1.0 or clock["left"] < -App.OWN_TURN / 2):
+                return
+
+
 class App:
     _clean = False            # the showcase is up: no banners, looks, dressing or cut-ins over it (showcase.py)
     CLEAN = ("showcase", "showme", "tour")        # what's played that way
@@ -2873,7 +2892,7 @@ class App:
 
     def _live_mode(self) -> bool:
         """A favourite is playing: stay on their game for stickyDelay, then show the
-        other live scores once (stickyBreak: live) and come back. Returns True if it
+        other live scores once (stickyBreak: live; "one" adds a board of yours) and come back. Returns True if it
         showed anything."""
         br = self._break()
         if br is not None:
@@ -2922,6 +2941,7 @@ class App:
             return False
         if self.ctx.director.on():
             self._director_break()           # the top two or three other games, a minute at most
+            self._own_turn()
             self.wake.clear()
             return True
         self.current = "other live scores"
@@ -2939,8 +2959,51 @@ class App:
             if scenes:
                 self.play(scenes, why=("other_live", b.name + " live", b.name + " live",
                                        "break from your game (stickyBreak)", getattr(b, "data_age", 0)))
+        self._own_turn()
         self.wake.clear()
         return True
+
+    OWN_TURN = 20.0                          # seconds a board of yours has in a break from your game
+
+    def _own_turn(self) -> bool:
+        """stickyBreak: one - after the other live scores, one of your own boards, a different one each break
+        (23 Dec 2026). Twenty seconds at most: a longer board carries on from the next page when its turn
+        comes round again. Not the board of the game you're watching, nor one the mode in force leaves out."""
+        if self.sticky_break_mode != "one" or self.wake.is_set() or self.stopping:
+            return False
+        own = [b for b in self.boards if not b.show_between]
+        turn = self.__dict__.setdefault("_own", {"next": 0, "page": {}})
+        for k in range(len(own)):
+            i = (turn["next"] + k) % len(own)
+            board = own[i]
+            try:
+                if not board.active() or not self.ctx.profiles.allows(board) or (hasattr(board, "fav_live") and board.fav_live()):
+                    continue
+                scenes = board.safe_scenes()
+            except Exception as e:
+                log.warning("a board in the break, %s: %s", board.name, e)
+                continue
+            if not scenes:
+                continue
+            turn["next"] = i + 1
+            at = turn["page"].get(board.name, 0)
+            at = at if at < len(scenes) else 0
+            clock = {"left": self.OWN_TURN, "played": 0}
+            before = self.current
+            self.current = board.name
+            self._now = ("board", board)
+            cutting = self.__dict__.get("_cutting")
+            self.__dict__["_cutting"] = True             # (the break has had its other games)
+            try:
+                self.play([_Turn(s, clock) for s in scenes[at:]], transition=True,
+                          why=("rotation", board.name, board.name, "its turn in the break from your game",
+                               getattr(board, "data_age", None)))
+            finally:
+                self.__dict__["_cutting"] = cutting
+                self.current = before
+            turn["page"][board.name] = at + clock["played"]
+            return True
+        return False
 
     def show_match_day(self, what: str) -> bool:
         """Home's "Show now" on a chapter of match day, or on tonight's highlights."""

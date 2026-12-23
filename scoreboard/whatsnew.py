@@ -13,6 +13,11 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.23.6", "One of your boards in each break", [
+        "**The break from your live game** can show the other live scores and then one of your own boards, a different one "
+        "each time. Twenty seconds at most, and a longer board carries on from its next page.",
+        "Choose it in Setup › Your teams' live games, *The break shows*. It stays as it was until you do.",
+    ]),
     ("2026.12.23.5", "Your score in the corner, while you slept and deadline day", [
         "**Your score in the corner**: while your team plays, whatever else is on carries the score. It finds a clear corner, "
         "and a goal grows out of it.",

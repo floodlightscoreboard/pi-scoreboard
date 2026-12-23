@@ -47,7 +47,7 @@ class LeagueBoard(Board):
         self._hide_cfg = bool(cfg.get("hideFavoriteScore", False))
         self.fav_sticky = bool(cfg.get("favoriteSticky", False))
         self.sticky_delay = duration(cfg.get("stickyDelay"), 0)
-        self.sticky_break = str(cfg.get("stickyBreak", "live")).lower()   # live | all
+        self.sticky_break = str(cfg.get("stickyBreak", "live")).lower()   # live | one | all
         self.show_record = bool(cfg.get("showRecord", True))
         self.show_logo_card = bool(cfg.get("showLeagueLogo", True))
         self.show_not_sched = bool(cfg.get("showNotScheduled", False))

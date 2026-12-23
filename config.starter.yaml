@@ -88,7 +88,7 @@ sportsDefaults:
   watchTeams: [ALL]         # ALL, TOP25 (US college), or team names to only show their games
   favoriteSticky: true      # stay on your team's live game...
   stickyDelay: "2m"         # ...for 2 minutes at a time...
-  stickyBreak: live         # ...then the other live scores (or: all)
+  stickyBreak: live         # ...then the other live scores (or: one = and one of your boards, all)
   hideFavoriteScore: false  # always hide your teams' scores (or use Spoiler mode for one game)
   showRecord: true          # recent form (W D L) before kick-off
   showNotScheduled: false   # a "NO GAMES" card when a league has nothing on

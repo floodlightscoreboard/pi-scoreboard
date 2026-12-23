@@ -361,7 +361,9 @@ FIELD_HELP: Dict[str, str] = {
     "sportsDefaults.favoriteSticky": "While one of your teams is playing, the board stays on their game instead of "
                                      "rotating.",
     "sportsDefaults.stickyDelay": "How long it stays on your team's game before a short break. `0` = no breaks.",
-    "sportsDefaults.stickyBreak": "What the break shows: just the other live scores, or one pass through every board. "
+    "sportsDefaults.stickyBreak": "What the break shows: just the other live scores; those and then one of your own boards; or one pass "
+                                  "through every board. Your boards take turns, a different one each break, for 20 seconds at "
+                                  "most; a longer board carries on from its next page when its turn comes round. "
                                   "With the Director on, *the other live scores* means the best two or three other "
                                   "games, at most a minute (and at most a third of `stickyDelay`), and no break when "
                                   "nothing elsewhere has changed since it was last shown.",
@@ -1433,7 +1435,7 @@ Two switches under **Setup › Match day and alerts**. Both start off.
 
 **Your score in the corner.** While your team is playing, whatever else is on the panel carries the score and the minute:
 the other boards in a break from the game, a board you've held, a message. It doesn't add any boards or change how long
-anything stays. That's [What the break shows](#set-sportsDefaults-stickyBreak).
+anything stays. To see more of your own boards during a game, see [What the break shows](#set-sportsDefaults-stickyBreak).
 
 - It finds a clear corner, and moves if the board needs it. On a board with no room, the score slides up along the bottom for
   three seconds, then goes away, every 20 seconds.

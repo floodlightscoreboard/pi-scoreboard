@@ -160,6 +160,11 @@ a.sh{display:inline-flex;align-items:center;justify-content:center;padding:0 16p
 .sharebar{order:1;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;margin:0 0 12px;border:1px solid var(--rule2);border-radius:12px;background:var(--s1);color:var(--ink);text-decoration:none}
 .sharebar>span:first-child{flex:1;min-width:0}.sharebar b{display:block}.sharebar small{display:block;font-size:13px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sharebar[hidden]{display:none}
+.seenc{padding:16px;margin:0 0 12px;border:1px solid var(--rule2);border-radius:14px}.seenc[hidden]{display:none}.seenc h2{margin:0;font-size:18px;letter-spacing:-.02em}
+.seenc p{margin:2px 0 14px;font-size:14px;color:var(--t2)}.seenc .note{margin:12px 0 0;font-size:13px}.seenc .note:empty{display:none}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-radius:10px;overflow:hidden}
+.seg3 button{min-height:46px;margin:0;padding:0 4px;border:0;border-radius:0;background:var(--s3);font-size:14px}.seg3 button[aria-pressed=true]{background:var(--ink);color:#000}
+#kgoing{width:100%;margin-top:8px}#kgoing[hidden]{display:none}.chs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 /* almanac */
 .alm{display:flex;align-items:center;gap:12px;padding:6px 0;text-decoration:none;color:inherit;min-height:48px}
 .alm .tx{flex:1;font-size:14px;color:var(--t2)}
@@ -240,6 +245,10 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 </section>
 
 <a class="prem sharebar" id="shareb" href="/collection#latest" hidden><span><b>Share this <span id="sharew">goal</span></b><small id="shares"></small></span><span aria-hidden="true">›</span></a>
+<section class="prem seenc o1" id="seenc" aria-labelledby="seenh" hidden>
+<h2 id="seenh">How did you see it?</h2><p id="seent"></p>
+<div class="seg3" role="group" aria-labelledby="seenh"><button data-how="there" onclick="saw(this)">I was there</button><button data-how="watched" onclick="saw(this)">Watched it</button><button data-how="missed" onclick="saw(this)">Missed it</button></div>
+<p class="note" id="seenw"></p></section>
 <section class="hero o3" id="livehero" aria-label="Your game" hidden>
 <p class="glab" id="lglab"></p>
 <div class="fx" id="lfx"></div>
@@ -286,6 +295,7 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <div class="fx" id="nfx"></div>
 <div class="duo prem"><button class="ghost" id="krec" onclick="doRec()" aria-pressed="false"><span class="lamp" id="lrec" aria-hidden="true"></span><span id="reclab">I’m recording this</span></button>
 <button class="ghost" id="kparty" onclick="doParty()" aria-pressed="false"><span class="lamp" id="lparty" aria-hidden="true"></span><span id="partylab">Watch party</span></button></div>
+<button class="ghost prem" id="kgoing" onclick="going()" aria-pressed="false" hidden><span class="lamp" id="lgoing" aria-hidden="true"></span><span id="goinglab">I’m going</span></button>
 </section>
 
 <section class="o7" id="week" aria-label="This week" hidden>
@@ -304,6 +314,9 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <details class="more" id="extras"><summary><span class="st"><b>Extras</b><small id="exs">Watch party, recording, showcase and the Almanac</small></span></summary><div>
 <a class="alm prem" href="/almanac" id="alm"><span class="tx"><b>Almanac</b><span id="almt">The board remembers every result it sees.</span></span><span class="gold" id="almg"></span></a>
 <a class="alm prem" href="/collection"><span class="tx"><b>Collection</b><span>Stickers, celebrations to share and your year in sport.</span></span></a>
+<a class="alm prem" href="/games" id="gamesl" hidden><span class="tx"><b>Your games</b><span>How you saw each one, and the grounds you’ve been to.</span></span></a>
+<a class="alm prem" href="/whatif" id="whatifl" hidden><span class="tx"><b>What if?</b><span>Tap the results you’d like and watch the table move.</span></span></a>
+<div class="prem" id="charts" hidden><h3 class="sub">Season chart</h3><p class="note">Your place, week by week. Play it on the board now:</p><div class="chs" id="chs"></div></div>
 <section class="prem" id="predict" aria-label="Prediction league" hidden>
 <h3 class="sub" id="prh">Prediction league</h3>
 <div class="list" id="prlist"></div>
@@ -446,6 +459,19 @@ function almLoad(){fetch('/api/almanac?brief=1').then(r=>r.json()).then(a=>{
  const n=(a.today||[]).length;
  $('almt').textContent=n?a.today.map(m=>m.title).join(' · '):(a.results+' results remembered, '+a.memories_total+' memories');
  $('alm').querySelector('b').textContent=n?'On this day':'Almanac';$('almg').textContent=n?n+' moment'+(n>1?'s':'')+' today':'';ALMN=n;exSum()}).catch(()=>{})}
+let SEENP='';
+function drawYours(){const y=H&&H.yours,a=y&&y.ask;$('seenc').hidden=!a;if(a){const how=SEENP&&SEENP.startsWith(a.id+' ')?SEENP.split(' ')[1]:a.how;$('seent').textContent=a.title;$('seenc').dataset.id=a.id;
+  for(const b of $('seenc').querySelectorAll('[data-how]'))b.setAttribute('aria-pressed',String(b.dataset.how===how));
+  $('seenw').textContent=a.why&&!SEENP?a.why+', so it’s set to '+{there:'I was there',watched:'Watched it',missed:'Missed it'}[a.how]+'. Change it if that’s wrong.':''}
+ $('gamesl').hidden=!(y&&y.games);$('whatifl').hidden=!(y&&y.whatif);const C=(y&&y.charts)||[];$('charts').hidden=!C.length;
+ setHTML($('chs'),C.map((c,i)=>'<button onclick="chart('+i+',this)">'+esc(c.team)+(C.filter(x=>x.team===c.team).length>1?', '+esc(c.league):'')+'</button>').join(''));
+ const g=H&&H.game,k=$('kgoing'),on=!!(g&&y&&y.going.includes(g.id));k.hidden=!(y&&y.there&&g&&g.state!=='live');k.setAttribute('aria-pressed',String(on));$('lgoing').className=lampCls('going',on);$('goinglab').textContent=on?'You’re going':'I’m going'}
+async function yours(what,b){try{const r=await fetch('/api/games/'+what,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return await r.json()}catch(e){return {ok:false,error:"The Pi didn't answer. Nothing changed."}}}
+async function saw(b){const id=$('seenc').dataset.id,how=b.dataset.how;SEENP=id+' '+how;drawYours();const r=await yours('set',{id:id,how:how});if(!r.ok){SEENP='';drawYours();toast(r.error,true);return}
+ toast(how==='there'&&H.yours.there?'Your ticket’s on the board':'Saved in Your games');setTimeout(()=>{SEENP='';loadHome()},2500)}
+async function going(){const g=H&&H.game;if(!g)return;const on=!H.yours.going.includes(g.id);const r=await yours('going',{id:g.id,on:on,t:(g.start||0),name:g.left.name+' v '+g.right.name});
+ if(!r.ok){toast(r.error,true);return}H.yours.going=on?H.yours.going.concat(g.id):H.yours.going.filter(x=>x!==g.id);drawYours();toast(on?'Your ticket goes up on the day':'Taken off')}
+async function chart(i,b){const c=H.yours.charts[i];b.disabled=true;const r=await yours('chart',c);toast(r.ok?'Playing on the board':r.error,!r.ok);setTimeout(()=>{b.disabled=false},4000)}
 let ALMN=0;function exSum(){const P=H&&H.predictions,b=[];if(ALMN)b.push('On this day: '+ALMN+' moment'+(ALMN>1?'s':''));if(P&&P.on)b.push('prediction league');
  const fr=S&&S.premium===false;$('exs').textContent=b.length?b.join(' · ')+(fr?' · showcase':' · watch party, recording, showcase'):(fr?'Showcase':'Watch party, recording, showcase and the Almanac')}
 /* ---------------- Home's data ---------------- */
@@ -505,6 +531,8 @@ function paint(){if(!S)return;
  const sd=$('send');sd.textContent=PEND.msg==='sending'?'Sending…':'Send';sd.className=PEND.msg==='sending'?'sending':'';msgState();
  /* the celebration to share */
  const sh=H&&H.share;$('shareb').hidden=!sh;if(sh){$('sharew').textContent=/^try/i.test(sh.title)?'try':/^goal/i.test(sh.title)?'goal':/^win/i.test(sh.title)?'win':'moment';$('shares').textContent=sh.title+'. '+sh.score}
+ /* how you saw your last game; what can be played */
+ drawYours();
  /* live hero and next game */
  const g=H&&H.game;const lh=$('livehero'),nh=$('nexthero');
  lh.hidden=!(g&&g.state==='live');document.body.classList.toggle('islive',!!(g&&g.state==='live'));nh.hidden=!(g&&g.state!=='live');

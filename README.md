@@ -96,7 +96,7 @@ Premium adds the parts that understand the match:
 
 - **The match-day show:** the build-up, line-ups and the weather at the ground before kick-off, and
   the story of the game after full time.
-- **39 match-day extras:** goal replays, player cards, a stadium that fills up, a tifo with your message,
+- **42 match-day extras:** goal replays, player cards, a stadium that fills up, a tifo with your message,
   a sticker album, the title race and more. Pick Essential, Recommended or Full, and try any of them
   with **Show me**.
 - **The Pulse** and the match stats cards: who was on top, minute by minute.

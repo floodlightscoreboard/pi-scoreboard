@@ -114,6 +114,7 @@ class ResultBook:
         self.teams: Dict[str, Dict[str, dict]] = {}   # league id -> team id -> names, crest, colours
         self.days: Dict[str, Dict[str, dict]] = {}    # league id -> ESPN day -> {'t': read at, 'over': all games over}
         self.need: Dict[str, object] = {}             # league id -> League: ESPN's table failed the check
+        self.want: Dict[str, object] = {}             # league id -> League: read the season anyway (the season chart, W22)
         self.meta: Dict[str, dict] = {}               # league id -> season year, start, groups (from ESPN's table)
         self.verdicts: Dict[str, dict] = {}           # league id -> what the Health page says
         self.seasons: Dict[str, tuple] = {}           # league id -> (fetched, season_info)
@@ -456,6 +457,22 @@ class ResultBook:
                 d += timedelta(days=1)
         return days
 
+    def season_games(self, lg) -> Optional[List[dict]]:
+        """This season's league games in the order they were played, once every day of it has been read; None until
+        then. Asking for them is what gets them read (the season chart, wishlist W22)."""
+        if lg.sport not in SPORTS:
+            return None
+        self.want[lg.espn] = lg
+        start = (self.meta.get(lg.espn) or {}).get("start") or ""
+        if not start:
+            return None                                  # the table hasn't been read yet: it has the season's dates
+        miss = self.missing(lg)
+        if [d for d in miss["days"] if d not in (self.days.get(lg.espn) or {})] or miss["tries"]:
+            return None
+        with self.lock:
+            return sorted((dict(g) for g in (self.games.get(lg.espn) or {}).values()
+                           if g.get("d", "") >= start and not g.get("ko")), key=lambda g: g.get("t", 0))
+
     def missing(self, lg) -> dict:
         """What the board still has to read for its own table: {'days': [...], 'tries': [game ids]}."""
         key = lg.espn
@@ -574,7 +591,7 @@ class ResultBook:
             return None
         if self._dirty and time.monotonic() - self._saved > 30:
             self.save()
-        if not self.need or time.monotonic() - self._step_t < STEP_GAP:
+        if not (self.need or self.want) or time.monotonic() - self._step_t < STEP_GAP:
             return None
         http = getattr(self.ctx, "http", None)
         if http is not None and hasattr(http, "easing") and http.easing("site.api.espn.com"):
@@ -582,7 +599,7 @@ class ResultBook:
         espn = getattr(self.ctx, "espn", None)
         if espn is None:
             return None
-        for key, lg in list(self.need.items()):
+        for key, lg in list({**self.want, **self.need}.items()):
             miss = self.missing(lg)
             if miss["days"]:
                 day = miss["days"][0]

@@ -5,9 +5,9 @@
 The Premium pack's extras are all off until someone switches them on, one at a time, in a long list:
 owners bought a show and got a scoreboard. One choice now sets the lot:
 
-    Essential     none of the 39 extras: the board as it comes
-    Recommended   31 of them: the big moments, without filling every minute
-    Full show     all 39
+    Essential     none of the 42 extras: the board as it comes
+    Recommended   34 of them: the big moments, without filling every minute
+    Full show     all 42
 
 It's asked once Premium unlocks (/show), offered on Home to owners who haven't picked, and lives at
 the top of Setup › Match day and alerts. It saves the settings themselves, so any of them can still be
@@ -37,7 +37,7 @@ EXTRAS = ["celebrations.helmets"] + ["matchDay." + k for k in (
     "weatherEffects", "bigMoments", "titleRace", "finalDay", "recordWatch", "rivalry", "zoneLines", "roadToFinal",
     "championsReel", "scorerFacts", "stickers", "scrapbook", "yearInSport", "tableShuffle", "tifo", "tifoAlways",
     "highlights", "breakingNews", "cupDraw", "diamond", "playoffs", "lightsOut", "pixelKits", "sinBinClock", "turningPoint",
-    "whileYouSlept", "deadlineDay")] + ["halfTimeBoard", "display.idents"]
+    "whileYouSlept", "deadlineDay", "whenYouWatch", "iWasThere", "seasonChart")] + ["halfTimeBoard", "display.idents"]
 FULL_ONLY = ("matchDay.weatherEffects", "matchDay.tifoAlways", "matchDay.breakingNews", "matchDay.recordWatch",
              "matchDay.scrapbook", "matchDay.deadlineDay", "display.idents", "halfTimeBoard")
 ALSO = ("matchDay.twoLegs", "matchDay.cornerScore")         # free, and off by default: on with Recommended and Full
@@ -70,11 +70,11 @@ GROUPS = [
      "paths": ["matchDay." + k for k in ("crowdCard", "statsCard", "pulse", "pulseCaptions", "shotMap", "whatItMeans",
                                          "clinched", "tableShuffle", "turningPoint", "typedResults")]},
     {"id": "season", "name": "The season", "what": "Title race, final day, cup draws",
-     "paths": ["matchDay." + k for k in ("titleRace", "finalDay", "zoneLines", "twoLegs", "cupDraw", "roadToFinal",
+     "paths": ["matchDay." + k for k in ("titleRace", "finalDay", "seasonChart", "zoneLines", "twoLegs", "cupDraw", "roadToFinal",
                                          "championsReel", "recordWatch", "breakingNews",
                                          "whileYouSlept", "deadlineDay")]},
-    {"id": "collection", "name": "Your collection", "what": "Stickers, clips, your year in sport",
-     "paths": ["matchDay." + k for k in ("stickers", "yearInSport", "scrapbook")]},
+    {"id": "collection", "name": "Your collection", "what": "Stickers, your tickets, your year in sport",
+     "paths": ["matchDay." + k for k in ("stickers", "whenYouWatch", "iWasThere", "yearInSport", "scrapbook")]},
     {"id": "us", "name": "US sports and F1", "what": "Diamond, play-offs, lights out",
      "paths": ["celebrations.helmets", "matchDay.diamond", "matchDay.playoffs", "matchDay.lightsOut",
                "matchDay.lightsOutAfter"]},

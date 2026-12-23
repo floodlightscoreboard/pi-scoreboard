@@ -24,6 +24,9 @@ from scoreboard import health_page, premium  # noqa: E402
 if premium.installed():                                         # the Almanac's page is the pack's
     from scoreboard import almanac_page  # noqa: E402
     PAGES["almanac"] = almanac_page.ALMANAC_PAGE
+    if premium.module("games_page") is not None:                # and how you saw each game, and What if?
+        from scoreboard import games_page, whatif_page  # noqa: E402
+        PAGES["games"], PAGES["whatif"] = games_page.GAMES_PAGE, whatif_page.WHATIF_PAGE
 PAGES["health"] = health_page.HEALTH_PAGE
 from scoreboard import welcome_page  # noqa: E402
 PAGES["welcome"] = welcome_page.WELCOME_PAGE

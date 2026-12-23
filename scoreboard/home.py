@@ -432,6 +432,13 @@ def _share(app) -> Optional[dict]:
     return cp.offer(app) if cp is not None and not app.ctx.spoiler() else None
 
 
+def _yours(app) -> Optional[dict]:
+    """How did you see it?, "I'm going", the season chart and What if? (premium: games_page.py)."""
+    from . import premium
+    gp = premium.module("games_page")
+    return gp.home(app) if gp is not None else None
+
+
 # ------------------------------------------------------------------ the week strip (brief 7.3, a proposal in step 5)
 _WEEK: dict = {"at": 0.0, "data": None, "busy": False}
 _WEEK_LOCK = threading.Lock()
@@ -624,7 +631,7 @@ def info(app) -> dict:
     def make():
         out = {}
         for k, fn in (("headline", headline), ("game", game_card), ("predictions", predictions),
-                      ("share", _share)):
+                      ("share", _share), ("yours", _yours)):
             try:
                 out[k] = fn(app)
             except Exception as e:

@@ -104,6 +104,8 @@ PAGES = ["/", "/health", "/setup", "/settings", "/guide", "/welcome", "/crests",
 from scoreboard import premium as _premium  # noqa: E402
 if _premium.module("collection_page") is not None:
     PAGES.append("/collection")
+if _premium.module("games_page") is not None:
+    PAGES += ["/games", "/whatif"]
 if _premium.installed():
     PAGES.append("/show")
 with sync_playwright() as p:
@@ -175,9 +177,9 @@ with sync_playwright() as p:
         pg.click(".seg2.three button >> nth=1")
         pg.wait_for_selector("#toast.show")
         check("Setup: Recommended in one tap, with Undo (%s)" % pg.inner_text(".count")[:20],
-              "31 of 39" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
+              "34 of 42" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
         pg.click("#toast button")
-        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 39')", timeout=5000)
+        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 42')", timeout=5000)
         check("Setup: ...and undone", "tifo: true" not in open(cfg).read() and not errs)
         # Timing: share the panel or all match day, on two buttons (release 2)
         pg.click("a[href='#match/timing']")

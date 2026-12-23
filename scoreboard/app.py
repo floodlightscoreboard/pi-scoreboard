@@ -84,6 +84,8 @@ class Context:
         self.yearly = make("wrapped", "Wrapped", self)         # your year in sport (W91)
         self.slept = make("slept", "Slept", self, self.data_dir)            # while you slept (W80)
         self.deadline = make("deadline", "DeadlineDay", self, self.data_dir)    # deadline day (W39)
+        self.seen = make("seen", "Seen", self, self.data_dir)               # how you saw each game (W25, W26)
+        self.yours = make("yourseason", "YourSeason", self)                 # when those and the season chart play (W22)
         from .flight import FlightRecorder
         self.flight = FlightRecorder(self.data_dir)            # what was shown, and why (audit P0.1)
         self.flight.ctx = self
@@ -234,6 +236,25 @@ class _Under:
         except Exception:
             self.problem("the mascot")
         return self.snow.under(out, i) if self.snow is not None else out
+
+
+class _Turn:
+    """One page of a board that has only so long (App._own_turn): it's left out once the time's up, and a long
+    scroll ends where the page holds still."""
+
+    def __init__(self, scene, clock: dict):
+        self.scene, self.clock = scene, clock
+
+    def frames(self, w, h):
+        clock = self.clock
+        if clock["left"] <= 0:
+            return
+        clock["played"] += 1
+        for img, delay in self.scene.frames(w, h):
+            yield img, delay
+            clock["left"] -= delay
+            if clock["left"] <= 0 and (delay >= 1.0 or clock["left"] < -App.OWN_TURN / 2):
+                return
 
 
 class App:
@@ -1369,7 +1390,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("champions", "breaking", "deadline", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "breaking", "deadline", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1646,6 +1667,11 @@ class App:
             ctx.breaking.on = bool(md.breaking_news)
         if ctx.deadline is not None:
             ctx.deadline.on = bool(getattr(md, "deadline", False))
+        if ctx.yours is not None:
+            ctx.yours.configure(md)
+            if not getattr(self, "_seen_subscribed", False):
+                ctx.events.subscribe(ctx.seen.on_event, ("final",))
+                self._seen_subscribed = True
         from . import premium
         shuffle = premium.module("tableshuffle")
         if shuffle is not None and not getattr(self, "_extras_subscribed", False):
@@ -1764,6 +1790,52 @@ class App:
                                 "breaking news", "breaking")
 
         self._deadline_tick()
+        if self.ctx.yours is not None:
+            self.ctx.yours.tick()
+
+    # ---- your ticket on the day, the season chart and when you watch (W22, W25, W26: the pack's yourseason.py)
+    def _yours_due(self) -> bool:
+        y, md = self.ctx.yours, self.ctx.matchday
+        if y is None or self.display.width < 128 or not self.screen_on() or self._period() == "ember":
+            return False
+        now = md.current()
+        if now and now[0] == "live":
+            return False
+        night = (self.cfg.get("display") or {}).get("nightBrightness") not in (None, "")
+        over = self.ctx.profiles.current() != "night" and not (night and self._period() != "day")
+        return y.due(over) is not None
+
+    def _yours_spot(self) -> bool:
+        if self.wake.is_set() or not self._yours_due():
+            return False
+        from .bins import Frames
+        what, seq = self.ctx.yours.take(self.display.width, self.display.height)
+        if not seq:
+            return False
+        self.current = what
+        self.play([Frames(seq)], transition=True, why=("yours", what, "yours", what))
+        return True
+
+    def saw_game(self, gid: str, how: str) -> Optional[dict]:
+        """How you saw it, tapped on the phone; "I was there" plays its ticket (the pack's ticket.py, W26)."""
+        ctx = self.ctx
+        r = ctx.seen.set(gid, how) if ctx.seen is not None else None
+        if r is not None and how == "there":
+            self.play_ticket(r)
+        return r
+
+    def play_ticket(self, r: dict) -> bool:
+        ctx = self.ctx
+        if not ctx.matchday.was_there or self.display.width < 128 or ctx.spoiler():
+            return False
+        from . import sofa, ticket
+        from .bins import Frames
+        from .yourseason import club
+        if not str(r["id"]).startswith("old"):
+            ctx.seen.place(r)
+        col = sofa.colour(club(ctx, r["team"]), r.get("sport") or "soccer")
+        self.show_scene(Frames(ticket.frames(ctx.seen, r, col, self.display.width, self.display.height)), "I was there", "yours")
+        return True
 
     # ---- deadline day (W39, the pack's deadline.py)
     def _deadline_tick(self) -> None:
@@ -2873,7 +2945,7 @@ class App:
 
     def _live_mode(self) -> bool:
         """A favourite is playing: stay on their game for stickyDelay, then show the
-        other live scores once (stickyBreak: live) and come back. Returns True if it
+        other live scores once (stickyBreak: live; "one" adds a board of yours) and come back. Returns True if it
         showed anything."""
         br = self._break()
         if br is not None:
@@ -2922,6 +2994,7 @@ class App:
             return False
         if self.ctx.director.on():
             self._director_break()           # the top two or three other games, a minute at most
+            self._own_turn()
             self.wake.clear()
             return True
         self.current = "other live scores"
@@ -2939,8 +3012,51 @@ class App:
             if scenes:
                 self.play(scenes, why=("other_live", b.name + " live", b.name + " live",
                                        "break from your game (stickyBreak)", getattr(b, "data_age", 0)))
+        self._own_turn()
         self.wake.clear()
         return True
+
+    OWN_TURN = 20.0                          # seconds a board of yours has in a break from your game
+
+    def _own_turn(self) -> bool:
+        """stickyBreak: one - after the other live scores, one of your own boards, a different one each break
+        (23 Dec 2026). Twenty seconds at most: a longer board carries on from the next page when its turn
+        comes round again. Not the board of the game you're watching, nor one the mode in force leaves out."""
+        if self.sticky_break_mode != "one" or self.wake.is_set() or self.stopping:
+            return False
+        own = [b for b in self.boards if not b.show_between]
+        turn = self.__dict__.setdefault("_own", {"next": 0, "page": {}})
+        for k in range(len(own)):
+            i = (turn["next"] + k) % len(own)
+            board = own[i]
+            try:
+                if not board.active() or not self.ctx.profiles.allows(board) or (hasattr(board, "fav_live") and board.fav_live()):
+                    continue
+                scenes = board.safe_scenes()
+            except Exception as e:
+                log.warning("a board in the break, %s: %s", board.name, e)
+                continue
+            if not scenes:
+                continue
+            turn["next"] = i + 1
+            at = turn["page"].get(board.name, 0)
+            at = at if at < len(scenes) else 0
+            clock = {"left": self.OWN_TURN, "played": 0}
+            before = self.current
+            self.current = board.name
+            self._now = ("board", board)
+            cutting = self.__dict__.get("_cutting")
+            self.__dict__["_cutting"] = True             # (the break has had its other games)
+            try:
+                self.play([_Turn(s, clock) for s in scenes[at:]], transition=True,
+                          why=("rotation", board.name, board.name, "its turn in the break from your game",
+                               getattr(board, "data_age", None)))
+            finally:
+                self.__dict__["_cutting"] = cutting
+                self.current = before
+            turn["page"][board.name] = at + clock["played"]
+            return True
+        return False
 
     def show_match_day(self, what: str) -> bool:
         """Home's "Show now" on a chapter of match day, or on tonight's highlights."""

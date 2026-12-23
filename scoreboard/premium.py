@@ -37,6 +37,11 @@ FEATURES = [
                   "matchDay.groundWeather", "matchDay.otherBoards"],
      "about": "before kick-off: the kick-off clock, the match card, form, the last meetings, the weather at the "
               "ground and the line-ups; after the final whistle, the full-time report and the table"},
+    {"key": "arc", "label": "The match-day arc and your highlights",
+     "modules": ["arc", "story", "highlights", "grounds", "teamwalk", "usshow"],
+     "settings": ["matchDay.sharePanel", "matchDay.tellOnce", "matchDay.highlights", "matchDay.highlightsAt"],
+     "about": "two hours that build in five chapters, half time and full time each told as a story, and your own "
+              "highlights show at 22:30"},
     {"key": "director", "label": "The Director", "modules": ["director"], "settings": ["director"],
      "about": "decides what deserves the screen: split screen for two big games, corner scores"},
     {"key": "tvsync", "label": "TV Sync", "modules": ["tvsync"], "settings": ["tvSync"],

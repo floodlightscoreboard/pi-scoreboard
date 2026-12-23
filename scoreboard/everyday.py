@@ -54,9 +54,10 @@ def countdown_scenes(board, g, key: str, lg, mine, other, home: bool, tv: str) -
     days = (local.date() - ctx.clock.now().date()).days
     if days <= 0:
         from .matchcards import kickoff_drawer
+        from .ussports import starts
         midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
         span = max(3600.0, (g.start - midnight).total_seconds())
-        foot = tv.upper() if tv else "KO " + _ko(ctx, g, board.h24)
+        foot = tv.upper() if tv else starts(lg.sport, _ko(ctx, g, board.h24))
         left, right = (mine, other)
         return [Live(kickoff_drawer(ctx, g, key, lg.sport, left, right, foot, span), board.board_delay, 1.0)]
     img = render.canvas(W, H)

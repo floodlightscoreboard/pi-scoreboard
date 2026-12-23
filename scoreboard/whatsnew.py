@@ -13,6 +13,22 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.23.4", "Match day builds, and your own highlights", [
+        "**Two hours that build** (Premium): the build-up, team news, head to head, the ground fills, the last five. Your "
+        "other boards and live games carry on until 30 minutes to go.",
+        "**Walk along the team** (Premium): the whole side on a pitch, then one line at a time with full names. Rugby goes "
+        "front row to bench.",
+        "**The pixel stadium** (Premium) is in the home club's colours, and the empty seats spell its name.",
+        "**Half time and full time** (Premium) are each told once, then your boards come back. Half time counts down to the "
+        "second half.",
+        "**Highlights at night** (Premium): your goals again at 22:30, the other results, tomorrow's games, lights out. "
+        "Switch it on in Setup › Match day › Timing.",
+        "**US sports** (Premium) get their own grounds, player cards and stories: every NFL drive drawn on the field, the "
+        "NBA's whole game in one picture.",
+        "**Home** lists match day in order, with *Show now* on each part.",
+        "Shirt numbers are bigger and sit in the middle of the shirt.",
+        "To have match day as it was, see *Until the last 30 minutes* and *Half time and full time* in Timing.",
+    ]),
     ("2026.12.23.3", "Pick your show, Show me, and a smoother match day", [
         "**How much of a show?** (Premium): Essential, Recommended or Full in one tap, at the top of Setup › Match day. "
         "If you've switched extras on yourself, they stay as they are until you pick.",

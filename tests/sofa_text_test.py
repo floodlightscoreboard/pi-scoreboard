@@ -36,6 +36,11 @@ KNOWN = {
     "pulse.py:pulse_frame": "the Pulse's title (FULL TIME) on the label line: a heading, not a reading",
     "pulse.py:draw_caption": "the minutes inside a Pulse caption (\"LEICESTER AHEAD 44'-FT\"): part of the sentence; "
                              "in 5x7 the club names had to shrink to codes (tried 18 Nov 2026)",
+    "usshow.py:last_five": "the score under each of the last five NFL results (27-20 in a 23 px column) and the season's "
+                           "record in the heading: the big W or L is the reading (23 Dec 2026)",
+    **{k: "HALF TIME or FULL TIME on the label line: a heading, not a reading" for k in (
+        "story.py:goals_page", "usshow.py:scoring_pages", "usshow.py:drives_page", "usshow.py:race",
+        "usshow.py:quarters_page", "highlights.py:results_page")},
     # moved to 5x7 on 18 Nov 2026: the live card's bottom line (the words shorten, never the minute), FT on the
     # full-time card, the feed's minute, the Pulse's score, the split screen's minutes and
     # the prediction league's predicted scores

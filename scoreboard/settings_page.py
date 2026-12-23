@@ -352,6 +352,10 @@ function field(gid,f){
   ctl.onclick=async()=>{if(ctl.classList.contains('sending'))return;ctl.classList.add('sending');const v=!f.value;const ok=await saveField(gid,f,v);ctl.classList.remove('sending');
    if(ok){ctl.classList.toggle('on',v);ctl.setAttribute('aria-checked',String(v));if(f.onSaved)f.onSaved(v)}
    else{ctl.classList.add('failed');setTimeout(()=>ctl.classList.remove('failed'),3000)}}}
+ else if(f.kind==='select'&&f.seg){ctl=el('div',{class:'seg2',role:'group','aria-label':f.label});row.classList.add('stack');
+  for(const [v,t] of f.options){const b=el('button',{type:'button',class:v===f.value?'on':'','aria-pressed':String(v===f.value)},t);b.disabled=noPack(f.premium);
+   b.onclick=async()=>{if(f.value===v||ctl.dataset.busy)return;ctl.dataset.busy=1;b.classList.add('sending');const ok=await saveField(gid,f,v);b.classList.remove('sending');delete ctl.dataset.busy;
+    if(ok)for(const x of ctl.children){const on=x===b;x.className=on?'on':'';x.setAttribute('aria-pressed',String(on))}};ctl.append(b)}}
  else if(f.kind==='select'){ctl=el('select',{'aria-label':f.label});for(const [v,t] of f.options){const o=el('option',{value:v},t);if(v===f.value)o.selected=true;ctl.append(o)}
   if(f.options.some(o=>o[1].length>22))row.classList.add('stack');
   ctl.onchange=async()=>{const was=f.value;ctl.classList.add('sending');const ok=await saveField(gid,f,ctl.value);ctl.classList.remove('sending');if(!ok)ctl.value=was;else if(f.onSaved)f.onSaved(ctl.value)}}

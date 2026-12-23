@@ -190,6 +190,53 @@ def current_drive(data: dict) -> dict:
             "plays": cur.get("offensivePlays") or 0, "yards": cur.get("yards") or 0, "id": str(cur.get("id") or "")}
 
 
+# how a drive ended, from ESPN's word for it: what the half-time picture marks (Dec 2026)
+_ENDS = (("TOUCHDOWN", "TD"), ("TD", "TD"), ("FIELD GOAL", "FG"), ("FG", "FG"), ("INT", "TO"), ("FUMBLE", "TO"),
+         ("SAFETY", "TO"), ("PUNT", "P"), ("DOWNS", "TO"))
+
+
+def _drive_end(d: dict) -> str:
+    word = (_s(d.get("displayResult")) or _s(d.get("result"))).upper()
+    if "MISS" in word or "BLOCK" in word:
+        return "P"
+    return next((v for k, v in _ENDS if k in word), "")
+
+
+def _yard(v):
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return None
+    return n if 0 <= n <= 100 else None
+
+
+def all_drives(data: dict) -> list:
+    """Every finished NFL drive on the match page (Dec 2026): whose, the quarter it began, the yard lines it
+    ran between (0 is the home side's goal line, 100 the away side's), its plays and yards and how it ended.
+    A scoring drive keeps the spots after each play and its last play's words, for the drive replay."""
+    dr = data.get("drives")
+    out = []
+    for d in (dr.get("previous") or []) if isinstance(dr, dict) else []:
+        if not isinstance(d, dict):
+            continue
+        st, en = d.get("start") or {}, d.get("end") or {}
+        a, b = _yard(st.get("yardLine")), _yard(en.get("yardLine"))
+        team = str((d.get("team") or {}).get("id") or "")
+        if a is None or not team:
+            continue
+        row = {"id": str(d.get("id") or ""), "team": team, "from": a, "to": b, "yards": d.get("yards") or 0,
+               "plays": d.get("offensivePlays") or 0, "period": int(((st.get("period") or {}).get("number")) or 0),
+               "end": _drive_end(d)}
+        plays = [p for p in d.get("plays") or [] if isinstance(p, dict)]
+        if row["end"] in ("TD", "FG"):
+            row["spots"] = [v for v in (_yard((p.get("end") or {}).get("yardLine")) for p in plays) if v is not None][:24]
+            last = next((p for p in reversed(plays) if p.get("scoringPlay")), plays[-1] if plays else {})
+            row["text"] = _s(last.get("text"))[:120]
+            row["home"], row["away"] = last.get("homeScore"), last.get("awayScore")
+        out.append(row)
+    return out
+
+
 MLB_KEEP = 120
 
 
@@ -207,6 +254,8 @@ def _summary(data: dict) -> None:
         data["_var"] = var_calls(data)
     if data.get("drives") and "_drive" not in data:
         data["_drive"] = current_drive(data)
+    if data.get("drives") and "_drives" not in data:
+        data["_drives"] = all_drives(data)
     _drop(data, SUMMARY_DROP)
     plays = data.get("plays")
     if isinstance(plays, list) and len(plays) > MLB_KEEP and _baseball(plays):

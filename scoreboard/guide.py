@@ -406,6 +406,16 @@ FIELD_HELP: Dict[str, str] = {
                         "have a countdown board.",
     "matchDay.startBefore": "How long before kick-off the show takes over.",
     "matchDay.keepAfter": "How long the full-time report, form and table stay after the final whistle.",
+    "matchDay.sharePanel": "**Until the last 30 minutes** (Premium): *Share the panel* keeps your boards and other "
+                           "live games going, with a match-day visit every few minutes; *All match day* is match-day "
+                           "pages only. See [the match-day show](#t-matchday).",
+    "matchDay.tellOnce": "**Half time and full time** (Premium): *Told once* plays each as a story, then your boards, "
+                         "with the score every few minutes; *Keep going* goes round and round. "
+                         "See [the match-day show](#t-matchday).",
+    "matchDay.highlights": "**Highlights at night** (Premium): on a day one of your teams played, every goal again "
+                           "with the score as it was, the other results and tomorrow's games. Once, about a minute. "
+                           "See [the match-day show](#t-matchday).",
+    "matchDay.highlightsAt": "When the highlights start, 22:30 to begin with. If your team is still playing, it waits.",
     "celebrations.helmets": "**NFL: the helmet style** (Premium). An extra style for your NFL team's touchdowns and "
                             "field goals: two helmets in the team's own helmet colour with the crest on the side "
                             "slide in, TOUCHDOWN (or the ball through the posts, then FIELD GOAL) between them; then "
@@ -1038,18 +1048,35 @@ Councils rarely publish a calendar the board can read, so you type your bins in 
 the board works it all out. Remind from, Out by and the switch are at the top of the page.
 """),
     ("matchday", "Match day", """
-For each team with a **countdown** board, the match-day show takes over from [Show starts before kick-off](#set-matchDay-startBefore):
+For each team with a **countdown** board, match day builds from [Show starts before kick-off](#set-matchDay-startBefore)
+(two hours) in five chapters. With *The pixel stadium* on, the ground opens each one, fuller every time:
 
-1. the kick-off clock;
-2. the match card: teams, ground, competition, kick-off time and TV channel;
-3. form and table: league position, points and last five results for each side;
-4. the last five meetings;
-5. the weather at the ground at kick-off;
-6. the line-ups, once announced.
+1. **The build-up**, 2 hours to 1: a visit every four minutes, with the kick-off clock, the match card, the weather
+   at the ground, the last meetings and more, two pages at a time.
+2. **Team news**, the moment ESPN has the line-ups, once: your side on a pitch with every shirt's number, then a walk
+   along the team, one line at a time with full names. Rugby goes front row, second row, back row and on to the bench.
+3. **Head to head**, 1 hour to 30 minutes: form, the tale of the tape, the duel, the rivalry, the title race. Three
+   pages every two and a half minutes.
+4. **The ground fills**, 30 minutes to 5: match day has the panel, with the line-ups, player cards and the tifo between.
+5. **The last five**: a full ground, the clock ticking on the big screen, and the tifo. Then the walk-out.
 
-At kick-off it switches to the live game: the live card (score, minute, cards, rugby sin-bin timers), the
-ticker and the score card. At half time and full time a stats card appears. After the final whistle the
-full-time report, form and table stay up, then normal boards return. All the options are in Setup › *Match day and alerts*.
+Between visits your other boards and other live games carry on. For match-day pages only, all the way, set
+[Until the last 30 minutes](#set-matchDay-sharePanel) to *All match day*. Home lists the chapters with their times,
+and **Show now** plays one.
+
+At kick-off it switches to the live game: the live card (score, minute, cards, rugby sin-bin timers), the ticker and
+the score card.
+
+**Half time and full time are each told once.** Half time: how it happened, the one number that tells the half, the shot
+map, the table if it stays like this, and when the second half starts. Then your boards, with the score and the countdown
+every few minutes. (The second-half time is worked out: 15 minutes from when the half ended, 13 in the NFL.) Full time: the
+result, how it happened, the star when there is one, what it means, the table moving, and who's next, then a recap every
+five minutes. For the old way, round and round, set [Half time and full time](#set-matchDay-tellOnce) to *Keep going*.
+
+**Highlights at night** (Premium): at 22:30 on a day one of your teams played, the floodlights come on, every goal of your
+game is replayed with the score as it was, then the other results and tomorrow's games, and the lights go out. Once, about
+a minute. It waits for a game that's still on, and stays quiet with spoilers hidden or the screen off. All the options are
+in Setup › *Match day and alerts* › *Timing*.
 """),
     ("tvsync", "TV Sync", """
 Streams (and to a lesser extent Sky) show the match later than ESPN reports it, so the board can tell you
@@ -1255,13 +1282,13 @@ forgotten 14 days after you marked them. Shortcut: POST `/api/watched` (the olde
 `?game=` with its id).
 """),
     ("showlevel", "How much of a show: Essential, Recommended or Full", """
-Premium adds 34 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
+Premium adds 35 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
 **Setup › Match day and alerts** (and on the page that opens when Premium is installed):
 
 - **Essential**: none of them. The score, the live card, celebrations and the full-time report.
-- **Recommended**: 27 of them - the big moments, without filling every minute. It leaves off animated weather, the
+- **Recommended**: 28 of them - the big moments, without filling every minute. It leaves off animated weather, the
   tifo before every game, breaking news, record watch, saved clips, station idents and the half-time board.
-- **Full show**: all 34.
+- **Full show**: all 35.
 
 It saves at once, with **Undo**. Recommended and Full also switch on *Two-legged ties*. You can still switch any extra
 on or off yourself: that's *your own mix*, and it stays as it is until you pick one of the three again. If you'd
@@ -1345,8 +1372,14 @@ Spoiler and Recording mode. MLB teams can be picked too; for now they get score 
   two and a half minutes to be sure. The stats card comes up at each intermission (shots, the power play, faceoffs,
   hits, blocked shots, penalty minutes), and places go by points (*8-11-2 · 6TH PACIFIC*).
 - **Before the game:** *KICKOFF IN* / *TIP-OFF IN* / *PUCK DROP IN*, the match card, **RECORDS** (each team's record and division
-  place; the NBA's season series too), **OUT** (players listed out or doubtful) and, for an NFL ground without a
-  roof, the weather.
+  place; the NBA's season series too) and, for an NFL ground without a roof, the weather. With Premium,
+  [match day](#t-matchday) builds in the same five chapters as football: *TEAM NEWS* is who's out (ESPN has no line-ups
+  before a US game), then the last five with their scores, points scored and allowed, star against star, cards for the
+  men who lead your team, *GET LOUD*, and in the NFL the run-out.
+- **Half time** (Premium): the NFL's scoring plays and every drive of the half on the field (yellow a touchdown, white a
+  field goal, red a turnover); the NBA's game flow (your lead above the line, theirs below) and the quarters.
+- **At the end** (Premium): how the scores came, your last scoring drive play by play or the NBA's biggest run, the star,
+  and the division moving. It waits for ESPN when a tie-break decides a place.
 - **After the game:** *FINAL* with the new record and division place (*7-1 · 1ST AFC EAST*), then *What it means*
   with the playoff seed or conference place once a third of the season is played (*NO. 3 SEED · AFC*,
   *9TH IN THE AFC*; *4TH IN THE EAST*, *8TH EAST · PLAY-IN*) and your leaders (*ALLEN 243 YDS 2 TD*,
@@ -1574,20 +1607,20 @@ Four Premium extras about the season as a whole, each switched on under **Setup 
 Five Premium extras that tell your games in pictures, each switched on under **Setup › Match day**. Everything
 is drawn by the board: no real grounds, logos drawn by hand, mascots or players' faces.
 
-- **The pixel stadium**, in the match-day show before kick-off: a roof, floodlights in the corners, a big screen
-  and two tiers in your clubs' colours, with the competition's logo on a screen of its own. Each time the show
-  comes round it moves on: about two hours out the groundsman mows the stripes, an hour out the sprinklers are
-  on, and in the last 25 minutes the ground fills, the mascot waddles past and the band counts down: *14 MINS*,
-  then *KICK-OFF* in the last minute (*KICKOFF* for the NFL, *FIRST PITCH* for MLB; not for the NBA or NHL, which
-  play in arenas).
-  Day, dusk or night is worked out from the kick-off time and the sunset at the ground.
+- **The pixel stadium** opens each chapter of [match day](#t-matchday), in the home club's colours: seats, roof, big
+  screen and the boards round the pitch. Empty, the seats spell the club's name; people sit on it as the ground fills.
+  About two hours out the groundsman mows the stripes, an hour out the sprinklers are on, then the mascot waddles past and
+  the banner counts down: *14 MINS*. In the last five minutes the clock ticks on the big screen. Away from home the ground is
+  theirs, and the banner and the away end are yours. The NFL plays in a bowl, the NBA in an arena, the NHL on the ice
+  and MLB in a ballpark. Day, dusk or night is worked out from the kick-off time and the sunset at the ground.
 - **Head-to-head duel** (football), before kick-off only: the board picks it - your scorer (from the league's
   top scorers) against the keeper he faces (from the team sheet), or theirs against yours. They square up, VS,
   then their numbers: goals and his rank among the scorers, against what his side has let in this
   season. No duel when the board hasn't the scorer, the team sheet or the table.
 - **Player cards**: in the last 20 minutes, once the team sheet is out, STARTING XI, then a trading card
   for every starter with their shirt (keeper to forwards; 1 to 15 in rugby), then the team. The captain has a C,
-  and any of the league's top six scorers shows their goals.
+  and any of the league's top six scorers shows their goals. US sports: cards for the men who lead your team this season,
+  in that sport's own jersey (the NBA's come out to a spotlight).
 - **Animated weather**: the weather card shows your club's flag blowing (harder in a wind) and
   the rain or snow falling; during your game, rain, snow or fog falls behind the score on your live card. Only
   empty dots are used, so nothing is covered.

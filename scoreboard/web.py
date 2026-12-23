@@ -1089,6 +1089,10 @@ def serve(app, port: int):
                 return quiz_post(self)
             if u.path == "/api/kicks":                       # the kicking competition, tapped on Home (W83)
                 return self._json(200, app.kick(q.get("side", [""])[0], q.get("made", ["0"])[0] == "1", "undo" in q))
+            if u.path == "/api/matchday":                    # a chapter of match day, or the highlights, now (Home)
+                if not app.show_match_day(q.get("show", [""])[0]):
+                    return self._send(400, b"Nothing to show for that yet", "text/plain")
+                return self._send(200, b"ok", "text/plain")
             if u.path in ("/api/showlevel", "/api/tour", "/api/showme"):
                 return show_post(self, u.path.rsplit("/", 1)[1])
             if u.path == "/api/showcase":                    # W163: the one-minute reel (Home › More)

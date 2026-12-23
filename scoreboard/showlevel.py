@@ -5,9 +5,9 @@
 The Premium pack's extras are all off until someone switches them on, one at a time, in a long list:
 owners bought a show and got a scoreboard. One choice now sets the lot:
 
-    Essential     none of the 34 extras: the board as it comes
-    Recommended   27 of them: the big moments, without filling every minute
-    Full show     all 34
+    Essential     none of the 35 extras: the board as it comes
+    Recommended   28 of them: the big moments, without filling every minute
+    Full show     all 35
 
 It's asked once Premium unlocks (/show), offered on Home to owners who haven't picked, and lives at
 the top of Setup › Match day and alerts. It saves the settings themselves, so any of them can still be
@@ -36,7 +36,7 @@ EXTRAS = ["celebrations.helmets"] + ["matchDay." + k for k in (
     "goalReplay", "shotMap", "kickersTee", "taleOfTheTape", "clinched", "varScreen", "stadium", "duel", "playerCards",
     "weatherEffects", "bigMoments", "titleRace", "finalDay", "recordWatch", "rivalry", "zoneLines", "roadToFinal",
     "championsReel", "scorerFacts", "stickers", "scrapbook", "yearInSport", "tableShuffle", "tifo", "tifoAlways",
-    "breakingNews", "cupDraw", "diamond", "playoffs", "lightsOut", "pixelKits")] + ["halfTimeBoard", "display.idents"]
+    "highlights", "breakingNews", "cupDraw", "diamond", "playoffs", "lightsOut", "pixelKits")] + ["halfTimeBoard", "display.idents"]
 FULL_ONLY = ("matchDay.weatherEffects", "matchDay.tifoAlways", "matchDay.breakingNews", "matchDay.recordWatch",
              "matchDay.scrapbook", "display.idents", "halfTimeBoard")
 ALSO = ("matchDay.twoLegs",)                 # free, and off by default: on with Recommended and Full
@@ -76,7 +76,8 @@ GROUPS = [
      "paths": ["celebrations.helmets", "matchDay.diamond", "matchDay.playoffs", "matchDay.lightsOut",
                "matchDay.lightsOutAfter"]},
     {"id": "timing", "name": "Timing", "what": "When it starts and how long it stays", "timing": True,
-     "paths": ["matchDay." + k for k in ("enabled", "startBefore", "keepAfter", "cardTime", "autoMode", "otherBoards")]},
+     "paths": ["matchDay." + k for k in ("enabled", "startBefore", "sharePanel", "tellOnce", "keepAfter", "highlights",
+                                         "highlightsAt", "cardTime", "autoMode", "otherBoards")]},
 ]
 ALSO_HERE = [
     {"id": "live", "name": "Your teams' live games", "sections": ["Your teams' live games"]},

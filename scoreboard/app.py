@@ -82,6 +82,8 @@ class Context:
         self.scrapbook = make("scrapbook", "Scrapbook", self, os.path.join(self.data_dir, "scrapbook"))    # W90
         self.breaking = make("breaking", "Breaking", self, os.path.join(self.data_dir, "breaking.json"))   # W160
         self.yearly = make("wrapped", "Wrapped", self)         # your year in sport (W91)
+        self.slept = make("slept", "Slept", self, self.data_dir)            # while you slept (W80)
+        self.deadline = make("deadline", "DeadlineDay", self, self.data_dir)    # deadline day (W39)
         from .flight import FlightRecorder
         self.flight = FlightRecorder(self.data_dir)            # what was shown, and why (audit P0.1)
         self.flight.ctx = self
@@ -424,6 +426,10 @@ class App:
             from .onthisday import OnThisDay
             self.ctx.onthisday = OnThisDay(self.ctx, os.path.join(self.ctx.data_dir, "onthisday.json"))   # W65
         self.ctx.onthisday.configure(self.cfg.get("onThisDay"), self.cfg)
+        if getattr(self.ctx, "typed", None) is None:
+            from .typedresults import TypedResults
+            self.ctx.typed = TypedResults(self)                          # the results, typed out (W15)
+        self.ctx.typed.configure(self.cfg.get("matchDay"))
         if getattr(self.ctx, "bigevents", None) is None:
             from .bigevents import BigEvents
             self.ctx.bigevents = BigEvents(self.ctx)                     # big events ahead (W151)
@@ -435,6 +441,10 @@ class App:
             from .touchline import Touchline
             self.ctx.touchline = Touchline()             # the sub board, added time, the crowd (W01/W02/W04)
         self.ctx.touchline.configure(self.cfg.get("matchDay"))
+        if getattr(self, "corner", None) is None:
+            from .corner import Corner
+            self.corner = Corner(self)                       # your score on whatever else is on (W144)
+        self.corner.configure(self.cfg.get("matchDay"))
         if getattr(self, "seasonal", None) is None:
             from .seasonal import Seasonal
             self.seasonal = Seasonal(self.ctx.clock)     # snow in December, New Year's Eve (W49)
@@ -932,6 +942,10 @@ class App:
         if why is None:
             why = ("rotation" if self._now[0] == "board" else self._now[0], self.current or "", "", "")
         tok = self.ctx.flight.begin(*why[:5])
+        corner = getattr(self, "corner", None)
+        before = corner.source if corner is not None else ""
+        if corner is not None:
+            corner.begin(why[0] or "?")
         try:
             from . import looks
             if looks.on() and not self._clean:   # Teletext's page number and page search (W47)
@@ -939,6 +953,8 @@ class App:
             self._play(scenes, transition)
         finally:
             self.ctx.flight.end(tok)
+            if corner is not None:
+                corner.begin(before or "?")
 
     def _play(self, scenes, transition: bool = False) -> None:
         """Each frame goes up, then waits out its time. Short animation frames (scrolling,
@@ -956,6 +972,8 @@ class App:
         n = len(scenes) if isinstance(scenes, (list, tuple)) else 0
         for i, scene in enumerate(scenes):
             looks.set_sub(i, n)                   # Teletext's 1/4
+            if getattr(self, "corner", None) is not None:
+                self.corner.begin()
             try:
                 if self._play_scene(i, scene, transition and i == 0, state):
                     return
@@ -1040,20 +1058,26 @@ class App:
             # wait out the frame, but break off for a goal / try celebration
             end = last + delay
             quick = delay is not None and delay <= AHEAD
+            corner = getattr(self, "corner", None)
+            bug = corner.tick() if corner is not None else ()
             if quick:
                 ahead = next(frames, done)           # draw the next frame while this one is up
             while True:
                 left = end - time.monotonic()
                 if left <= 0:
                     break
-                if self.wake.wait(min(left, 0.04 if banner else (SNOW_TICK if snow else 0.25))):
+                if self.wake.wait(min(left, 0.04 if banner or (bug and corner.moving()) else (SNOW_TICK if snow else 0.25))):
                     return True
                 self.heartbeat = time.monotonic()
                 on = self._banner()
                 falling = snow is not None and not quick
-                if falling:               # the next frame of the snow loop under the held frame
-                    img = self._dress(snow.under(base, self._snow_tick()))
-                if on or banner or falling:   # (and another league's goal sliding over this frame)
+                turned = False
+                if bug and not quick:     # the minute's gone by, or it's sliding: your score in the corner (W144)
+                    now_ = corner.tick()
+                    bug, turned = now_, now_ != bug
+                if falling or turned:     # the next frame of the snow loop under the held frame
+                    img = self._dress(snow.under(base, self._snow_tick()) if snow else base)
+                if on or banner or falling or turned:   # (and another league's goal sliding over this frame)
                     self.display.show(self._look_frame(self._with_banner(img) if on else img))
                     banner = on
                 if not self._celebrating and not self._clean and self.ctx.celebrations.pending():
@@ -1134,6 +1158,12 @@ class App:
                 img = design.occasion_rail(img)
         except Exception:
             self._problem("the big-day Rail")
+        corner = getattr(self, "corner", None)
+        if corner is not None:
+            try:
+                img = corner.overlay(img)      # your score, on whatever else is on (W144)
+            except Exception:
+                self._problem("the score in the corner")
         glance = getattr(self, "glance", None)
         if glance is not None:
             try:
@@ -1339,7 +1369,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("champions", "breaking", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "morning", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "breaking", "deadline", "quiz", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1614,6 +1644,8 @@ class App:
             ctx.scrapbook.on = bool(md.scrapbook)
         if ctx.breaking is not None:
             ctx.breaking.on = bool(md.breaking_news)
+        if ctx.deadline is not None:
+            ctx.deadline.on = bool(getattr(md, "deadline", False))
         from . import premium
         shuffle = premium.module("tableshuffle")
         if shuffle is not None and not getattr(self, "_extras_subscribed", False):
@@ -1722,11 +1754,43 @@ class App:
         if br is not None and br.on:
             br.tick()
             item = br.take() if self.screen_on() and self.display.width >= 128 and self._period() != "ember" else None
+            if item is not None and self.ctx.deadline is not None and self.ctx.deadline.claims(item):
+                br.again = [(t, i) for t, i in br.again if i is not item]        # deadline day: the shirt, not the strap
+                item = None
             if item is not None:
                 from . import breaking
                 from .bins import Frames
                 self.show_scene(Frames(breaking.frames(self.ctx, item, self.display.width, self.display.height)),
                                 "breaking news", "breaking")
+
+        self._deadline_tick()
+
+    # ---- deadline day (W39, the pack's deadline.py)
+    def _deadline_tick(self) -> None:
+        dd = self.ctx.deadline
+        if dd is None or not dd.on:
+            return
+        dd.tick()
+        if self.screen_on() and self.display.width >= 128:
+            for sc, what in ((dd.closing(self.display.width, self.display.height), "the window's shutting"),
+                             (dd.take(self.display.width, self.display.height), "a deal's been done")):
+                if sc is not None:
+                    self.show_scene(sc, what, "deadline")
+                    return
+
+    def _deadline_due(self) -> bool:
+        dd = self.ctx.deadline
+        return dd is not None and dd.on and self.display.width >= 128 and self.screen_on() and self._period() != "ember" and dd.due()
+
+    def _deadline_spot(self) -> bool:
+        if self.wake.is_set() or not self._deadline_due():
+            return False
+        scenes = self.ctx.deadline.scenes(self.display.width, self.display.height)
+        if not scenes:
+            return False
+        self.current = "deadline day"
+        self.play(scenes, transition=True, why=("deadline", "deadline day", "deadline", "the transfer window's closing"))
+        return True
 
     def _breaking_due(self) -> bool:
         br = self.ctx.breaking
@@ -1990,6 +2054,28 @@ class App:
             r["colour"] = cols.get(r["code"]) or design.c("QUIET")
         laps = ""
         return lo.lap1_frames(rows, best, laps)
+
+    # ---- the results, typed out (W15, typedresults.py)
+    def _typed_due(self) -> bool:
+        t = getattr(self.ctx, "typed", None)
+        return t is not None and t.enabled and self.screen_on() and self._period() != "ember" \
+            and self.ctx.profiles.current() != "night" and t.due() is not None
+
+    def _typed_spot(self) -> bool:
+        if self.wake.is_set() or not self._typed_due():
+            return False
+        from .bins import Frames
+        try:
+            name = self.ctx.typed.due()[0].lg.short
+            seq = self.ctx.typed.take(self.display.width, self.display.height)
+        except Exception as e:
+            log.warning("typed results: %s", e)
+            return False
+        if not seq:
+            return False
+        self.current = "the results, typed out"
+        self.play([Frames(seq)], transition=True, why=("typed", name, "typed", "the afternoon's games are over"))
+        return True
 
     # ---- big events ahead (W151, bigevents.py)
     def _bigevents_due(self) -> bool:
@@ -2310,6 +2396,51 @@ class App:
         self.ctx.whileout.note_last(r["who"], "left")
         return r
 
+    # ---- while you slept (W80, the pack's slept.py)
+    def _slept_due(self) -> bool:
+        sl, md = getattr(self.ctx, "slept", None), self.ctx.matchday
+        if sl is None or not getattr(md, "slept", False) or self.display.width < 128 or not self.screen_on() \
+                or self._period() == "ember" or self.ctx.profiles.current() == "night":
+            return False
+        night = (self.cfg.get("display") or {}).get("nightBrightness") not in (None, "")
+        if night and self._period() != "day":
+            return False                                 # Night mode isn't over
+        now = md.current()
+        return not (now and now[0] == "live") and sl.due(self.display.width, self.display.height, night)
+
+    def _slept_spot(self) -> bool:
+        if self.wake.is_set() or not self._slept_due():
+            return False
+        scenes = self.ctx.slept.take("night")
+        if not scenes:
+            return False
+        self.current = "while you slept"
+        self.play(scenes, transition=True, why=("slept", "while you slept", "slept", "the night's over"))
+        return True
+
+    def opened(self) -> None:
+        """The control page has been opened: the first time in a morning, last night's results go straight up."""
+        sl, md = getattr(self.ctx, "slept", None), self.ctx.matchday
+        if sl is None or not getattr(md, "slept", False) or self.display.width < 128 or not sl.morning() \
+                or not self.screen_on() or self.__dict__.get("_opening"):
+            return
+        now = md.current()
+        if now and now[0] == "live":
+            return
+        self.__dict__["_opening"] = True
+
+        def go():
+            try:
+                scenes = sl.opened(self.display.width, self.display.height)
+                if scenes:
+                    from .boards.sports import _Chain
+                    self.show_scene(_Chain(scenes), "while you slept", "slept")
+            except Exception as e:
+                log.warning("while you slept: %s", e)
+            finally:
+                self.__dict__["_opening"] = False
+        threading.Thread(target=go, name="opened", daemon=True).start()
+
     def _morning_spot(self):
         """The morning after a big win (audit P2.3): once Night is over, again 90 minutes later."""
         wo = self.ctx.whileout
@@ -2430,6 +2561,7 @@ class App:
                     takeover(True)               # bigger panels: the celebration fills it all
                 played = list(self.ctx.celebrations.played)
                 scenes, kept = self._keep_clip(scenes)
+                self._grow_corner()
                 try:
                     self.play(scenes, why=("celebration", "celebration", "", "your team scored or won"))
                     self._celebrated(played)
@@ -2442,6 +2574,20 @@ class App:
             self._celebrating = False
         if self.ctx.occasions is not None and getattr(self.ctx.occasions, "crowned", None):
             self._champions_spot()                   # you've just won something: straight into the reel (W84)
+
+    def _grow_corner(self):
+        """Your score was in the corner of another board: it grows into the celebration (W144)."""
+        corner = getattr(self, "corner", None)
+        if corner is None or not corner.enabled:
+            return
+        try:
+            for img in corner.grow(self.display.last_frame):
+                self.display.show(img)
+                if self.wake.wait(0.05):
+                    return
+            corner.grew()
+        except Exception:
+            self._problem("the score in the corner")
 
     def _celebrated(self, played):
         """What the celebration has just said is true from here on: the live card comes back with that score, and

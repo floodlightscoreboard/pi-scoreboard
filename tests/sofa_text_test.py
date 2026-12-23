@@ -29,7 +29,8 @@ SCORE = re.compile(r"^[+-]?\d{1,3}(\s*[-–]\s*\d{1,3})?$")
 MINUTE = re.compile(r"^(\d{1,3}'(\+\d+'?)?|HT|FT|HALF TIME|FULL TIME|[QP]\d \d{1,2}:\d\d|\d{1,2}:\d\d|OT.*|END Q\d)$")
 POSITION = re.compile(r"^\d{1,2}(ST|ND|RD|TH)$")
 # numbers that aren't scores or match time: shirt numbers, Spotify's track time, the forecast
-NOT_SPORT = {"matchcards.py:lineup_page", "others.py:draw", "others.py:weather_days", "others.py:weather_now"}
+NOT_SPORT = {"matchcards.py:lineup_page", "others.py:draw", "others.py:weather_days", "others.py:weather_now",
+             "showme.py:_corner"}
 KNOWN = {
     "tables.py:ladder_frame": "the Ladder's lower row (live margins, W-L) and team codes: allowed on a P4 panel "
                               "(the audit's pitch-aware rule), to change for P3",
@@ -41,6 +42,9 @@ KNOWN = {
     **{k: "HALF TIME or FULL TIME on the label line: a heading, not a reading" for k in (
         "story.py:goals_page", "usshow.py:scoring_pages", "usshow.py:drives_page", "usshow.py:race",
         "usshow.py:quarters_page", "highlights.py:results_page")},
+    "rydercup.py:_middle": "the hole each pair has reached, after how they stand (2 UP), which is the reading (23 Dec 2026)",
+    "corner.py:strip": "the minute beside your score in the corner: the score is the reading, and the corner has to be small "
+                       "enough to find room (23 Dec 2026)",
     # moved to 5x7 on 18 Nov 2026: the live card's bottom line (the words shorten, never the minute), FT on the
     # full-time card, the feed's minute, the Pulse's score, the split screen's minutes and
     # the prediction league's predicted scores

@@ -175,9 +175,9 @@ with sync_playwright() as p:
         pg.click(".seg2.three button >> nth=1")
         pg.wait_for_selector("#toast.show")
         check("Setup: Recommended in one tap, with Undo (%s)" % pg.inner_text(".count")[:20],
-              "28 of 35" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
+              "31 of 39" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
         pg.click("#toast button")
-        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 35')", timeout=5000)
+        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 39')", timeout=5000)
         check("Setup: ...and undone", "tifo: true" not in open(cfg).read() and not errs)
         # Timing: share the panel or all match day, on two buttons (release 2)
         pg.click("a[href='#match/timing']")

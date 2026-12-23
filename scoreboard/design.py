@@ -119,8 +119,14 @@ IDENTITY = {
     "TROPHY_GOLD": (255, 196, 40),        # golf majors, the Six Nations trophy
     "SIX_BLUE": (40, 90, 210),
     "RYDER_RED": (232, 32, 46), "RYDER_BLUE": (42, 71, 255), "RYDER_GOLD": (255, 210, 0),
+    # the Ryder Cup board (W143): each side's rows, its lights, and the flags
+    "CUP_EUR": (24, 60, 200), "CUP_USA": (196, 22, 36), "CUP_INT": (120, 88, 0),
+    "CUP_EUR_LIT": (70, 120, 255), "CUP_USA_LIT": (255, 60, 70), "CUP_INT_LIT": (255, 200, 40),
+    "FLAG_EU_BLUE": (0, 56, 168), "FLAG_EU_GOLD": (255, 204, 0),
+    "FLAG_US_RED": (190, 22, 46), "FLAG_US_WHITE": (236, 236, 240), "FLAG_US_BLUE": (18, 34, 104),
     "F1_RED": (225, 6, 0), "GOLF_GREEN": (31, 174, 91), "GOLF_TILE": (20, 60, 30),
     "SPOTIFY_GREEN": (30, 215, 96),
+    "TYPED_GREEN": (150, 235, 170),       # the results, typed out (W15): the cursor and the time
     "FPL_GREEN": (0, 255, 135), "FPL_PINK": (233, 0, 82), "FPL_PITCH": (6, 34, 16),
     "KIT_RED": (255, 32, 32), "KIT_WHITE": (235, 235, 235), "KIT_BLUE": (43, 86, 255), "KIT_SKY": (108, 192, 255),
     "KIT_CLARET": (196, 58, 110), "KIT_STRIPE_DARK": (60, 60, 66), "KIT_LIV": (232, 32, 46), "KIT_TOT_NAVY": (42, 63, 154),

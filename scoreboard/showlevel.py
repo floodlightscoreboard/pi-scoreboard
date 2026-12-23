@@ -5,9 +5,9 @@
 The Premium pack's extras are all off until someone switches them on, one at a time, in a long list:
 owners bought a show and got a scoreboard. One choice now sets the lot:
 
-    Essential     none of the 35 extras: the board as it comes
-    Recommended   28 of them: the big moments, without filling every minute
-    Full show     all 35
+    Essential     none of the 39 extras: the board as it comes
+    Recommended   31 of them: the big moments, without filling every minute
+    Full show     all 39
 
 It's asked once Premium unlocks (/show), offered on Home to owners who haven't picked, and lives at
 the top of Setup › Match day and alerts. It saves the settings themselves, so any of them can still be
@@ -36,10 +36,12 @@ EXTRAS = ["celebrations.helmets"] + ["matchDay." + k for k in (
     "goalReplay", "shotMap", "kickersTee", "taleOfTheTape", "clinched", "varScreen", "stadium", "duel", "playerCards",
     "weatherEffects", "bigMoments", "titleRace", "finalDay", "recordWatch", "rivalry", "zoneLines", "roadToFinal",
     "championsReel", "scorerFacts", "stickers", "scrapbook", "yearInSport", "tableShuffle", "tifo", "tifoAlways",
-    "highlights", "breakingNews", "cupDraw", "diamond", "playoffs", "lightsOut", "pixelKits")] + ["halfTimeBoard", "display.idents"]
+    "highlights", "breakingNews", "cupDraw", "diamond", "playoffs", "lightsOut", "pixelKits", "sinBinClock", "turningPoint",
+    "whileYouSlept", "deadlineDay")] + ["halfTimeBoard", "display.idents"]
 FULL_ONLY = ("matchDay.weatherEffects", "matchDay.tifoAlways", "matchDay.breakingNews", "matchDay.recordWatch",
-             "matchDay.scrapbook", "display.idents", "halfTimeBoard")
-ALSO = ("matchDay.twoLegs",)                 # free, and off by default: on with Recommended and Full
+             "matchDay.scrapbook", "matchDay.deadlineDay", "display.idents", "halfTimeBoard")
+ALSO = ("matchDay.twoLegs", "matchDay.cornerScore")         # free, and off by default: on with Recommended and Full
+ALSO_FULL = ("matchDay.typedResults",)       # ...and with Full only
 
 LEVELS = [
     {"id": "essential", "name": "Essential", "count": "No extras",
@@ -61,15 +63,16 @@ GROUPS = [
      "paths": ["matchDay." + k for k in ("walkOut", "groundWeather", "taleOfTheTape", "duel", "playerCards", "stadium",
                                          "rivalry", "weatherEffects", "tifo", "tifoAlways", "tifoMessage")]},
     {"id": "during", "name": "During the game", "what": "Goal replays, scorer facts, VAR",
-     "paths": ["matchDay.liveCard", "matchDay.liveCardTime", "glance.enabled"] + ["matchDay." + k for k in (
+     "paths": ["matchDay.liveCard", "matchDay.liveCardTime", "glance.enabled", "matchDay.cornerScore"] + ["matchDay." + k for k in (
          "subsBoard", "addedTimeBoard", "goalReplay", "bigMoments", "varScreen", "scorerFacts", "pixelKits",
-         "kickersTee", "sinBin", "redCardTime")]},
+         "kickersTee", "sinBin", "sinBinClock", "redCardTime")]},
     {"id": "fulltime", "name": "Half time and full time", "what": "Stats, shot map, the table moving",
      "paths": ["matchDay." + k for k in ("crowdCard", "statsCard", "pulse", "pulseCaptions", "shotMap", "whatItMeans",
-                                         "clinched", "tableShuffle")]},
+                                         "clinched", "tableShuffle", "turningPoint", "typedResults")]},
     {"id": "season", "name": "The season", "what": "Title race, final day, cup draws",
      "paths": ["matchDay." + k for k in ("titleRace", "finalDay", "zoneLines", "twoLegs", "cupDraw", "roadToFinal",
-                                         "championsReel", "recordWatch", "breakingNews")]},
+                                         "championsReel", "recordWatch", "breakingNews",
+                                         "whileYouSlept", "deadlineDay")]},
     {"id": "collection", "name": "Your collection", "what": "Stickers, clips, your year in sport",
      "paths": ["matchDay." + k for k in ("stickers", "yearInSport", "scrapbook")]},
     {"id": "us", "name": "US sports and F1", "what": "Diamond, play-offs, lights out",
@@ -99,11 +102,12 @@ def wants(level: str) -> Dict[str, bool]:
         raise ValueError("pick Essential, Recommended or Full show")
     on = {k: level == "full" or (level == "recommended" and k not in FULL_ONLY) for k in EXTRAS}
     on.update({k: level != "essential" for k in ALSO})
+    on.update({k: level == "full" for k in ALSO_FULL})
     return on
 
 
 def values(cfg: dict) -> Dict[str, bool]:
-    return {k: yamledit.get_value(cfg or {}, _path(k)) is True for k in EXTRAS + list(ALSO)}
+    return {k: yamledit.get_value(cfg or {}, _path(k)) is True for k in EXTRAS + list(ALSO + ALSO_FULL)}
 
 
 def level_of(cfg: dict) -> str:
@@ -188,7 +192,7 @@ def pick(config_path: str, data_dir: str, level: str, validate=None) -> Dict[str
 
 def undo(config_path: str, data_dir: str, validate=None) -> None:
     b = statefile.dict_of(_load(data_dir).get("before"))
-    known = set(EXTRAS) | set(ALSO)
+    known = set(EXTRAS) | set(ALSO) | set(ALSO_FULL)
     want = {k: v is True for k, v in statefile.dict_of(b.get("values")).items() if k in known}
     if want:
         _write(config_path, want, validate)

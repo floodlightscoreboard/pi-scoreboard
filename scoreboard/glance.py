@@ -233,6 +233,13 @@ class Glance:
         except Exception as e:
             log.debug("glance: %s", e)
         self._state = st
+        corner = getattr(self.app, "corner", None)       # your score in the corner reads the same games (W144)
+        if corner is not None and corner.enabled:
+            window = window or self._in_window()
+            try:
+                corner.read()
+            except Exception as e:
+                log.debug("corner: %s", e)
         self._window = window
         design.set_edges(st != (None, None))
         return st

@@ -483,6 +483,11 @@ def live_card(mday, g, key: str, lg, plays: List[dict], favs: List[str], t: floa
         mine.sort(key=lambda cd: cd["kind"] != "red")
         for k, cd in enumerate(mine[:4]):
             card_icon(img, cx + k * step, 1, cd["kind"])
+            if getattr(mday, "bin_clock", False) and cd["left"] and cd["left"] > 0:      # it empties as the time goes (W131)
+                of = (mday.red_time if cd["kind"] == "red" else mday.sinbin_time) or 600.0
+                gone = int(round(7 * (1 - min(1.0, cd["left"] / of))))
+                if gone:
+                    box(img, cx + k * step, 1, cx + k * step + 3, gone, c("RULE"))
     # the minute
     if is_half_time(g):
         centre_fit(img, 0, "HALF TIME", c("QUIET"), ("data_bold", "label"))

@@ -96,7 +96,7 @@ Premium adds the parts that understand the match:
 
 - **The match-day show:** the build-up, line-ups and the weather at the ground before kick-off, and
   the story of the game after full time.
-- **35 match-day extras:** goal replays, player cards, a stadium that fills up, a tifo with your message,
+- **39 match-day extras:** goal replays, player cards, a stadium that fills up, a tifo with your message,
   a sticker album, the title race and more. Pick Essential, Recommended or Full, and try any of them
   with **Show me**.
 - **The Pulse** and the match stats cards: who was on top, minute by minute.
@@ -107,7 +107,7 @@ Premium adds the parts that understand the match:
   with Rival watch and scorer banners.
 - **The walk-out** at kick-off, and **FPL live banners** when your Fantasy Premier League points go up.
 - **Six Nations and Rugby World Cup modes**, and **golf extras:** majors, your players picked out and
-  the Ryder Cup's match play.
+  the Ryder Cup: the pairs, the board as it stands and the flag at the end.
 - **The Almanac**, your club's history on the board, and the season reel.
 - **The watch party** and the household prediction league.
 - **Modes** (Match day, Work, Watch party, Night), **Recording mode**, **the Programme** and

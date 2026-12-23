@@ -481,6 +481,18 @@ FIELD_HELP: Dict[str, str] = {
     "matchDay.tifoMessage": "Ten letters or so fit on a line, two lines at a time; a longer message takes turns.",
     "matchDay.breakingNews": "Read from ESPN's news for each of your clubs every 15 minutes. See "
                              "[breaking news](#t-matchmoments).",
+    "matchDay.cornerScore": "**Your score in the corner** of whatever else is on while your game is live. It doesn't change what's "
+                            "shown or for how long. See [your score in the corner](#t-corner).",
+    "matchDay.typedResults": "**The results, typed out**: the afternoon's football or rugby, once, letter by letter. See "
+                             "[the results, typed out](#t-corner).",
+    "matchDay.sinBinClock": "**The sin bin clock** (Premium, rugby): the card, the clock and the score while he was off. See "
+                            "[the sin bin clock](#t-turning).",
+    "matchDay.turningPoint": "**The turning point** (Premium): the score or the card that settled your game, in the full-time "
+                             "report. See [the turning point](#t-turning).",
+    "matchDay.whileYouSlept": "**While you slept** (Premium): your teams' games that finished after 23:00, shown in the morning. See "
+                              "[while you slept](#t-slept).",
+    "matchDay.deadlineDay": "**Deadline day** (Premium): the window closing, and your club's deals as they're done. See "
+                            "[deadline day](#t-deadline).",
     "matchDay.roadToFinal": "**The Prem final** (Premium): the semi-finals as they stand, the road to Twickenham, extra "
                             "time and the kicking competition. See [the Prem final](#t-premfinal).",
     "matchDay.championsReel": "**The champions' reel** (Premium): your team's season straight after it wins something. "
@@ -799,7 +811,8 @@ competitions from your countdown boards.
     "leaderboard": ("Golf and motor racing leaderboards", """
 Golf (`pga`, `liv`, `dpwt`, `lpga`) and racing (`f1`, `indycar`, `nascar`). A logo and event card, then the
 leaderboard. Golf majors get a gold **MAJOR** tag; your [favourite golfers](#set-golfPlayers) are picked out; the
-Ryder, Presidents and Solheim Cups get a match-play board.
+Ryder, Presidents and Solheim Cups get a match-play board: the score, the matches out on the course as a row of lights, each
+pair and its hole, and the closest match on its own page. When the cup's won or kept, the winners' flag fills the panel.
 """, [
         ("onTimes / offTimes", "Show it only on tournament days, e.g. Thursday 07:00 to Sunday 23:00: "
                                "`onTimes: [\"0 7 * * 4\"]`, `offTimes: [\"0 23 * * 0\"]`."),
@@ -1282,15 +1295,16 @@ forgotten 14 days after you marked them. Shortcut: POST `/api/watched` (the olde
 `?game=` with its id).
 """),
     ("showlevel", "How much of a show: Essential, Recommended or Full", """
-Premium adds 35 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
+Premium adds 39 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
 **Setup › Match day and alerts** (and on the page that opens when Premium is installed):
 
 - **Essential**: none of them. The score, the live card, celebrations and the full-time report.
-- **Recommended**: 28 of them - the big moments, without filling every minute. It leaves off animated weather, the
-  tifo before every game, breaking news, record watch, saved clips, station idents and the half-time board.
-- **Full show**: all 35.
+- **Recommended**: 31 of them - the big moments, without filling every minute. It leaves off animated weather, the
+  tifo before every game, breaking news, record watch, saved clips, deadline day, station idents and the half-time board.
+- **Full show**: all 39.
 
-It saves at once, with **Undo**. Recommended and Full also switch on *Two-legged ties*. You can still switch any extra
+It saves at once, with **Undo**. Recommended and Full also switch on *Two-legged ties* and *Your score in the corner*,
+and Full *The results, typed out*. An update never switches a new extra on: pick your level again to get them. You can still switch any extra
 on or off yourself: that's *your own mix*, and it stays as it is until you pick one of the three again. If you'd
 already switched some on, nothing changes until you pick.
 
@@ -1414,6 +1428,23 @@ boards (their match pages too) until the last final whistle, for testing.
   the winners' colours falls round the final's name, the winners and *CHAMPIONS*. When the winners are your team,
   your own celebration plays first and ends with the confetti in your colours.
 """),
+    ("corner", "Your score in the corner, and the results typed out", """
+Two switches under **Setup › Match day and alerts**. Both start off.
+
+**Your score in the corner.** While your team is playing, whatever else is on the panel carries the score and the minute:
+the other boards in a break from the game, a board you've held, a message. It doesn't add any boards or change how long
+anything stays. That's [What the break shows](#set-sportsDefaults-stickyBreak).
+
+- It finds a clear corner, and moves if the board needs it. On a board with no room, the score slides up along the bottom for
+  three seconds, then goes away, every 20 seconds.
+- When your team scores it flashes, grows into the celebration and shrinks back.
+- It isn't on the live card, the match-day show, or the same competition's board, which have the score already.
+- It keeps to TV Sync's time. There's nothing in Spoiler mode, or for a game you're recording.
+
+**The results, typed out.** When a football or rugby league's afternoon is over, the scores come up a letter at a time, two
+lines each, then all of them on a page. Your team is in yellow, and seven goals or more are spelt out: *7 (SEVEN)*. It plays
+once, when three or more games that kicked off between 11:00 and 17:00 have all finished, and your team's league goes first.
+"""),
     ("matchextras", "The kicker's tee, tale of the tape, clinched and VAR", """
 Four Premium extras for your games, each switched on under **Setup › Match day**:
 
@@ -1512,6 +1543,45 @@ Four switches under **Setup › Match day**, off to start with. Test card **T13*
 - **Breaking news**: a red *BREAKING* strap when ESPN reports something that has happened at one of your clubs: a manager
   gone, a signing confirmed, a new ground. Nothing about a match, never rumours, never during your live game, never in spoiler mode. It plays
   when it breaks and twice more, an hour apart.
+"""),
+    ("turning", "The sin bin clock and the turning point", """
+Two Premium extras for your games, switched on under **Setup › Match day and alerts**.
+
+**The sin bin clock** (rugby). When either side has a card, the panel holds it up: SIN BIN, ten minutes counting down, his
+name and how many are left. The small card on the live card empties as the time goes. Two off at once share a page. When
+he's back: the score while he was off, in green if it went your way and red if it didn't. A red card has the clock only
+when [Red-card timer](#set-matchDay-redCardTime) is set. If you turn the board on more than three minutes after a card,
+its page isn't played.
+
+**The turning point** (football and rugby). One page in the full-time report: the score that put the winners ahead for
+good, or the card just before it, with the whole match along the bottom in the leader's colour. It comes from the match
+events by fixed rules. There's no page when the game was one-sided, when it was settled in the first ten minutes, or when
+ESPN's events don't add up to the result.
+"""),
+    ("slept", "While you slept", """
+A Premium extra: **Setup › Match day and alerts › The season**. For teams who play in the night, like the NFL and the NBA.
+
+In the morning the panel goes from night to sunrise, then shows each of your teams' games that finished between 23:00 and
+08:00: the score, and who did it if ESPN says. In the NBA and NHL play-offs the series comes next, with the time of the
+next game.
+
+- It plays once, as [Night mode](#t-profiles) ends, or from 07:00 if you don't use it, and never after noon.
+- Opening the control page plays it straight away, once: before the board has, or again afterwards.
+- A game you're recording says *HIDDEN* until you tap **Watched**. Nothing is shown in Spoiler mode.
+- Nothing plays on a morning with no games.
+"""),
+    ("deadline", "Deadline day", """
+A Premium extra for your English football clubs: **Setup › Match day and alerts › The season**.
+
+On the day the transfer window closes, a shutter comes down through the day with the time left beside it, and your club's
+deals in and out. It comes round every 20 minutes from 08:00, every 10 in the last five hours and every 5 in the last
+one. The last 40 seconds take the panel, unless your team is playing.
+
+**DONE DEAL.** ESPN's news for your clubs is read every ten minutes. When a deal is done, the shirt goes on the hanger, or
+comes off it, with his name and the other club. Rumours and talks don't count, and if the headline doesn't name the other
+club the page leaves it out. If *Breaking news* is on as well, a deal gets this page and not the strap.
+
+The next one is Monday 1 February 2027, at 23:00. Later windows are added in updates, once the league has set the date.
 """),
     ("mascot", "The board's mascot", """
 **Setup › Look › The board's mascot**: a fox, an owl, a dog or a robot, in your first club's colours. It lives on the
@@ -2222,7 +2292,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

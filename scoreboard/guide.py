@@ -2164,6 +2164,9 @@ row - the board puts the previous version and your settings back by itself and s
 control page comes back without anyone needing a keyboard or SSH. The Health page then says which version
 was undone. (This works from the update after this one: the version doing the installing sets the watch.)
 
+**Only ours.** Each release is signed, and the board refuses a zip without our signature or one that's been changed since,
+whether it comes from GitHub, the Premium server or your phone.
+
 **Your own version.** If you've changed the code, copy your zip to the Pi and run `sudo scoreboard install my.zip`. It
 asks before installing one that isn't signed by us.
 

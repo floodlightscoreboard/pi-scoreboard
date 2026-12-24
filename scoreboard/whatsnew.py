@@ -13,6 +13,12 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.24.2", "Signed updates", [
+        "**Updates are signed.** The board now checks that an update really came from Floodlight Scoreboard, and refuses one that "
+        "didn't or that has been changed. There's nothing for you to do.",
+        "**If you change the code yourself**, install your zip on the Pi with *sudo scoreboard install my.zip*. It asks before "
+        "installing one that isn't ours.",
+    ]),
     ("2026.12.24.1", "The code on the board, and F1 and FPL extras free", [
         "**A code on the board** now guards the things a visitor on your Wi-Fi shouldn't do: installing a file, going back a "
         "version, restoring or downloading a backup, and setting the first PIN. Six digits light up on the panel, you type "

@@ -137,7 +137,7 @@ Either of these installs the newest release:
 - On the control page: **Health › Updates › Check for updates**, then **Install**.
 - On the Pi: `sudo scoreboard update`
 
-Every download is checked against its SHA-256 checksum, test-started with your settings and backed
+Every download is checked against its SHA-256 checksum and for our signature, test-started with your settings and backed
 up first. Your settings, logos and GIFs are kept. If the new version can't start, the previous one
 is put back by itself; `sudo scoreboard rollback` (or **Go back** on the Updates card) does it by
 hand. A zip can still be installed from the Updates card (with your PIN, or a code off the board), or on

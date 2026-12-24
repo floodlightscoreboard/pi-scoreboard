@@ -30,7 +30,7 @@ def sign(message: bytes, key_pem: str) -> bytes:
     with tempfile.TemporaryDirectory() as d:              # (the folder is this user's alone)
         key, msg = os.path.join(d, "key"), os.path.join(d, "msg")
         with os.fdopen(os.open(key, os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
-            f.write(key_pem.strip() + "\n")
+            f.write(key_pem.replace("\r", "").strip() + "\n")        # (pasted on Windows: its line ends)
         with open(msg, "wb") as f:
             f.write(message)
         r = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key, msg], capture_output=True)

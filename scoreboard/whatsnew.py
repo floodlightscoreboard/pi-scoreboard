@@ -13,6 +13,21 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.24.1", "The code on the board, and F1 and FPL extras free", [
+        "**A code on the board** now guards the things a visitor on your Wi-Fi shouldn't do: installing a file, going back a "
+        "version, restoring or downloading a backup, and setting the first PIN. Six digits light up on the panel, you type "
+        "them once, and that phone is remembered.",
+        "**Check for updates** works as before, with no code. If you have a PIN, nothing changes.",
+        "**Your calendars' private links** are hidden in Setup until a phone has typed the code or the PIN.",
+        "**FPL live banners** are free for everyone: *FPL +6 SALAH (C)* when your points go up in a live gameweek. If you've "
+        "set an FPL team they're on; the switch is in Setup, under your FPL board.",
+        "**F1 lights out** is free too: Setup › Match day, *F1: lights out*. Switched off until you choose, and ready for "
+        "Bahrain on 14 March.",
+        "**This weekend** (Premium) no longer has a line for the Grand Prix. The F1 board's weekend card shows the same race "
+        "and time.",
+        "**While You Were Out** (Premium) no longer has a page for your FPL points. The FPL board and its banners show them.",
+        "**sudo scoreboard install** puts in a zip that's on the Pi, for anyone who changes the code.",
+    ]),
     ("2026.12.23.7", "The games room", [
         "**Home \u203a Games** is new. Put in who's playing and start a game: the board keeps the score, and other phones join by "
         "scanning a code on it. Your team's live game still comes first; yours waits and carries on after.",

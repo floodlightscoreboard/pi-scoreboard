@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from typing import Optional
 
 from PIL import Image
 
@@ -135,6 +136,9 @@ def apply_preset(hw: dict, key: str, upside_down: bool = False) -> dict:
             "pixelMapperConfig": ";".join(maps)}
 
 
+OVER_BRIGHTNESS = 40                     # put_over is read there and then, even at the night-time setting
+
+
 class Display:
     """Holds the latest frame (for the web preview) and drives the panel."""
 
@@ -151,6 +155,7 @@ class Display:
         self.matrix = None
         self.canvas = None
         self._lut = None                 # colour calibration (gamma / white balance)
+        self._over: Optional[Image.Image] = None    # on the panel in place of the frame (put_over)
         self.mode = str(hw.get("panelMode") or "standard").lower()
         if not preview_only:
             self._init_matrix(panel_options(hw))
@@ -194,14 +199,30 @@ class Display:
         with self.lock:
             self.last_frame = img        # the live view on the control page shows it as designed
             self.frame_no += 1
-            if self.matrix is not None:
-                try:
-                    self.canvas.brightness = self.brightness
-                except Exception:
-                    pass
-                out = img.point(self._lut) if self._lut else img
-                self.canvas.SetImage(out, unsafe=hasattr(out.im, "getim"))
-                self.canvas = self.matrix.SwapOnVSync(self.canvas)
+            self._light()
+
+    def _light(self):
+        """The frame, or what's over it, onto the panel (with the lock held)."""
+        if self.matrix is None:
+            return
+        img = self.last_frame if self._over is None else self._over
+        try:
+            self.canvas.brightness = self.brightness if self._over is None else max(self.brightness, OVER_BRIGHTNESS)
+        except Exception:
+            pass
+        out = img.point(self._lut) if self._lut else img
+        self.canvas.SetImage(out, unsafe=hasattr(out.im, "getim"))
+        self.canvas = self.matrix.SwapOnVSync(self.canvas)
+
+    def put_over(self, img: Optional[Image.Image]):
+        """A picture on the panel itself in place of whatever the board is showing, until put_over(None), even with
+        the screen off. It never becomes last_frame, so the control page's live view doesn't have it: it's for the
+        code that proves you can see the board (panelcode.py)."""
+        with self.lock:
+            if img is None and self._over is None:
+                return
+            self._over = None if img is None else img.convert("RGB")
+            self._light()
 
     def set_calibration(self, gamma: float = 1.0, red: int = 100, green: int = 100, blue: int = 100):
         self._cal = (gamma, red, green, blue)
@@ -221,7 +242,9 @@ class Display:
             self._lut = new
             self.show(self.last_frame)
 
-    def blank(self):
+    def blank(self, stopping: bool = False):
+        if stopping:                     # nothing may be left lit once the board has gone
+            self._over = None
         self.show(Image.new("RGB", (self.width, self.height)))
 
     def set_brightness(self, value: int):

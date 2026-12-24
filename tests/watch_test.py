@@ -193,8 +193,8 @@ b.check_live()
 check("FPL: first look just remembers", not pushed)
 GW["pts"][2] = 6
 b.check_live()
-check("FPL: Salah scores -> 'FPL +6 SALAH' with your new total (premium; the free board: no banner)",
-      (pushed and pushed[-1][0] == "+6 SALAH" and pushed[-1][1] == "16 PTS") if PACK else not pushed)
+check("FPL: Salah scores -> 'FPL +6 SALAH' with your new total (free, with the pack or without)",
+      pushed and pushed[-1][0] == "+6 SALAH" and pushed[-1][1] == "16 PTS")
 d = b._data()
 cap = others.fpl_captain(b, d)
 img = next(iter(cap.frames(128, 32)))[0]

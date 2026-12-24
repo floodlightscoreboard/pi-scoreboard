@@ -121,6 +121,46 @@ with sync_playwright() as p:
               % (path, "" if not errs else " - " + "; ".join(errs)[:200], wide), not errs and wide <= 390)
         pg.close()
 
+    # The code on the board (panelcode.py), on a phone the board doesn't know: a backup asks for it, once
+    from scoreboard import panelcode
+    panelcode.secrets.randbelow = lambda n: 402917
+    ctx_ = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
+    pg = ctx_.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(BASE + "/health#backup")
+    pg.wait_for_selector("#bkdl", state="visible")
+    pg.click("#bkdl")
+    pg.wait_for_selector("#codes[open]")
+    pg.wait_for_function("document.activeElement.id === 'coden'")
+    box = pg.locator("#codes").bounding_box()
+    check("the sheet for the code opens on a phone, inside the screen (%d px wide)" % box["width"], box["x"] >= 8 and box["x"] + box["width"] <= 382
+          and box["y"] >= 0 and box["y"] + box["height"] <= 844 and app.display._over is not None)
+    SHOT(pg, "code")
+    pg.type("#coden", "111 111")
+    pg.wait_for_function("document.getElementById('codem').className === 'no'", timeout=5000)
+    check("...a wrong code says so: %r" % pg.inner_text("#codem"), "not the code" in pg.inner_text("#codem") and pg.input_value("#coden") == "")
+    SHOT(pg, "code_wrong")
+    with pg.expect_download(timeout=10000) as dl:
+        pg.type("#coden", "402917")
+    check("...the right one, with no button to press, and the backup downloads (%s)" % dl.value.suggested_filename,
+          dl.value.suggested_filename.startswith("scoreboard-backup-") and not pg.locator("#codes[open]").count() and app.display._over is None)
+    with pg.expect_download(timeout=10000) as dl:
+        pg.click("#bkdl")
+    check("...and straight away the next time", dl.value.suggested_filename.startswith("scoreboard-backup-") and not errs)
+    ctx_.close()
+    ctx_ = browser.new_context(viewport={"width": 390, "height": 844})
+    pg = ctx_.new_page()
+    pg.goto(BASE + "/health#updates")
+    pg.wait_for_timeout(500)
+    pg.set_input_files("#file", {"name": "mine.zip", "mimeType": "application/zip", "buffer": b"not a zip"})
+    pg.click("#go")
+    pg.wait_for_selector("#codes[open]")
+    pg.click("#codex")
+    pg.wait_for_timeout(400)
+    check("Cancel: nothing sent, and the button still works", pg.inner_text("#busy") == "" and pg.is_enabled("#go") and not pg.locator("#codes[open]").count())
+    ctx_.close()
+
     # Health: Check for updates answers
     pg = browser.new_page(viewport={"width": 390, "height": 844})
     pg.goto(BASE + "/health#updates")
@@ -177,9 +217,9 @@ with sync_playwright() as p:
         pg.click(".seg2.three button >> nth=1")
         pg.wait_for_selector("#toast.show")
         check("Setup: Recommended in one tap, with Undo (%s)" % pg.inner_text(".count")[:20],
-              "34 of 42" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
+              "33 of 41" in pg.inner_text(".count") and "Undo" in pg.inner_text("#toast"))
         pg.click("#toast button")
-        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 42')", timeout=5000)
+        pg.wait_for_function("document.querySelector('.count').textContent.startsWith('0 of 41')", timeout=5000)
         check("Setup: ...and undone", "tifo: true" not in open(cfg).read() and not errs)
         # Timing: share the panel or all match day, on two buttons (release 2)
         pg.click("a[href='#match/timing']")

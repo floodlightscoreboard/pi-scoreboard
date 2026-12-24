@@ -9,6 +9,7 @@ the first time a version that has it starts).
     sudo scoreboard update --beta     include pre-releases (or set updates: channel: beta)
     sudo scoreboard update --to 2026.11.18.1   a particular release, older ones included
     sudo scoreboard update --premium   install the premium pack as well (it's then kept up to date)
+    sudo scoreboard install my.zip    install a zip that's on the Pi: ours, or your own after a yes
     sudo scoreboard rollback          put back the version before the last update
     sudo scoreboard restart           restart the board
     scoreboard status                 version, running or not, the control page's address
@@ -21,7 +22,7 @@ the first time a version that has it starts).
     sudo scoreboard premium unlink    stop this board getting Premium updates (the pack stays)
 
 An update goes through the same steps as a zip sent from Health › Update (updater.install): checked
-against its SHA-256, test-compiled, backed up, test-started with your settings, and watched by the
+against its SHA-256 and its signature (signing.py), test-compiled, backed up, test-started with your settings, and watched by the
 boot guard. Your settings, GIFs and logos are never touched.
 """
 from __future__ import annotations
@@ -43,6 +44,7 @@ WRAPPER = "/usr/local/bin/scoreboard"
 
 def wrapper_text(root: str = ROOT) -> str:
     return ("#!/bin/sh\n# The Pi Floodlight Scoreboard's command (written by the board; see scoreboard/cli.py)\n"
+            "SCOREBOARD_FROM=\"$PWD\"; export SCOREBOARD_FROM\n"       # where you are: `install my.zip` means there
             "cd '%s' && exec /usr/bin/python3 -m scoreboard.cli \"$@\"\n" % root.replace("'", "'\\''"))
 
 
@@ -173,15 +175,17 @@ def cmd_update(a) -> int:
         except release.ReleaseError as e:
             print(e)
             return 2
-        ok, _ = updater.install(data, CONFIG, steps=steps)
+        ok, _ = updater.install(data, CONFIG, steps=steps, unsigned=a.unsigned)
         if not ok:
             print("The update didn't go in; the board is as it was.")
+            if a.to and not a.unsigned:
+                print("(Releases before signing began can still be installed: add --unsigned.)")
             return 1
     if do_pack:
         try:
             steps.append("Premium pack %s from %s" % (pinfo["latest"], release.source(pinfo)))
             data = release.download(pinfo["release"], steps, updater.PACK_MAX)
-            ok, _ = updater.install(data, CONFIG, steps=steps)
+            ok, _ = updater.install(data, CONFIG, steps=steps, unsigned=a.unsigned)
             if not ok:
                 print("The premium pack didn't go in; the pack is as it was.")
         except release.ReleaseError as e:
@@ -201,6 +205,52 @@ def _give_back(cfg: dict):
     problem = privs.fix_owner(cfg, ROOT)
     if problem:
         print(problem)
+
+
+def cmd_install(a) -> int:
+    """A zip that's already on the Pi. One that isn't ours is allowed here, and only here, after a yes: whoever can
+    use sudo on the Pi can change the board's files anyway."""
+    _root_or_exit("install %s" % a.file)
+    import zipfile
+    from . import signing, updater
+    path = os.path.join(os.environ.get("SCOREBOARD_FROM") or os.getcwd(), a.file)      # (a full path stays as it is)
+    try:
+        with open(path, "rb") as f:
+            data = f.read(updater.MAX_BYTES + 1)
+    except OSError as e:
+        print("Couldn't read %s: %s" % (path, e.strerror or e))
+        return 2
+    unsigned = a.unsigned
+    if not unsigned:
+        why = ""
+        try:
+            if not signing.check(data):
+                why = "This board has no signing key yet, so it can't tell whose zip this is."
+        except signing.NotSigned as e:
+            why = str(e).replace(" " + signing.HOW, "").replace(", so it wasn't installed", "")
+        except zipfile.BadZipFile:
+            pass                                  # (updater.install says so)
+        if why:
+            print(why)
+            if not sys.stdin.isatty():
+                print("If it's your own, add --unsigned.")
+                return 1
+            print("It will run with full control of the Pi. Only go on if you made it or trust whoever did.")
+            if input("Install it anyway? [y/N] ").strip().lower() not in ("y", "yes"):
+                print("Nothing changed.")
+                return 1
+            unsigned = True
+    ok, _ = updater.install(data, CONFIG, steps=_Printed(), unsigned=unsigned)
+    if not ok:
+        print("It didn't go in; the board is as it was.")
+        return 1
+    try:
+        from . import health
+        health.note_restart("updated with sudo scoreboard install")
+    except Exception:
+        pass
+    _give_back(_config())
+    return _restart()
 
 
 def cmd_run_as(a) -> int:
@@ -357,6 +407,10 @@ def main(argv=None) -> int:
     u.add_argument("-y", "--yes", action="store_true", help="don't ask first")
     u.add_argument("--premium", action="store_true", help="install the premium pack too (needs access to it)")
     u.add_argument("--no-premium", action="store_true", help="leave the premium pack as it is")
+    u.add_argument("--unsigned", action="store_true", help="allow a release from before they were signed")
+    it = sub.add_parser("install", help="install a zip that's on the Pi")
+    it.add_argument("file", help="the zip")
+    it.add_argument("--unsigned", action="store_true", help="it's your own: don't ask")
     r = sub.add_parser("rollback", help="put back the version before the last update")
     r.add_argument("-y", "--yes", action="store_true")
     sub.add_parser("restart", help="restart the board")
@@ -375,6 +429,8 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     if a.cmd == "update":
         return cmd_update(a)
+    if a.cmd == "install":
+        return cmd_install(a)
     if a.cmd == "rollback":
         return cmd_rollback(a)
     if a.cmd == "restart":

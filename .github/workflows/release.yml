@@ -50,6 +50,12 @@ jobs:
           case "$TAG" in *-beta) echo "PRE=--prerelease" >> "$GITHUB_ENV";; *) echo "PRE=" >> "$GITHUB_ENV";; esac
       - name: Build the package and its checksum
         run: python tools/make_package.py --release dist
+      # Every zip carries a signature, and boards refuse one without it (scoreboard/signing.py). It stops here if the
+      # SIGNING_KEY secret is missing or isn't the key the boards know; until a key is set up it does nothing.
+      - name: Sign it
+        run: python tools/sign_zip.py "dist/pi-scoreboard-$VER.zip"
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       - name: Release notes from What's new
         run: |
           PREV="$(gh release list --limit 20 --json tagName,isPrerelease,isDraft \

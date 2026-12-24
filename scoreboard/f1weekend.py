@@ -15,8 +15,10 @@ F1 board leads with the weekend:
    pitted on, then every driver's stints as a strip, three a frame in finishing order - red
    soft, yellow medium, white hard, green intermediate, blue wet, a gap at each stop;
 
-then the live timing tower as before. The race also gets a line on Friday evening's
-THIS WEEKEND card (the Programme).
+then the live timing tower as before.
+
+Free, and it stays free: Jolpica's and OpenF1's terms are for non-commercial use, so nothing in the Premium pack
+may use this file (tests/free_data_test.py).
 
 ESPN's F1 feed gives the running order but no session times, teams or standings, so
 these come from Jolpica (api.jolpi.ca), the free, open F1 data service that replaced
@@ -390,17 +392,3 @@ class F1Weekend:
             except Exception as e:
                 log.debug("f1 tyres: %s", e)
         return [Static(f, FRAME) for f in frames]
-
-    def programme_line(self, days) -> Optional[Tuple[str, str]]:
-        """For THIS WEEKEND: ("LAS VEGAS GP", "RACE SAT 04:00") when the race is on one of `days`."""
-        race = self.weekend()
-        if race is None:
-            return None
-        ss = sessions(race)
-        r = next((t for label, t in ss if label == "RACE"), None)
-        if r is None:
-            return None
-        local = self.ctx.clock.local(r)
-        if local.date() not in days:
-            return None
-        return short_name(race), "RACE %s %s" % (local.strftime("%a").upper(), local.strftime("%H:%M"))

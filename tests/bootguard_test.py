@@ -68,6 +68,8 @@ def free_port():
 tmp = tempfile.mkdtemp()
 board = os.path.join(tmp, "pi-scoreboard")
 copy_tree(board)
+with open(os.path.join(board, "scoreboard", "signing.py"), "a", encoding="utf-8") as f:
+    f.write("\n\nKEYS = ()\n")                      # the updates made here aren't signed (signing_test.py's are)
 with open(os.path.join(board, "config.starter.yaml"), encoding="utf-8") as f:
     starter = f.read()
 CFG = os.path.join(board, "config.yaml")

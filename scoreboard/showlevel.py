@@ -5,9 +5,9 @@
 The Premium pack's extras are all off until someone switches them on, one at a time, in a long list:
 owners bought a show and got a scoreboard. One choice now sets the lot:
 
-    Essential     none of the 42 extras: the board as it comes
-    Recommended   34 of them: the big moments, without filling every minute
-    Full show     all 42
+    Essential     none of the 41 extras: the board as it comes
+    Recommended   33 of them: the big moments, without filling every minute
+    Full show     all 41
 
 It's asked once Premium unlocks (/show), offered on Home to owners who haven't picked, and lives at
 the top of Setup › Match day and alerts. It saves the settings themselves, so any of them can still be
@@ -36,11 +36,11 @@ EXTRAS = ["celebrations.helmets"] + ["matchDay." + k for k in (
     "goalReplay", "shotMap", "kickersTee", "taleOfTheTape", "clinched", "varScreen", "stadium", "duel", "playerCards",
     "weatherEffects", "bigMoments", "titleRace", "finalDay", "recordWatch", "rivalry", "zoneLines", "roadToFinal",
     "championsReel", "scorerFacts", "stickers", "scrapbook", "yearInSport", "tableShuffle", "tifo", "tifoAlways",
-    "highlights", "breakingNews", "cupDraw", "diamond", "playoffs", "lightsOut", "pixelKits", "sinBinClock", "turningPoint",
+    "highlights", "breakingNews", "cupDraw", "diamond", "playoffs", "pixelKits", "sinBinClock", "turningPoint",
     "whileYouSlept", "deadlineDay", "whenYouWatch", "iWasThere", "seasonChart")] + ["halfTimeBoard", "display.idents"]
 FULL_ONLY = ("matchDay.weatherEffects", "matchDay.tifoAlways", "matchDay.breakingNews", "matchDay.recordWatch",
              "matchDay.scrapbook", "matchDay.deadlineDay", "display.idents", "halfTimeBoard")
-ALSO = ("matchDay.twoLegs", "matchDay.cornerScore")         # free, and off by default: on with Recommended and Full
+ALSO = ("matchDay.twoLegs", "matchDay.cornerScore", "matchDay.lightsOut")      # free, and off by default: on with Recommended and Full
 ALSO_FULL = ("matchDay.typedResults",)       # ...and with Full only
 
 LEVELS = [

@@ -135,10 +135,10 @@ class MatchDay:
         self.record_watch = cfg.get("recordWatch", False) is True and ss is not None     # W134
         self.final_day = cfg.get("finalDay", False) is True and ss is not None           # W136
         self.rivalry = cfg.get("rivalry", False) is True and ss is not None              # W138
-        # Premium, Dec 2026, off by default: the MLB diamond (W34), the cup draw (W153), F1 lights out (W101)
+        # Premium, Dec 2026, off by default: the MLB diamond (W34) and the cup draw (W153)
         self.diamond = cfg.get("diamond", False) is True and premium.module("diamond") is not None
         self.cup_draw = cfg.get("cupDraw", False) is True and premium.module("cupdraw") is not None
-        self.lights_out = cfg.get("lightsOut", False) is True and premium.module("lightsout") is not None
+        self.lights_out = cfg.get("lightsOut", False) is True            # F1 lights out (lightsout.py, W101)
         self.two_legs = cfg.get("twoLegs", False) is True                # the aggregate on second legs (legs.py, W86)
         self.zone_lines = cfg.get("zoneLines", False) is True and premium.module("zonelines") is not None      # W87
         self.road = cfg.get("roadToFinal", False) is True and premium.module("roadto") is not None       # W82, W83

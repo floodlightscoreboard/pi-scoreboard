@@ -120,15 +120,18 @@ def jcookie(r):
     return (r[2].get("Set-Cookie") or "").split(";")[0]
 
 
+# this phone has typed the code off the board before (panelcode_test.py covers that), so it may set the first PIN
+KNOWN = "sb_session=" + pin.Gate(os.path.join(tmp, "data")).new_session()
 proc = start()
 try:
     check("no PIN: the Board page opens", req("GET", "/")[0] == 200)
     check("...and Next board works without one", req("POST", "/api/next")[0] == 200)
     st = json.loads(req("GET", "/api/whatsnew")[1])
     check("What's new answers (version %s)" % st["version"], st["version"] == version())
-    r = req("POST", "/api/pin/set", {"pin": "12"})
+    check("a phone the board doesn't know can't set the PIN", req("POST", "/api/pin/set", {"pin": "2468"})[0] == 403)
+    r = req("POST", "/api/pin/set", {"pin": "12"}, cookie=KNOWN)
     check("a 2-digit PIN is refused", r[0] == 400)
-    r = req("POST", "/api/pin/set", {"pin": "2468"})
+    r = req("POST", "/api/pin/set", {"pin": "2468"}, cookie=KNOWN)
     me = jcookie(r)
     check("PIN set; this device stays in", r[0] == 200 and me.startswith("sb_session=") and "HttpOnly" in r[2]["Set-Cookie"])
     with open(cfg_path) as f:

@@ -3,7 +3,7 @@
 """Install an update from the zip file I send you, straight from the control page.
 
 What happens (each step is shown under Health › Updates as it happens):
-  1. the zip is checked: it must be a pi-scoreboard package, with no odd paths
+  1. the zip is checked: it must be signed by us (signing.py) and be a pi-scoreboard package, with no odd paths
   2. the current version is backed up to data/backups (the last 3 are kept)
   3. the new files are unpacked to a staging folder and test-compiled
   4. they're copied over the old ones - config.yaml, data/, your GIFs and your
@@ -28,6 +28,7 @@ import time
 import zipfile
 from typing import List, Optional, Tuple
 
+from . import signing
 from .version import ROOT, version
 
 log = logging.getLogger(__name__)
@@ -75,7 +76,8 @@ def _members(zf: zipfile.ZipFile) -> Tuple[str, List[zipfile.ZipInfo]]:
         total += info.file_size
         if total > MAX_BYTES:
             raise ValueError("zip is too large")
-        out.append(info)
+        if rel not in (signing.LIST, signing.SIG):       # (they're about the zip, not part of the board)
+            out.append(info)
     return prefix, out
 
 
@@ -149,11 +151,26 @@ def _restore_zip(path: str, steps: List[str]):
 LOCK = os.path.join(DATA, "update.lock")
 
 
-def install(data: bytes, config_path: str, steps: Optional[List[str]] = None) -> Tuple[bool, List[str]]:
+def install(data: bytes, config_path: str, steps: Optional[List[str]] = None,
+            unsigned: bool = False) -> Tuple[bool, List[str]]:
     """Install an update zip. Returns (ok, steps). On failure nothing is left changed. Pass `steps` to watch
     them as they happen (Health shows them while the update runs). One at a time: the Update page and
-    `sudo scoreboard update` share a lock."""
+    `sudo scoreboard update` share a lock. A zip that isn't signed by us is refused (signing.py); `unsigned`
+    lets one in, and only the command on the Pi can ask for that."""
     steps = [] if steps is None else steps
+    if not unsigned:
+        try:
+            if signing.check(data):
+                steps.append("Signed by Floodlight Scoreboard")
+        except signing.NotSigned as e:
+            log.warning("update refused: %s", e)
+            return False, steps + [str(e), "Nothing was changed."]
+        except zipfile.BadZipFile:
+            pass                                       # (not a zip at all: _install says so)
+        except Exception as e:                         # anything odd about the zip is a no, never a yes
+            log.warning("update refused: the signature couldn't be checked: %s", e)
+            return False, steps + ["This zip's signature couldn't be checked, so it wasn't installed.",
+                                   "Nothing was changed."]
     try:
         import fcntl
         os.makedirs(DATA, exist_ok=True)
@@ -287,7 +304,7 @@ def restart(app=None, delay: float = 1.5, reboot: bool = False):
             app.stopping = True
             app.wake.set()
             try:
-                app.display.blank()
+                app.display.blank(stopping=True)
             except Exception:
                 pass
         logging.shutdown()
@@ -356,7 +373,8 @@ def install_pack(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool,
         total += info.file_size
         if total > PACK_MAX:
             return False, steps + ["The pack is too large. Nothing was changed."]
-        members.append((rel, info))
+        if rel not in (signing.LIST, signing.SIG):
+            members.append((rel, info))
     steps.append("Checked the premium pack: version %s, %d files" % (new_version, len(members)))
     stage = PACK_DIR + ".new"
     old = PACK_DIR + ".old"

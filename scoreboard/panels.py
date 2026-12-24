@@ -169,11 +169,11 @@ class Compositor:
                 if not (self._full or self._blank):
                     self._push()
 
-    def blank(self):
+    def blank(self, stopping: bool = False):
         with self._lock:
             self._blank, self._full = True, False
             self.last_frame = Image.new("RGB", (self.width, self.height))
-            self.inner.blank()
+            self.inner.blank(stopping)
 
 
 def wrap(display, cfg: dict):

@@ -812,7 +812,6 @@ PREMIUM_PATHS = {
     "matchDay.whileYouSlept": "slept", "matchDay.deadlineDay": "deadline",
     "matchDay.whenYouWatch": "yourgames", "matchDay.iWasThere": "yourgames", "matchDay.seasonChart": "seasonchart",
     "matchDay.roadToFinal": "premfinal", "matchDay.championsReel": "almanac",
-    "matchDay.lightsOut": "lightsout", "matchDay.lightsOutAfter": "lightsout",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 
@@ -894,6 +893,21 @@ def describe(cfg: dict, live: Optional[dict] = None) -> dict:
     return {"sections": sections, "boards": boards, "groups": groups, "undo": boardlist.undo_title(), "show": show,
             "premium": {"installed": premium.installed(),
                         "labels": {f["key"]: f["label"] for f in premium.FEATURES}}}
+
+
+# Settings whose values are secrets: a device the board doesn't know sees that they're there, not what they are,
+# and can't change them (panelcode.py).
+NEEDS_CODE = ("calendars",)
+
+
+def hide_private(d: dict) -> dict:
+    """describe()'s answer for a device that hasn't typed the code or the PIN: no private calendar links."""
+    for b in d["boards"]:
+        for f in b["fields"]:
+            if f["path"][-1] in NEEDS_CODE:
+                f["hidden"] = len(f["value"]) if isinstance(f["value"], list) else int(bool(f["value"]))
+                f["value"] = []
+    return d
 
 
 def _onoff(v) -> str:

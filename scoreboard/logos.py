@@ -72,6 +72,10 @@ def tidy_seen(seen: Dict[str, dict]) -> Dict[str, dict]:
     return {k: v for k, v in seen.items() if v.get("id") or (v.get("league"), v.get("abbr")) not in with_id}
 
 
+class NotYet(Exception):
+    """A picture the panel's own thread asked for that isn't on the Pi yet: it's being fetched in the background."""
+
+
 class LogoStore:
     NOT_CRESTS = ("league", "spotify")
 
@@ -142,6 +146,9 @@ class LogoStore:
                 pass
         if os.path.exists(miss) and time.time() - os.path.getmtime(miss) < 86400:
             return None  # retry missing logos once a day
+        if getattr(self.http, "_on_display", lambda: False)():
+            self.http.later("logo " + url, lambda: self._download(url, quiet))     # drawn without it this once
+            raise NotYet(url)
         data = self.http.get_bytes(url, quiet=quiet)
         if not data:
             open(miss, "w").close()
@@ -388,6 +395,17 @@ class LogoStore:
             if key in self._mem:
                 self._mem.move_to_end(key)
                 return self._mem[key]
+        try:
+            out = self._draw(url, size, league, abbr, team_id, style, asked, crest, name)
+        except NotYet:                    # on its way: not kept, so the next time it's drawn it's there
+            return None
+        with self._lock:
+            self._mem[key] = out
+            while len(self._mem) > MEM_MAX:
+                self._mem.popitem(last=False)          # the one drawn longest ago
+        return out
+
+    def _draw(self, url, size, league: str, abbr: str, team_id: str, style: str, asked, crest: bool, name: str):
         out = None
         if crest:
             self._remember(url, league, abbr, team_id, name)
@@ -405,8 +423,4 @@ class LogoStore:
                         self._warned.add(url)
                         log.warning("crest %s drawn the old way: %s", url, e)
                     out = crispmod.smooth(src, size[0], size[1])
-        with self._lock:
-            self._mem[key] = out
-            while len(self._mem) > MEM_MAX:
-                self._mem.popitem(last=False)          # the one drawn longest ago
         return out

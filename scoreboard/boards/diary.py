@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 
 FETCH_EVERY = 900.0          # seconds
 RETRY_AFTER = 1800.0         # after a failure
+HEALTH_NAME = "Your calendars"             # what Health calls them: the addresses are private
 MAX_BYTES = 6 * 1024 * 1024
 PER_PAGE = 3
 CAL_COLOURS = ("CAL_1", "CAL_2", "CAL_3", "CAL_4", "CAL_5")
@@ -116,12 +117,15 @@ class DiaryBoard(Board):
                 raise ConnectionError("offline")
             return data
         http.sent(url)
-        r = http.session.get(url, timeout=(5, 20), stream=True)
-        r.raise_for_status()
-        body = r.raw.read(MAX_BYTES + 1, decode_content=True)
-        if len(body) > MAX_BYTES:
-            raise ValueError("calendar too big")
-        return body.decode("utf-8", "replace")
+
+        def ask():
+            r = http.session.get(url, timeout=(5, 20), stream=True)
+            r.raise_for_status()
+            body = r.raw.read(MAX_BYTES + 1, decode_content=True)
+            if len(body) > MAX_BYTES:
+                raise ValueError("calendar too big")
+            return body.decode("utf-8", "replace")
+        return http.heard(HEALTH_NAME, ask)          # (never the address: it's private)
 
     def upcoming(self, now: Optional[datetime] = None) -> List[Tuple[int, ics.Occurrence]]:
         """(calendar, event) from now to the end of tomorrow (or today), in order."""

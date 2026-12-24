@@ -167,7 +167,7 @@ def _pack_starting(root):
     rec["last_restore"] = {"at": time.time(), "bad": "Premium %s" % bad, "good": now, "ok": ok, "text": msg,
                            "crash": _crash(root, note)}
     _write(boot, rec)
-    _clear_pack(root)
+    _clear_pack(root, keep_old=not ok)       # (putting it back failed: the copy is still the only way back)
     _say(msg)
     return msg
 
@@ -254,14 +254,15 @@ def _clear(root):
         pass
 
 
-def _clear_pack(root):
+def _clear_pack(root, keep_old=False):
     """The pack's note, and the pack kept in case (it's either been put back or isn't needed any more)."""
     path, _, old = _pack_paths(root)
     try:
         os.remove(path)
     except OSError:
         pass
-    shutil.rmtree(old, ignore_errors=True)
+    if not keep_old:
+        shutil.rmtree(old, ignore_errors=True)
 
 
 def _say(msg):

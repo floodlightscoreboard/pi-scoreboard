@@ -161,6 +161,8 @@ class Game:
     agg: dict = field(default_factory=dict)           # a second leg: {"home", "away": the aggregate, "through": id} (_agg)
     round: str = ""                                    # football: ESPN's round, e.g. "promotion-semifinals", "final"
     series: dict = field(default_factory=dict)        # US playoffs: {"best": 7, "wins": {team id: n}} (_series)
+    called_off: bool = False                           # abandoned, postponed, suspended or cancelled: not a result (_off)
+    women: bool = False                                # a women's competition or side (touchline.py)
 
     def last_play(self, team_id: str, plays: Optional[List[dict]] = None) -> Optional[dict]:
         """Most recent score by this team (goal, try, kick)."""
@@ -412,7 +414,8 @@ def _lineups(data: dict, sport: str) -> dict:
                 place = int(p.get("formationPlace") or 0)
             except (TypeError, ValueError):
                 place = 0
-            players.append({"jersey": jersey, "name": name.upper(), "captain": bool(p.get("captain")),
+            players.append({"jersey": jersey, "name": name.upper(), "id": str(a.get("id") or ""),
+                            "captain": bool(p.get("captain")),
                             "starter": bool(p.get("starter")),
                             "pos": str(pos.get("abbreviation") or "") if isinstance(pos, dict) else "",
                             "place": place})
@@ -591,7 +594,18 @@ def _game(ev: dict) -> Optional[Game]:
         series=_series(comp),
         agg=_agg(comp, home, away),
         round=str(((ev.get("season") or {}).get("slug") if isinstance(ev.get("season"), dict) else "") or "").lower(),
+        called_off=_off(stype),
     )
+
+
+_OFF = re.compile(r"abandon|postpon|suspend|cancell?ed", re.I)
+
+
+def _off(stype: dict) -> bool:
+    """The game was stopped or never played: ESPN gives it the state "post", like a finished one, with the score as it
+    stood. (Read from the kind of status it is; a delayed game isn't one: it's still on.)"""
+    return stype.get("state") == "post" and any(_OFF.search(str(stype.get(k) or "")) for k in
+                                                 ("name", "description", "detail", "shortDetail"))
 
 
 _ADVANCE = re.compile(r"([^·]+?)\s+(?:advance|advances|advanced|win|wins)\b", re.I)

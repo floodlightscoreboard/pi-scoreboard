@@ -140,7 +140,8 @@ def latest(cfg: Optional[dict], board_version: Optional[str] = None, channel: st
         body = {}
     try:
         from . import membership
-        membership.note(r.status_code if r.status_code in (200, 401, 402) else 0, str(body.get("message") or ""))
+        membership.note(r.status_code if r.status_code in (200, 401, 402) else 0, str(body.get("message") or ""),
+                        str(body.get("owner_note") or "")[:400])
     except Exception as e:
         log.debug("membership: %s", e)
     if r.status_code == 401:
@@ -149,6 +150,8 @@ def latest(cfg: Optional[dict], board_version: Optional[str] = None, channel: st
         raise LicenceError(body.get("message") or "The Premium membership for this board isn't active.")
     if r.status_code == 404:
         raise LicenceError(body.get("message") or "No premium pack has been published yet.")
+    if r.status_code >= 500:                 # (a fault at the server's end, never "your membership has ended")
+        raise LicenceError(body.get("message") or "The licence server has a problem just now. Try again later.")
     if r.status_code != 200 or not body.get("version") or not body.get("url") or not body.get("sha256"):
         raise LicenceError("The licence server's answer couldn't be read.")
     return body

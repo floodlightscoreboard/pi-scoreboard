@@ -44,6 +44,7 @@ class Scorer:
     name: str          # HAALAND
     goals: int
     team: Team
+    id: str = ""       # ESPN's number for the player, the same one as on the team sheets
 
 
 def _https(ref: str) -> str:
@@ -119,7 +120,7 @@ class Scorers:
                         alt_color=str(t.get("alternateColor") or ""))
             pos = "=" if last == goals else str(len(out) + 1)
             last = goals
-            out.append(Scorer(pos, _surname(a), goals, team))
+            out.append(Scorer(pos, _surname(a), goals, team, str(a.get("id") or "")))
         if out or cat is not None:
             with self._lock:
                 self._have[lg.espn] = (time.monotonic(), out)

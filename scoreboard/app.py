@@ -19,6 +19,7 @@ from .celebrate import Celebrations
 from .cron import Schedule
 from .display import Display
 from .espn import ESPN
+from .faults import fault
 from .logos import LogoStore
 from .matchdetail import MatchDetail
 from .matchday import MatchDay
@@ -130,11 +131,10 @@ class Context:
         return time.time() < self.spoiler_until
 
     def set_spoiler(self, seconds: float):
-        import json
+        from . import statefile
         self.spoiler_until = time.time() + seconds if seconds > 0 else 0.0
         try:
-            with open(self._spoiler_file, "w", encoding="utf-8") as f:
-                json.dump({"until": self.spoiler_until}, f)
+            statefile.save(self._spoiler_file, {"until": self.spoiler_until})
         except OSError:
             pass
         if seconds > 0:
@@ -1288,7 +1288,7 @@ class App:
             try:
                 hit = self.ctx.matchday.current()
             except Exception as e:
-                log.debug("auto mode: %s", e)
+                fault(log, "auto mode", e)
                 hit = None
             if hit is not None:
                 fx = hit[1]
@@ -1309,7 +1309,7 @@ class App:
         try:
             self._auto_mode()
         except Exception as e:
-            log.debug("auto mode: %s", e)
+            fault(log, "auto mode", e)
         pr = self.ctx.profiles
         self.ctx.alerts.enabled = bool(pr.setting("alerts", base["alerts"]))
         self.ctx.director.enabled = bool(pr.setting("director", base["director"]))
@@ -1324,11 +1324,21 @@ class App:
         return ok
 
     def recordable(self) -> list:
-        """Your teams' games today and coming up, to mark as recorded (cached a minute)."""
-        mono = time.monotonic()
+        """Your teams' games today and coming up, to mark as recorded. Worked out once a minute, in the background: the
+        control page asks every two seconds, and on a board that's just started ESPN could take 20 to answer."""
         hit = getattr(self, "_recordable", None)
-        if hit and mono - hit[0] < 60:
+        if hit and time.monotonic() - hit[0] < 60:
             return hit[1]
+        if self.ctx.http.override is not None:               # (a pretend feed: nothing to wait for)
+            return self._find_recordable()
+        t = getattr(self, "_recordable_job", None)
+        if t is None or not t.is_alive():
+            self._recordable_job = threading.Thread(target=self._find_recordable, daemon=True, name="recordable")
+            self._recordable_job.start()
+        return hit[1] if hit else []
+
+    def _find_recordable(self) -> list:
+        mono = time.monotonic()
         out, seen = [], set()
         favs = list(getattr(self, "_mine", None) or self.ctx.tvsync.favs)
         now = self.ctx.clock.now()
@@ -1349,7 +1359,7 @@ class App:
                     if favs and g.involves(favs):
                         cands.append((g, key, lg))
         except Exception as e:
-            log.debug("recordable: %s", e)
+            fault(log, "recordable", e)
         for g, key, lg in cands:
             if g.id in seen:
                 continue
@@ -1377,7 +1387,7 @@ class App:
             if r is None and urgent is not None and not matchday:
                 r = urgent(just_shown)
         except Exception as e:
-            log.debug("director spot: %s", e)
+            fault(log, "director spot", e)
             return False
         if r is None or self.wake.is_set():
             return False
@@ -1395,7 +1405,7 @@ class App:
         try:
             scenes = board.fresh(make, " (Director spot)")
         except Exception as e:
-            log.debug("director spot: %s", e)
+            fault(log, "director spot", e)
             return False
         self.current = "director: " + r.label
         d.shown(g, secs, "cut_in" if cut_in else "spot", r)
@@ -1421,7 +1431,7 @@ class App:
             try:
                 due = getattr(self, "_%s_due" % k)()
             except Exception as e:
-                log.debug("%s due: %s", k, e)
+                fault(log, "%s due" % k, e)
                 due = False
             if due:
                 waiting.setdefault(k, now)
@@ -1453,7 +1463,7 @@ class App:
                 return False
             sc = off.scene(self.display.width, self.display.height)
         except Exception as e:
-            log.debug("offline card: %s", e)
+            fault(log, "offline card", e)
             return False
         if sc is None:
             return False
@@ -1516,7 +1526,7 @@ class App:
             try:
                 out += [(b, g) for g in b.fav_live() if guests is None or guests.theirs(g) is None]
             except Exception as e:
-                log.debug("live check %s: %s", b.name, e)
+                fault(log, "live check %s" % b.name, e)
         return out
 
     def _all_half_time(self, live=None) -> bool:
@@ -1648,7 +1658,7 @@ class App:
         try:
             seq = w.frames(self.display.width, self.display.height)
         except Exception as e:
-            log.debug("warnings card: %s", e)
+            fault(log, "warnings card", e)
             return False
         if not seq:
             return False
@@ -1699,7 +1709,7 @@ class App:
             seq = premium.module("idents").frames(variant, self.display.width, self.display.height, sub.upper(),
                                                   colour)
         except Exception as e:
-            log.debug("ident: %s", e)
+            fault(log, "ident", e)
             return False
         self._ident_hour = (now.date(), now.hour)
         if not seq:
@@ -1736,7 +1746,7 @@ class App:
         try:
             seq = cd.frames(self.ctx, tie, self.display.width, self.display.height, rivals)
         except Exception as e:
-            log.debug("cup draw: %s", e)
+            fault(log, "cup draw", e)
             return False
         first = not tie.get("revealed")
         w.shown(tie)
@@ -2154,7 +2164,7 @@ class App:
         try:
             plan = self._lights_plan(lo, md)
         except Exception as e:
-            log.debug("lights out: %s", e)
+            fault(log, "lights out", e)
             return
         if not plan:
             return
@@ -2301,7 +2311,7 @@ class App:
         try:
             seq = self.ctx.bigevents.next_frames(self.display.width, self.display.height)
         except Exception as e:
-            log.debug("big events: %s", e)
+            fault(log, "big events", e)
             return False
         if not seq:
             return False
@@ -2321,7 +2331,7 @@ class App:
         try:
             seq = self.ctx.onthisday.next_frames(self.display.width, self.display.height)
         except Exception as e:
-            log.debug("on this day: %s", e)
+            fault(log, "on this day", e)
             return False
         if not seq:
             return False
@@ -2347,7 +2357,7 @@ class App:
         try:
             seq = bins.frames(due[0], due[1], due[2], b.out_by, self.display.width, self.display.height)
         except Exception as e:
-            log.debug("bins card: %s", e)
+            fault(log, "bins card", e)
             return False
         b.shown(time.monotonic())
         names = " + ".join(x.name.lower() for x in due[2])
@@ -2372,7 +2382,7 @@ class App:
         try:
             sc = Static(membership.card(self.display.width, self.display.height), membership.CARD_TIME)
         except Exception as e:
-            log.debug("paused card: %s", e)
+            fault(log, "paused card", e)
             return False
         membership.shown()
         self.play([sc], transition=True, why=("paused", "premium updates paused", "premium", "between boards"))
@@ -2408,7 +2418,7 @@ class App:
             try:
                 sb = b._scoreboard()
             except Exception as e:
-                log.debug("half-time board %s: %s", b.name, e)
+                fault(log, "half-time board %s" % b.name, e)
                 continue
             if not sb.ok:
                 continue
@@ -2525,7 +2535,7 @@ class App:
             try:
                 scenes = board.fresh(make, " (break)")
             except Exception as e:
-                log.debug("break %s: %s", board.name, e)
+                fault(log, "break %s" % board.name, e)
                 continue
             d.shown(g, secs, "break", r)
             shown = True
@@ -2691,7 +2701,7 @@ class App:
         try:
             m = al.spot(self.ctx.spoiler())
         except Exception as e:
-            log.debug("almanac spot: %s", e)
+            fault(log, "almanac spot", e)
             return False
         if m is None:
             return False
@@ -2875,41 +2885,41 @@ class App:
         try:
             self.ctx.kickoffs.save()
         except Exception as e:
-            log.debug("kick-offs: %s", e)
+            fault(log, "kick-offs", e)
         try:
             from . import membership
             membership.tick(lambda: self.cfg)        # the daily look at the Premium membership
         except Exception as e:
-            log.debug("membership: %s", e)
+            fault(log, "membership", e)
         try:
             self._cupdraw_tick()                     # the cup draw (W153): a background look at your cups
         except Exception as e:
-            log.debug("cup draw: %s", e)
+            fault(log, "cup draw", e)
         try:
             self._road_tick()                        # the road to the Prem final (W82)
         except Exception as e:
-            log.debug("road to the final: %s", e)
+            fault(log, "road to the final", e)
         try:
             self._extras_tick()                      # late scorers' stickers, breaking news (W89, W160)
         except Exception as e:
-            log.debug("match extras: %s", e)
+            fault(log, "match extras", e)
         try:
             self._playoffs_tick()                    # the NBA and NHL playoffs (W74-W79)
         except Exception as e:
-            log.debug("playoffs: %s", e)
+            fault(log, "playoffs", e)
         if self.screen_on():
             try:
                 self._lines_tick()                   # a promotion or relegation line flips (W87)
             except Exception as e:
-                log.debug("zone lines: %s", e)
+                fault(log, "zone lines", e)
             try:
                 self._new_year()
             except Exception as e:
-                log.debug("new year: %s", e)
+                fault(log, "new year", e)
             try:
                 self._lights_out()                   # F1 lights out (W101)
             except Exception as e:
-                log.debug("lights out: %s", e)
+                fault(log, "lights out", e)
             try:
                 hl = premium.module("highlights")    # your highlights show, at night (release 2)
                 if hl is not None and getattr(self.ctx.matchday, "highlights", False):
@@ -2923,18 +2933,18 @@ class App:
             try:
                 self.ctx.recorder.poll()                     # record your games' feeds (audit P0.2)
             except Exception as e:
-                log.debug("recorder: %s", e)
+                fault(log, "recorder", e)
             for name in ("wxwarn", "onthisday"):              # warnings and floods (W57), on this day (W65)
                 try:
                     getattr(self.ctx, name).tick()
                 except Exception as e:
-                    log.debug("%s: %s", name, e)
+                    fault(log, name, e)
             for b in list(self.boards):                      # your calendar: fetch and remind (W59)
                 if getattr(b, "kind", "") == "calendar" and b.enabled:
                     try:
                         b.tick()
                     except Exception as e:
-                        log.debug("calendar: %s", e)
+                        fault(log, "calendar", e)
             if time.monotonic() - last_fpl >= 60:            # FPL points as they come in
                 last_fpl = time.monotonic()
                 for b in list(self.boards):
@@ -2942,16 +2952,16 @@ class App:
                         try:
                             b.check_live()
                         except Exception as e:
-                            log.debug("fpl live: %s", e)
+                            fault(log, "fpl live", e)
             try:
                 if self.ctx.almanac is not None:
                     self.ctx.almanac.catch_up()                   # the last few months, a day at a time
             except Exception as e:
-                log.debug("almanac catch-up: %s", e)
+                fault(log, "almanac catch-up", e)
             try:
                 self.ctx.results.step()                       # tables worked out from results (audit P0.7)
             except Exception as e:
-                log.debug("results: %s", e)
+                fault(log, "results", e)
         if time.monotonic() - last_forget > 3600:
             last_forget = time.monotonic()
             self.ctx.events.forget()
@@ -2959,7 +2969,7 @@ class App:
                 from . import tidy
                 tidy.run(self)                       # the small per-game memories, kept small
             except Exception as e:
-                log.debug("tidy: %s", e)
+                fault(log, "tidy", e)
             if self.ctx.almanac is not None:
                 self.ctx.almanac.prune()
         return last_forget, last_fpl
@@ -3074,7 +3084,7 @@ class App:
         try:
             br = self._break()
         except Exception as e:
-            log.debug("half time: %s", e)
+            fault(log, "half time", e)
             br = None
         if br is not None:
             return self._break_due(br[0])        # between its visits the panel is your boards'
@@ -3262,7 +3272,7 @@ class App:
                         self.ctx.flight.mark("skip", item.name, "the Director: nothing live, nothing new (match day)")
                         continue
                 except Exception as e:
-                    log.debug("director: %s", e)
+                    fault(log, "director", e)
                 self.current = item.name + " (" + label + ")"
                 sc = item.safe_scenes()
                 if sc:
@@ -3441,7 +3451,7 @@ class App:
                     self.ctx.flight.mark("skip", board.name, "the Director: nothing live, nothing new")
                     continue              # the Director: nothing live, nothing new - every other time
             except Exception as e:
-                log.debug("director: %s", e)
+                fault(log, "director", e)
             nxt = next((b for b in rotation[idx + 1:] if b.enabled), None)
             self._prefetch(nxt)
             for b in between:
@@ -3477,12 +3487,12 @@ class App:
             _d.set_occasion(_d.floodlight() and self.ctx.occasions is not None
                             and self.ctx.occasions.active() is not None)
         except Exception as e:
-            log.debug("occasions: %s", e)
+            fault(log, "occasions", e)
         try:
             from . import design as _d
             _d.set_team_theme(self._team_theme())
         except Exception as e:
-            log.debug("team theme: %s", e)
+            fault(log, "team theme", e)
         if not shown_anything:
             # nothing to show at all (e.g. network down on first boot)
             self.current = "(nothing to show)"
@@ -3508,7 +3518,7 @@ class App:
                 try:
                     games = b.live_others()
                 except Exception as e:
-                    log.debug("live round %s: %s", b.name, e)
+                    fault(log, "live round %s" % b.name, e)
                 if games and all(d.stale(g) for g in games):
                     # the ledger: every game here was shown in the last 10 minutes, by any path,
                     # and nothing has changed since (the guardrail's "nothing repeats without news")

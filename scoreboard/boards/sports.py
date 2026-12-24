@@ -367,7 +367,7 @@ class LeagueBoard(Board):
             tl = getattr(self.ctx, "touchline", None)
             if tl is not None and new_card and not hide:       # the sub board, added time, the crowd (W01/W02/W04)
                 try:
-                    out.extend(tl.scenes(g, self.lg.sport, summ, self.live_favs, tv, hide, self.width))
+                    out.extend(tl.scenes(g, self.lg.sport, summ, self.live_favs, tv, hide, self.width, self.key))
                 except Exception as e:
                     log.debug("touchline %s: %s", g.id, e)
             if new_card and not hide and self.lg.sport == "rugby" and getattr(mday, "bin_clock", False):     # W131 (Premium)

@@ -13,6 +13,19 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.24.4", "Right facts, and a tidier board", [
+        "**Facts put right** (Premium): What if? no longer says CHAMPIONS while an unbeaten side can still catch you with its Grand Slam "
+        "bonus. An abandoned game doesn't count in As It Stands. Two players with the same surname don't both get the goals. NHL "
+        "records show overtime losses.",
+        "**TV Sync** (Premium) holds back red cards and substitutions at half time and in added time too, not just goals and tries.",
+        "**Breaking news** (Premium) only shows your own club's: another United or City doesn't count, and neither does talk of a move.",
+        "**The panel doesn't stop** to fetch a new crest or ask Spotify what's playing. Both arrive in the background.",
+        "**Health says more:** when your calendars, weather warnings or flood warnings stop answering, when a feature has gone wrong and "
+        "been left out, and when the SD card is nearly full.",
+        "**Setup** waits for the board to restart and tells you why, and reminds you if you typed a town but didn't pick it.",
+        "**The Almanac** (Premium) asks for the code on the board before deleting or importing, if you have no PIN.",
+        "**The control page opens straight away** after a restart, and a week without internet no longer clears the scores it has kept.",
+    ]),
     ("2026.12.24.3", "Safer updates, and a better lock", [
         "**An update that freezes is undone by itself.** The board already went back to the old version if a new one fell over. Now it "
         "does if the new one gets stuck too, and it looks after Premium updates the same way.",

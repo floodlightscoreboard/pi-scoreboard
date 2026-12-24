@@ -584,7 +584,7 @@ def series_state(g) -> Optional[dict]:
     now = {g.home.id: int(wins[g.home.id]), g.away.id: int(wins[g.away.id])}
     total = sum(now.values())
     n = game_no(getattr(g, "note", "")) or (total if g.state == "post" else total + 1)
-    ahead = _leader(g)
+    ahead = "" if getattr(g, "called_off", False) else _leader(g)       # (a suspended game has no winner yet)
     before = dict(now)
     if total >= n and ahead and before[ahead] > 0:       # this game is in ESPN's count already
         before[ahead] -= 1

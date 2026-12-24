@@ -37,7 +37,8 @@ LOCAL_ENDINGS = (".local", ".localhost", ".lan", ".home", ".home.arpa", ".intern
 NEEDS_CODE = {"/api/update": "Installing a file", "/api/update/restore": "Going back a version",
               "/api/backup/restore": "Restoring a backup", "/api/pin/set": "Setting a PIN",
               "/api/restart": "Restarting the board", "/api/reboot": "Restarting the Pi",
-              "/api/premium/unlink": "Unlinking Premium", "/api/recorder/delete": "Deleting a recording"}
+              "/api/premium/unlink": "Unlinking Premium", "/api/recorder/delete": "Deleting a recording",
+              "/api/almanac/forget": "Deleting from the Almanac", "/api/almanac/import": "Importing into the Almanac"}
 
 
 def local_host(host: str, allowed=()) -> bool:

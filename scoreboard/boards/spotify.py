@@ -10,7 +10,7 @@ import threading
 import time
 from typing import List, Optional
 
-from .. import design, fonts, render, style
+from .. import design, fonts, render, statefile, style
 from ..config import duration
 from ..scenes import Live, Scene
 from .base import Board
@@ -19,6 +19,8 @@ log = logging.getLogger(__name__)
 
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 NOW_URL = "https://api.spotify.com/v1/me/player/currently-playing"
+HELD = 90.0                               # what's playing is shown from memory for this long, not longer
+MOMENT = 1.0                              # ...and the panel waits this long for an answer, at most
 
 
 class SpotifyBoard(Board):
@@ -33,6 +35,8 @@ class SpotifyBoard(Board):
         self._expires = 0.0
         self._now = None
         self._fetched = 0.0
+        self._done = -1e9                 # ...and when the last answer came
+        self._wait = 0.0                  # not asked again before this (Spotify said "too many")
         self._lock = threading.Lock()
         self._warned = False
 
@@ -62,14 +66,28 @@ class SpotifyBoard(Board):
         self._expires = time.time() + float(res.get("expires_in", 3600))
         if res.get("refresh_token") and res["refresh_token"] != c["refresh_token"]:
             c["refresh_token"] = res["refresh_token"]
-            with open(self.token_file, "w") as f:
-                json.dump(c, f)
+            statefile.save(self.token_file, c)
         return self._access
 
     # ------------------------------------------------------------- data
     def now_playing(self) -> Optional[dict]:
+        """What's on now. The panel doesn't wait for Spotify: it shows what's held, if that's recent, and asks for the
+        next in the background. (The board is asked for it just before its turn anyway: prefetch.) With nothing recent
+        it gives the answer a moment to come, then leaves the board out until its next turn."""
+        if not getattr(self.ctx.http, "_on_display", lambda: False)():
+            return self._ask()
+        age = time.monotonic() - self._done
+        if age >= self.poll:
+            was = self._done
+            self.ctx.http.later("spotify", self._ask)
+            end = time.monotonic() + (MOMENT if age >= HELD else 0.0)
+            while self._done == was and time.monotonic() < end:
+                time.sleep(0.02)
+        return self._now if time.monotonic() - self._done < HELD else None
+
+    def _ask(self) -> Optional[dict]:
         with self._lock:
-            if time.monotonic() - self._fetched < self.poll:
+            if time.monotonic() - self._fetched < self.poll or time.monotonic() < self._wait:
                 return self._now
             self._fetched = time.monotonic()
             tok = self._token()
@@ -79,8 +97,16 @@ class SpotifyBoard(Board):
             try:
                 r = self.ctx.http.session.get(NOW_URL, headers={"Authorization": "Bearer " + tok},
                                               timeout=self.ctx.http.timeout)
-                self.ctx.http.note(NOW_URL, r.status_code < 500, "HTTP %d" % r.status_code)
-                if r.status_code == 204 or not r.content:
+                self.ctx.http.note(NOW_URL, r.status_code < 400 or r.status_code == 401, "HTTP %d" % r.status_code, down=False)
+                if r.status_code == 429:                     # asked to slow down: for as long as it says
+                    try:
+                        secs = float(r.headers.get("Retry-After") or 60)
+                    except ValueError:
+                        secs = 60.0
+                    self._wait = time.monotonic() + max(self.poll, min(3600.0, secs))
+                    self._now = None
+                    log.warning("Spotify asked us to slow down: trying again in %d s", round(self._wait - time.monotonic()))
+                elif r.status_code == 204 or not r.content:
                     self._now = None
                 elif r.status_code == 401:
                     self._access = None
@@ -90,6 +116,7 @@ class SpotifyBoard(Board):
                     self._now = self._parse(r.json())
             except Exception as e:
                 log.warning("spotify: %s", e)
+            self._done = time.monotonic()
             return self._now
 
     @staticmethod

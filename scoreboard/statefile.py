@@ -10,11 +10,13 @@ phone (code review, 16 Nov 2026: 31 of 148 damaged files stopped it).
 
     d = statefile.read(path)            # a dict, or {} - never an exception
     rows = statefile.dicts(d.get("x"))  # only the entries that are dicts
+    statefile.save(path, d)             # written beside it and swapped in, so a power cut leaves the old one or the new
 """
 from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Any, Dict, List
 
 log = logging.getLogger(__name__)
@@ -38,6 +40,31 @@ def read(path: str, want: type = dict) -> Any:
             log.warning("%s isn't what the board saved (%s) - starting it afresh", path, type(d).__name__)
         return want()
     return d
+
+
+def write(path: str, text: str) -> None:
+    """Text into a file, whole or not at all: never half of it, and never none. Keeps who may read it."""
+    tmp = path + ".tmp"
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    try:
+        old = os.stat(path)
+    except OSError:
+        old = None
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, (old.st_mode & 0o777) if old else 0o644), "w",
+                   encoding="utf-8") as f:
+        f.write(text)
+    if old is not None:
+        try:
+            os.chmod(tmp, old.st_mode & 0o777)
+            if hasattr(os, "geteuid") and os.geteuid() == 0:
+                os.chown(tmp, old.st_uid, old.st_gid)
+        except OSError:
+            pass
+    os.replace(tmp, path)
+
+
+def save(path: str, obj: Any) -> None:
+    write(path, json.dumps(obj))
 
 
 def dicts(x) -> Dict[str, dict]:

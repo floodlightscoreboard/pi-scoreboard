@@ -218,8 +218,11 @@ class Touchline:
             if k is not None:
                 k.configure(cfg)
 
-    def scenes(self, g, sport: str, summ: dict, favs, tv=None, hide: bool = False, w: int = 128) -> list:
+    def scenes(self, g, sport: str, summ: dict, favs, tv=None, hide: bool = False, w: int = 128, key: str = "") -> list:
         """The touchline boards due in this game now (each once), for the front of its live card."""
+        if hasattr(g, "women"):
+            from .leagues import womens
+            g.women = g.women or womens(key, g.home.name or "", g.away.name or "")
         if hide or sport not in SPORTS or not summ or w < 128:
             return []
         gid = str(getattr(g, "id", ""))

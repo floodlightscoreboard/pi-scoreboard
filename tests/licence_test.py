@@ -112,7 +112,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = "http://127.0.0.1:%d" % srv.server_address[1]
 
 tmp = tempfile.mkdtemp()
-from scoreboard import licence, release, updater, qr    # noqa: E402
+from scoreboard import panelcode, licence, release, updater, qr    # noqa: E402
 
 licence.KEY_FILE = os.path.join(tmp, "data", "premium_key")
 licence.ID_FILE = os.path.join(tmp, "data", "board_id")
@@ -267,9 +267,11 @@ for _ in range(50):
         time.sleep(0.1)
 
 
-def http(path, post=False, origin=None):
+def http(path, post=False, origin=None, cookie=None, body=b""):
     h = {"Origin": origin} if origin else {}
-    req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path), data=b"" if post else None,
+    if cookie:
+        h["Cookie"] = cookie
+    req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path), data=body if post else None,
                                  method="POST" if post else "GET", headers=h)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -300,8 +302,16 @@ try:
     check("once the owner confirms, Health says it's unlocked", p.get("state") == "linked" and p["linked"])
     check("no code to scan once linked", http("/api/premium/qr.png")[0] == 404)
     S["unlinked"] = 0
-    code, p = http("/api/premium/unlink", True)
-    check("Unlink this board", p.get("ok") and not p["linked"] and S["unlinked"] == 1)
+    refused = [http(u, True)[0] for u in ("/api/premium/unlink", "/api/premium/link")]
+    check("a phone the board doesn't know can't unlink it, or link it to somebody else %s" % refused,
+          refused == [403, 403] and S["unlinked"] == 0 and http("/api/premium")[1]["linked"])
+    panelcode.secrets.randbelow = lambda n: 402917
+    http("/api/code/show", True)
+    with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/api/code" % port, data=b'{"code": "402917"}',
+                                                       method="POST"), timeout=20) as r:
+        known = r.headers["Set-Cookie"].split(";")[0]
+    code, p = http("/api/premium/unlink", True, cookie=known)
+    check("Unlink this board, once the code's been typed", p.get("ok") and not p["linked"] and S["unlinked"] == 1)
 finally:
     app.stopping = True
     for fn in (app.ctx.flight.close, getattr(getattr(app.ctx.almanac, "db", None), "close", lambda: None)):

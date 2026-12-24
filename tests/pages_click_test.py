@@ -108,6 +108,8 @@ if _premium.module("games_page") is not None:
     PAGES += ["/games", "/whatif"]
 if _premium.installed():
     PAGES.append("/show")
+from scoreboard import panelcode  # noqa: E402
+panelcode.secrets.randbelow = lambda n: 402917      # (Setup, opened below, already puts a code up)
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
     for path in PAGES:
@@ -122,8 +124,6 @@ with sync_playwright() as p:
         pg.close()
 
     # The code on the board (panelcode.py), on a phone the board doesn't know: a backup asks for it, once
-    from scoreboard import panelcode
-    panelcode.secrets.randbelow = lambda n: 402917
     ctx_ = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
     pg = ctx_.new_page()
     errs = []

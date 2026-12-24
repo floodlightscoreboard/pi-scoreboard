@@ -11,6 +11,9 @@ starts the fourth puts the old version and the settings back and runs it. Plus: 
 good update is cleared once it has been up a while, a normal stop isn't a failure,
 and nothing happens without an update.
 
+And from the audit of 24 Dec 2026: a version that freezes instead of falling over goes
+back too (it used to be called good at 90 seconds), and so does a premium pack.
+
     python3 tests/bootguard_test.py
 """
 import io
@@ -82,7 +85,8 @@ PY = sys.executable
 
 
 def make_zip(version, broken):
-    """The board as a package, at another version; broken = the display loop raises at once."""
+    """The board as a package, at another version; broken = the display loop raises at once, or "freeze" = it
+    never comes back (with a watchdog that waits 6 seconds, not five minutes)."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for base, dirs, files in os.walk(board):
@@ -95,12 +99,26 @@ def make_zip(version, broken):
                 data = open(os.path.join(base, fn), "rb").read()
                 if arc == "pi-scoreboard/VERSION":
                     data = (version + "\n").encode()
-                if broken and arc == "pi-scoreboard/scoreboard/app.py":
+                if broken == "freeze" and arc == "pi-scoreboard/scoreboard/app.py":
+                    data = data.decode().replace("    def run_forever(self):\n", "    def run_forever(self):\n"
+                                                 "        from .health import Watchdog\n        Watchdog(self, 6.0).start()\n"
+                                                 "        time.sleep(600)\n", 1).encode()
+                elif broken == "freeze" and arc == "pi-scoreboard/scoreboard/health.py":
+                    data = data.decode().replace("            time.sleep(20)\n", "            time.sleep(1)\n", 1).encode()
+                elif broken and arc == "pi-scoreboard/scoreboard/app.py":
                     src = data.decode()
                     src = src.replace("    def run_forever(self):\n",
                                       "    def run_forever(self):\n        raise RuntimeError('deliberately broken update')\n", 1)
                     data = src.encode()
                 zf.writestr(arc, data)
+    return buf.getvalue()
+
+
+def make_pack(version):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("pi-scoreboard-premium/PACK.json", json.dumps({"name": "pi-scoreboard-premium", "version": version}))
+        zf.writestr("pi-scoreboard-premium/scoreboard/madeup.py", "VERSION = %r\n" % version)
     return buf.getvalue()
 
 
@@ -215,6 +233,93 @@ check("a note for another version (restored by hand) is dropped", bootguard.star
       and not os.path.exists(PENDING))
 with open(os.path.join(board, "VERSION"), "w") as f:
     f.write(OLD + "\n")
+
+# ---------------------------------------------------------------- 4. a version that freezes
+with open(os.path.join(board, "VERSION"), "w") as f:
+    f.write(OLD + "\n")
+ICE = "2099.3.3.3"
+ENV["INVOCATION_ID"] = "test"                       # (as a service: the watchdog ends it, and systemd starts it again)
+ok, steps = install(make_zip(ICE, broken="freeze"))
+check("a version that freezes passes the Update page's own test", ok and version() == ICE and os.path.exists(PENDING))
+ends = []
+for i in range(3):
+    code, out, p = start(wait=60)
+    ends.append((code, os.path.exists(PENDING), boot().get("starts")))
+    if code is None:
+        stop(p)
+check("three starts: frozen for longer than the 3-second health check, never called good, each ended by the watchdog %s" % ends,
+      [e[:2] for e in ends] == [(0, True)] * 3)
+check("...and each counts as a failed start", [e[2] for e in ends] == [1, 2, 3])
+code, out, p = start(wait=60, until=lambda: not os.path.exists(PENDING) and version() == OLD)
+time.sleep(3)
+running = p.poll() is None
+stop(p)
+check("the 4th start puts version %s back, and it runs" % OLD, version() == OLD and running)
+
+# ---------------------------------------------------------------- 5. a premium pack
+PACK = os.path.join(board, "premium")
+OLDPACK, NOTE = PACK + ".old", os.path.join(board, "data", "pack_pending.json")
+
+
+def pack():
+    try:
+        return json.load(open(os.path.join(PACK, "PACK.json")))["version"]
+    except OSError:
+        return None
+
+
+shutil.rmtree(PACK, ignore_errors=True)
+ok, steps = install(make_pack("1.1.1.1"))
+check("a first pack goes in, watched (%s)" % steps[-2:], ok and pack() == "1.1.1.1" and os.path.exists(NOTE) and any("taken out again" in s for s in steps))
+code, out, p = start(wait=40, until=lambda: not os.path.exists(NOTE))
+stop(p)
+check("...and it's good once the board has run with it", not os.path.exists(NOTE) and pack() == "1.1.1.1")
+ok, steps = install(make_pack("2.2.2.2"))
+check("the next one: the first is kept until it has shown it can run", ok and pack() == "2.2.2.2" and os.path.isdir(OLDPACK) and os.path.exists(NOTE))
+for _ in range(3):
+    check("...a failed start doesn't change anything yet", bootguard.starting(board) is None and pack() == "2.2.2.2") if _ == 2 else bootguard.starting(board)
+msg = bootguard.starting(board)
+check("the 4th start puts the first back: %r" % msg, msg and pack() == "1.1.1.1" and not os.path.exists(OLDPACK) and not os.path.exists(NOTE)
+      and boot()["last_restore"]["ok"] and boot()["last_restore"]["bad"] == "Premium 2.2.2.2")
+check("...and Health says so", "Premium 1.1.1.1 was put back" in bootguard.info(board)["restored"]["text"])
+install(make_pack("3.3.3.3"))
+for _ in range(5):
+    bootguard.starting(board)
+    bootguard.stopped(board)
+check("starts that were stopped on purpose don't add up", pack() == "3.3.3.3" and bootguard.info(board)["watching"] and bootguard.info(board)["starts"] == 0)
+check("a good one: the old pack goes", bootguard.healthy(board) and pack() == "3.3.3.3" and not os.path.exists(OLDPACK) and not os.path.exists(NOTE))
+
+for when in ("before anything moved", "with the old one moved out", "with the new one in"):
+    os.makedirs(PACK + ".new/scoreboard")
+    json.dump({"version": "4.4.4.4"}, open(PACK + ".new/PACK.json", "w"))
+    bootguard.note_pack("4.4.4.4", True, board, installing=True)
+    if when != "before anything moved":
+        os.replace(PACK, OLDPACK)
+    if when == "with the new one in":
+        os.replace(PACK + ".new", PACK)
+    msg = bootguard.starting(board)
+    check("the power goes %s: 3.3.3.3 is back" % when, pack() == "3.3.3.3" and "cut off" in msg and not os.path.exists(OLDPACK) and not os.path.exists(NOTE))
+    shutil.rmtree(PACK + ".new", ignore_errors=True)
+shutil.move(PACK, PACK + ".keep")
+bootguard.note_pack("4.4.4.4", False, board, installing=True)
+os.makedirs(PACK)
+json.dump({"version": "4.4.4.4"}, open(PACK + "/PACK.json", "w"))
+bootguard.starting(board)
+check("...and a first pack that was cut off is taken out", pack() is None and not os.path.isdir(PACK))
+shutil.move(PACK + ".keep", PACK)
+
+# board and pack in one go
+ok, steps = install(make_zip(BAD, broken=True))
+ok2, steps = install(make_pack("5.5.5.5"))
+check("the board and the pack updated together", ok and ok2 and version() == BAD and pack() == "5.5.5.5")
+z = zipfile.ZipFile(json.load(open(PENDING))["backup"])
+check("...and the copy of the old board has no pack in it", not [n for n in z.namelist() if n.startswith("premium")])
+for _ in range(3):
+    bootguard.starting(board)
+msg = bootguard.starting(board)
+check("...go back together: %r" % msg, version() == OLD and pack() == "3.3.3.3" and "Premium went back to 3.3.3.3" in msg
+      and not os.path.exists(NOTE) and not os.path.exists(PENDING) and not os.path.exists(OLDPACK))
+check("nothing is watched after that", bootguard.starting(board) is None and not bootguard.info(board)["watching"])
 
 shutil.rmtree(tmp, ignore_errors=True)
 print("\nALL GOOD" if good else "\nSOME CHECKS FAILED")

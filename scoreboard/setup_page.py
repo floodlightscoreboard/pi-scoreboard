@@ -228,7 +228,9 @@ function drawPanel(){const P=S.panel;$('psize').textContent=P.size+' dots'+(P.pr
  $('upside').checked=P.upside}
 $('ptest').onclick=async()=>{await fetch('/api/testcard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card:'panel'})});
  say('The panel test is on the board for a minute.','ok')};
-async function load(){S=await (await fetch('/api/setup')).json();CL=S.countdownLeagues||{};
+async function load(again){S=await (await fetch('/api/setup')).json();
+ if(S.code){if(!again&&await atBoard())return load(true);       /* set up already, and a phone the board doesn't know */
+  $('save').disabled=true;$('ptest').disabled=true;say('Nothing to show without the code from the board. Go back to Setup, or open this page again to type it.','err');return}CL=S.countdownLeagues||{};
  PANEL={preset:S.panel.preset};drawPanel();
  TEAMS=S.teams.slice();chips();RIVALS=(S.rivals||[]).slice();rchips();
  for(const g of S.picker){const og=el('optgroup',{label:g.group});for(const l of g.leagues)og.append(el('option',{value:l.key},l.name));$('comp').append(og)}

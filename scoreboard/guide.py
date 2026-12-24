@@ -1293,9 +1293,10 @@ changing the PIN makes every other device ask again.
   `nano ~/pi-scoreboard/config.yaml`, delete the `controlPin:` line and the two lines under it, and save. The
   page is open again straight away.
 
-**Without a PIN** anyone on your WiFi can still use the page, but a few things ask for **the code on the board**:
-installing a file, going back a version, restoring or downloading a backup, seeing your calendars' private links, and
-setting the first PIN. Six digits light up on the panel for two minutes; type them once and that phone or computer is
+**Without a PIN** anyone on your WiFi can still use the page, but some things ask for **the code on the board**:
+installing a file, going back a version, restoring or downloading a backup, restarting the board or the Pi, unlinking
+Premium, running Setup again, changing how the panel is driven, deleting a recording, seeing your calendars' private
+links, and setting the first PIN. The phone that first set the board up is remembered already. Six digits light up on the panel for two minutes; type them once and that phone or computer is
 remembered for 180 days. It shows you're in the room. *Check for updates* never asks, because it only installs our own
 releases. If the panel can't be read, use `sudo scoreboard update` on the Pi (SSH) instead.
 
@@ -2159,10 +2160,11 @@ checks your settings still load, and restarts (about 20 seconds). If anything fa
 by itself. **Go back to** (the previous version) goes back one version, after a confirm. **What's new** is
 under Updates too. Your settings, GIFs, logos and Spotify login are never touched.
 
-A new version is also watched for its first minute and a half. If it can't start - three failed starts in a
-row - the board puts the previous version and your settings back by itself and starts that instead, so the
-control page comes back without anyone needing a keyboard or SSH. The Health page then says which version
-was undone. (This works from the update after this one: the version doing the installing sets the watch.)
+A new version is also watched for its first minute and a half. If it falls over or freezes three times in a
+row, the board puts the previous version and your settings back by itself and starts that instead, so the
+control page comes back without anyone needing a keyboard or SSH. A frozen version takes longest: about
+20 minutes, because the board waits five each time to be sure. A Premium update is watched the same way.
+The Health page then says which version was undone.
 
 **Only ours.** Each release is signed, and the board refuses a zip without our signature or one that's been changed since,
 whether it comes from GitHub, the Premium server or your phone.
@@ -2267,7 +2269,7 @@ TROUBLE = """
 | A crest looks poor | Setup › Crests: try Sharp or Pixel art, touch it up, or replace it. |
 | A league never shows | It may have no games in its date window. Turn on its *Show a 'no games' card* to check it's loading. |
 | The board restarted by itself | Health page: the reason and recent problems are listed. |
-| An update was undone by itself | The new version couldn't start three times, so the previous one is back (Health says which). Send the Health page's recent problems. |
+| An update was undone by itself | The new version fell over or froze three times, so the previous one is back (Health says which). Send the Health page's recent problems. |
 | Control page won't open | Check the Pi is on and on Wi-Fi; try its number address instead of raspberrypi.local. |
 | A setting won't save | The red **!** says why, e.g. a duration without a unit. |
 

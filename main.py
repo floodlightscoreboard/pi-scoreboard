@@ -53,18 +53,22 @@ def _tidy_code():
 
 
 def _watch_health(app, guard):
-    """Once the board has been up for a while, the update (if any) is good."""
+    """Once the board has been up for a while and is still drawing, the update (if any) is good. "Still drawing"
+    is a frame after that moment, not one lately: a version that froze in its first minute used to be called
+    good at 90 seconds, because its last frame was under two minutes old (the audit of 24 Dec 2026)."""
+    import time
     secs = float(os.environ.get("SCOREBOARD_HEALTHY_AFTER") or guard.HEALTHY_AFTER)
 
-    def check():
-        import time
-        if not app.stopping and time.monotonic() - getattr(app, "heartbeat", 0.0) < 120:
+    def check(since=None):
+        if app.stopping:
+            return
+        if since is not None and getattr(app, "heartbeat", 0.0) > since:
             if guard.healthy():
                 logging.getLogger("bootguard").info("the new version started fine")
-        elif not app.stopping:
-            again = threading.Timer(30.0, check)
-            again.daemon = True
-            again.start()
+            return
+        again = threading.Timer(min(5.0, secs), check, args=(time.monotonic() if since is None else since,))
+        again.daemon = True
+        again.start()
 
     t = threading.Timer(secs, check)
     t.daemon = True
@@ -148,8 +152,10 @@ def main():
     if a.port:
         app.cfg.setdefault("webUI", {})["port"] = a.port
 
+    from scoreboard.updater import frozen
+
     def stop(*_):
-        if guard is not None and not app.stopping:
+        if guard is not None and not app.stopping and not frozen(app):
             guard.stopped()                     # a normal stop isn't a failed start
         app.stopping = True
         app.wake.set()

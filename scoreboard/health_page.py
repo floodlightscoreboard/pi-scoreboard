@@ -435,7 +435,7 @@ $('new').addEventListener('toggle',()=>{if($('new').open)wnLoad(true)});
 let RSK='';function askRs(k){RSK=k;$('rsq').textContent=k==='rp'?"Restart the whole Pi? It's back in about a minute.":"Restart the scoreboard? It's back in about 10 seconds.";
  $('rsy').textContent=k==='rp'?'Yes, restart the Pi':'Yes, restart';$('rsc').classList.add('show');$('rsn').focus()}
 $('krs').onclick=()=>askRs('rs');$('krp').onclick=()=>askRs('rp');$('rsn').onclick=()=>$('rsc').classList.remove('show');
-$('rsy').onclick=()=>{$('rsc').classList.remove('show');fetch(RSK==='rp'?'/api/reboot':'/api/restart',{method:'POST'}).then(r=>{if(!r.ok)throw 0;
+$('rsy').onclick=async()=>{$('rsc').classList.remove('show');if(!await atBoard())return;fetch(RSK==='rp'?'/api/reboot':'/api/restart',{method:'POST'}).then(r=>{if(!r.ok)throw 0;
  $('rmsg').textContent=RSK==='rp'?'Restarting the Pi… this page reconnects by itself.':'Restarting… back in about 10 seconds.'}).catch(()=>toast(FAIL,true))};
 /* ---------------- what the board showed ---------------- */
 let fday='';function fsel(d){fday=d;flight()}
@@ -484,8 +484,8 @@ let PMT=0;function prem(p){if(!p||!p.available){$('prem').style.display='none';r
  if(w){if($('pmc').textContent!==p.code){$('pmc').textContent=p.code;$('pmqr').src='/api/premium/qr.png?c='+encodeURIComponent(p.code)}
   $('pmurl').textContent=(p.url||'').replace(/^https?:\/\//,'');clearTimeout(PMT);PMT=setTimeout(premLoad,3000)}}
 function premLoad(){fetch('/api/premium',{cache:'no-store'}).then(r=>r.json()).then(prem).catch(()=>{})}
-function premPost(u){return fetch(u,{method:'POST'}).then(r=>r.json()).then(p=>{if(p.ok===false)toast(p.error,true);prem(p)}).catch(()=>toast(FAIL,true))}
-$('pmgo').onclick=()=>premPost('/api/premium/link');
+function premPost(u,again){return fetch(u,{method:'POST'}).then(r=>r.json()).then(async p=>{if(p.code===true){if(!again&&await atBoard())return premPost(u,true);return}if(p.ok===false)toast(p.error,true);prem(p)}).catch(()=>toast(FAIL,true))}
+$('pmgo').onclick=()=>premPost('/api/premium/link');       /* (linked already: the board asks for the code, below) */
 $('pmless').onchange=()=>premPost('/api/premium/remind?less='+($('pmless').checked?1:0));$('pmx').onclick=()=>premPost('/api/premium/cancel');
 $('pmun').onclick=()=>$('pmuc').classList.add('show');$('pmun2').onclick=()=>$('pmuc').classList.remove('show');
 $('pmuy').onclick=()=>{$('pmuc').classList.remove('show');premPost('/api/premium/unlink')};

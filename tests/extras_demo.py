@@ -209,7 +209,10 @@ def as_it_stands(app, out, W, H):
         r("EXE", "Exeter Chiefs", 6, 2, 0, 4, -30, 12, 4), r("GLO", "Gloucester Rugby", 6, 2, 0, 4, -40, 11, 3),
         r("HAR", "Harlequins", 6, 2, 0, 4, -60, 10, 2), r("NEW", "Newcastle Red Bulls", 6, 0, 0, 6, -105, 3, 3)]}]
     games = [g("1", "SAR", "NOR", 17, 31), g("2", "LEI", "BAT", 24, 20), g("3", "SAL", "BRI", 13, 13)]
-    plays = {"1": tries("NOR", 4) + tries("SAR", 2), "2": tries("LEI", 3) + tries("BAT", 2), "3": tries("SAL", 1)}
+    pens = lambda team, n: [{"kind": "penalty", "team": team}] * n       # noqa: E731 (31 = four converted tries and one of these)
+    plays = {"1": tries("NOR", 4) + pens("NOR", 1) + tries("SAR", 2) + pens("SAR", 1),
+             "2": tries("LEI", 3) + pens("LEI", 1) + tries("BAT", 2) + pens("BAT", 2),
+             "3": tries("SAL", 1) + pens("SAL", 2) + tries("BRI", 1) + pens("BRI", 2)}
     lt = LiveTables(app.ctx, None)
     res = lt.build(LEAGUES["prem"], prem, games, plays)
     board = LeagueBoard({"type": "league", "league": "prem", "favoriteTeams": ["Northampton Saints"],

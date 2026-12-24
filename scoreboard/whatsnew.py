@@ -25,6 +25,7 @@ NOTES: List[Tuple[str, str, List[str]]] = [
         "Bahrain on 14 March.",
         "**This weekend** (Premium) no longer has a line for the Grand Prix. The F1 board's weekend card shows the same race "
         "and time.",
+        "**While You Were Out** (Premium) no longer has a page for your FPL points. The FPL board and its banners show them.",
         "**sudo scoreboard install** puts in a zip that's on the Pi, for anyone who changes the code.",
     ]),
     ("2026.12.23.7", "The games room", [

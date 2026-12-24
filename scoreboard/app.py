@@ -2577,9 +2577,10 @@ class App:
             since = local.replace(hour=8, minute=0, second=0, microsecond=0).timestamp()
             if since > time.time() - 3600:
                 since = time.time() - 12 * 3600
-            fpl_then, why = None, ""
+            why = ""
         else:
-            since, fpl_then, why = wo.arrive(who)
+            got = wo.arrive(who)                    # (a pack from before 24 Dec 2026 has the FPL points in the middle)
+            since, why = got[0], got[-1]
             who = wo.name(who)
         if since is None:
             wo.note_last(who, "arrived: no recap (%s)" % why)
@@ -2590,7 +2591,7 @@ class App:
         if self._now and self._now[0] == "live" or self._fav_playing():
             wo.note_last(who, "arrived during your game: the live card instead")
             return {"ok": True, "shown": False, "why": "your game is on"}
-        scenes = wo.scenes(since, fpl_then, self.display.width, self.display.height)
+        scenes = wo.scenes(since, W=self.display.width, H=self.display.height)
         if not scenes:
             wo.note_last(who, "arrived: nothing missed")
             return {"ok": True, "shown": False, "why": "nothing missed"}

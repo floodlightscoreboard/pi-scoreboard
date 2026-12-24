@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Pi Floodlight Scoreboard authors
 """Some data is ours to use for free but not to sell (24 Dec 2026): Jolpica's and OpenF1's terms are for
-non-commercial use. So nothing in the Premium pack may read it, and nothing the board does with it may be Premium:
+non-commercial use, and Fantasy Premier League's are much the same. So nothing in the Premium pack may read it, and
+nothing the board does with it may be Premium:
 
 - f1weekend.py is the only file that talks to either service;
 - only the F1 board and lights out use f1weekend.py, both free;
-- no file in the pack names either service, f1weekend or lightsout.
+- no file in the pack names either service, f1weekend or lightsout;
+- no file in the pack reads the FPL board or its site (a mode may still say whether that board is shown).
 
     python3 tests/free_data_test.py
 """
@@ -47,11 +49,13 @@ users = using(r"import F1Weekend|import f1weekend", "scoreboard")
 check("only the F1 board and lights out read it: %s" % users, users == ["app.py", "boards/leaderboard.py"])
 paid = [f["key"] for f in premium.FEATURES if {"f1weekend", "lightsout"} & set(f["modules"])]
 check("neither is a Premium feature %s" % paid, not paid)
-check("...nor are their settings", not any(settings.premium_of(p) for p in (
+check("...nor are their settings, nor FPL's banners", not any(settings.premium_of(p) for p in (("fpl", "liveAlerts"),
     ("matchDay", "lightsOut"), ("matchDay", "lightsOutAfter"), ("leaderboard", "weekendCard"), ("leaderboard", "tyreStints"))))
 if os.path.isdir(os.path.join(ROOT, "premium", "scoreboard")):
     pack = using(r"(?i)jolpi|openf1|f1weekend|lightsout", "premium/scoreboard")
     check("nothing in the pack uses it %s" % pack, not pack)
+    pack = using(r"boards\.fpl|boards import .*\bfpl\b|FPLBoard|fantasy\.premierleague|== [\"']fpl[\"']", "premium/scoreboard")
+    check("nothing in the pack reads FPL's data %s" % pack, not pack)
 
 print("all good" if good else "PROBLEMS")
 sys.exit(0 if good else 1)

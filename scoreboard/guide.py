@@ -711,7 +711,7 @@ FIELD_HELP: Dict[str, str] = {
                               "for football, where the chart itself shows pressure. A game whose scores don't add up "
                               "yet, or that never changed hands and stayed within a score, has none.",
     "whileOut.enabled": "**While You Were Out:** when a phone says it's home (Setup › Phones), the board shows what "
-                        "you missed since it left - your results, big days, rivals' bad news, FPL points. See "
+                        "you missed since it left - your results, big days, rivals' bad news. See "
                         "[While You Were Out](#t-whileout).",
     "whileOut.minAway": "A trip shorter than this gets no recap (10 minutes at least, so a Wi-Fi drop never "
                         "counts).",
@@ -1360,8 +1360,8 @@ Your phone tells the board when you come home, and the board shows what you miss
 - **Several phones:** give each its own name; each gets a recap of what *it* missed.
 
 **What you see.** Within a couple of seconds: **WHILE YOU WERE OUT** and up to six frames, newest first - your
-teams' results first (the full-time card, with the table move), then big days (the winner in gold), rivals' bad
-news (*RIVAL WATCH · LEI LOST*, in blue) and the FPL points you gained. If nothing happened, one *NOTHING MISSED*
+teams' results first (the full-time card, with the table move), then big days (the winner in gold) and rivals' bad
+news (*RIVAL WATCH · LEI LOST*, in blue). If nothing happened, one *NOTHING MISSED*
 frame ([When nothing happened](#set-whileOut-nothingMissed)).
 
 - No recap for a trip shorter than [Only after being out for](#set-whileOut-minAway) (30 minutes); a Wi-Fi drop

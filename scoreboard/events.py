@@ -346,6 +346,8 @@ class EventEngine:
             ok = espn.answered(c["lg"]) if espn is not None and hasattr(espn, "answered") else None
             asked = c["last"]
             late = asked is not None and (ok is None or ok > c["pace"] + LIVE_GRACE)
+            if espn is not None and hasattr(espn, "taken_down") and espn.taken_down(c["lg"]):
+                return {"league": getattr(c["lg"], "short", k), "pace": "", "ago": None, "asked": None, "state": "off"}
             return {"league": getattr(c["lg"], "short", k), "pace": pace(c["pace"]),
                     "ago": round(ok) if ok is not None else None,
                     "asked": round(now - asked) if asked else None,

@@ -13,6 +13,7 @@ import threading
 import time
 from typing import Optional
 
+from .leagues import of_address
 from .version import ROOT, version
 
 log = logging.getLogger(__name__)
@@ -66,7 +67,8 @@ class LogBuffer(logging.Handler):
             if short:                                  # a failed fetch - keep it readable
                 url = getattr(record, "url", "") or ""
                 site = url.split("/")[2] if url.count("/") >= 2 else url
-                msg = "%s: %s" % (FRIENDLY.get(site, site or "A website"), short)
+                lg = of_address(url) if "espn.com" in site else None         # which competition, where it's one
+                msg = "%s%s: %s" % (FRIENDLY.get(site, site or "A website"), " (%s)" % lg.name if lg else "", short)
             elif " failed http" in msg and ": " in msg:      # "fetch failed <long url>: reason"
                 head, _, why = msg.partition("http")
                 url, _, reason = why.partition(": ")

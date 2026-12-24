@@ -8,7 +8,7 @@ numeric ESPN ids; run `python3 tools/find_leagues.py rugby` for the full list.
 """
 from __future__ import annotations
 
-from typing import Dict, NamedTuple
+from typing import Dict, NamedTuple, Optional
 
 
 class League(NamedTuple):
@@ -104,6 +104,18 @@ WOMENS = {"wrwc", "wwc", "wnba", "ncaaw", "wta"}
 def womens(key: str, *names: str) -> bool:
     """A women's competition: one of the board's own, or a league or team that says so (England Women)."""
     return str(key or "").lower() in WOMENS or any("women" in str(n or "").lower() for n in (key,) + names)
+
+
+def of_address(url: str) -> Optional[League]:
+    """The competition an ESPN address is about, or None: .../sports/rugby/17567/scoreboard, .../sports/soccer/leagues/eng.1/..."""
+    bits = [b for b in str(url or "").split("?")[0].split("/") if b]
+    if "sports" not in bits:
+        return None
+    bits = [b for b in bits[bits.index("sports") + 1:] if b != "leagues"]
+    if len(bits) < 2:
+        return None
+    return next((lg for table in (LEAGUES, LEADERBOARDS, FIGHTS, TENNIS) for lg in table.values()
+                 if (lg.sport, lg.espn) == (bits[0], bits[1])), None)
 
 
 def resolve(cfg: dict, table: Dict[str, League]) -> League:

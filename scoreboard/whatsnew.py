@@ -13,7 +13,7 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.27.1", "Safer updates, and a better lock", [
+    ("2026.12.24.3", "Safer updates, and a better lock", [
         "**An update that freezes is undone by itself.** The board already went back to the old version if a new one fell over. Now it "
         "does if the new one gets stuck too, and it looks after Premium updates the same way.",
         "**More things ask for the code on the board** when you have no PIN: restarting the board or the Pi, unlinking Premium, "

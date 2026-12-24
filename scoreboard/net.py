@@ -215,6 +215,7 @@ class Http:
         # that's due for a refresh is served as held and fetched again in the background
         self.display_thread: Optional[threading.Thread] = None
         self._bg_want: Dict[str, tuple] = {}    # key -> (url, ttl, params, headers, essential): waiting to be fetched
+        self._bg_now: set = set()               # ...and the ones a worker has in hand
         self._bg_cond = threading.Condition(self._lock)
         self._bg_threads: list = []
         self.bg_served = 0                      # answers served as held while a fresh one was fetched (Health)
@@ -241,13 +242,21 @@ class Http:
         self._tidied = time.monotonic()
         if not self._disk:
             return
-        cutoff = time.time() - self._keep_days * 86400
         gone = 0
         try:
             names = os.listdir(self._disk)
         except OSError as e:
             log.debug("http cache tidy: %s", e)
             return
+        # counted from the last answer that came in, not from today: a board with no internet for a week keeps what it has
+        newest = 0.0
+        for name in names:
+            if name.endswith(".json") and name != SLOW_FILE:
+                try:
+                    newest = max(newest, os.path.getmtime(os.path.join(self._disk, name)))
+                except OSError:
+                    pass
+        cutoff = min(time.time(), newest or time.time()) - self._keep_days * 86400
         for name in names:
             if name == SLOW_FILE:
                 continue
@@ -556,6 +565,17 @@ class Http:
                     q.popleft()
             return {h: len(q) for h, q in self._sent.items() if q}
 
+    def heard(self, name: str, ask: Callable[[], Any]) -> Any:
+        """Run a fetch the board does its own way (a calendar, a warnings feed) and tell Health how it went. `name` is
+        the site's address, or a word for it when the address is private."""
+        try:
+            got = ask()
+        except Exception as e:
+            self.note(name, False, friendly(e) if isinstance(e, requests.RequestException) else type(e).__name__, down=False)
+            raise
+        self.note(name, True)
+        return got
+
     def note(self, url: str, ok: bool, error: str = "", down: bool = True):
         """`down` False: this failure is about one address (404), so the site isn't skipped for it."""
         host = urlparse(url).netloc or url
@@ -603,10 +623,14 @@ class Http:
         return (self.display_thread is not None and self.override is None
                 and threading.current_thread() is self.display_thread)
 
+    def later(self, key: str, job: Callable[[], Any]):
+        """Do something else that waits on the network (a crest, what Spotify's playing) in the background, once."""
+        self._later(key, (job,))
+
     def _later(self, key: str, args: tuple):
         """Fetch this answer in the background (once, however often it's asked for meanwhile)."""
         with self._lock:
-            if key in self._bg_want:
+            if key in self._bg_want or key in self._bg_now:
                 return
             self._bg_want[key] = args
             self._bg_threads = [t for t in self._bg_threads if t.is_alive()]
@@ -625,13 +649,18 @@ class Http:
                         return                   # idle for a minute: this worker goes (another starts when needed)
                     continue
                 key, args = next(iter(self._bg_want.items()))
-            url, ttl, params, headers, essential = args
+                del self._bg_want[key]                     # (taken: the other worker gets the next one, not this one too)
+                self._bg_now.add(key)
             try:
-                self.get_json(url, ttl=ttl, params=params, headers=headers, essential=essential)
+                if len(args) == 1:
+                    args[0]()
+                else:
+                    url, ttl, params, headers, essential = args
+                    self.get_json(url, ttl=ttl, params=params, headers=headers, essential=essential)
             except Exception as e:                         # (get_json catches its own; never let a worker die)
                 log.debug("background fetch %s: %s", key, e)
             with self._lock:
-                self._bg_want.pop(key, None)
+                self._bg_now.discard(key)
 
     def get_json(self, url: str, ttl: float = 60.0, params: Optional[dict] = None,
                  headers: Optional[dict] = None, essential: Optional[bool] = None) -> Optional[Any]:

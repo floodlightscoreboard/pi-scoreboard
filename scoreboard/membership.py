@@ -76,14 +76,18 @@ def _update(**kw) -> dict:
         return d
 
 
-def note(code: int, message: str = ""):
-    """What the licence server said about this board (licence.latest calls this)."""
+def note(code: int, message: str = "", owner_note: str = ""):
+    """What the licence server said about this board (licence.latest calls this). `owner_note`: something the person who
+    runs the server has to see to, sent to their own board only (its members can't tell them)."""
     now = time.time()
     with _lock:
         d = _load()
         was = d.get("status")
         if code == 200:
             d.update(status="active", checked=now, message="")
+            if owner_note and owner_note != d.get("owner_note"):
+                log.warning("%s", owner_note)
+            d["owner_note"] = owner_note
         elif code == 402:
             d.update(status="paused", checked=now, message=message or "")
             if was != "paused":
@@ -198,4 +202,4 @@ def health() -> dict:
     """For Health › Premium."""
     d = state()
     return {"paused": paused(), "status": d.get("status") or "unknown", "since": d.get("since"),
-            "checked": d.get("checked"), "less": bool(d.get("less"))}
+            "checked": d.get("checked"), "less": bool(d.get("less")), "owner_note": str(d.get("owner_note") or "")}

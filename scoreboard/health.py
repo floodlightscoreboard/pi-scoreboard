@@ -29,6 +29,12 @@ FRIENDLY = {
     "api.spotify.com": "Spotify",
     "accounts.spotify.com": "Spotify sign-in",
     "api.jolpi.ca": "F1 session times, grid and standings (Jolpica)",
+    "api.openf1.org": "F1 tyres (OpenF1)",
+    "sports.core.api.espn.com": "ESPN top scorers",
+    "weather.metoffice.gov.uk": "Weather warnings (Met Office)",
+    "environment.data.gov.uk": "Flood warnings (Environment Agency)",
+    "api.wikimedia.org": "On this day (Wikipedia)",
+    "Your calendars": "Your calendars",
 }
 # the same, in a few words for the headline at the top of the page (only these: logos are kept on the
 # Pi and a missing one isn't a problem now, and a picture address pasted on the Logos page isn't a source)
@@ -36,8 +42,10 @@ SHORT = {
     "site.api.espn.com": "ESPN", "api.met.no": "Weather",
     "nominatim.openstreetmap.org": "Place search", "query1.finance.yahoo.com": "Stocks",
     "fantasy.premierleague.com": "FPL", "api.spotify.com": "Spotify", "accounts.spotify.com": "Spotify sign-in",
-    "api.jolpi.ca": "F1 data",
+    "api.jolpi.ca": "F1 data", "weather.metoffice.gov.uk": "Weather warnings", "environment.data.gov.uk": "Flood warnings",
+    "Your calendars": "Your calendars",
 }
+LOW_DISK, FULL_DISK = 0.5, 0.1      # GB left on the card: said on Health, amber then red
 QUIET_FOR = 60.0          # headline: a source with no answer for this long (one failed read is no news)
 STILL_TRYING = 600.0      # ...and still being asked (a site last tried hours ago isn't a problem now)
 IDLE_FOR = 3600.0         # the sources list: a site not asked for an hour, whose last answer failed, is shown grey
@@ -121,9 +129,8 @@ def note_restart(reason: str):
     if reason.startswith("watchdog"):
         st["watchdog"] = int(st.get("watchdog", 0)) + 1      # the 72-hour run counts these apart (longrun.py)
     try:
-        os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
-        with open(STATE_FILE, "w", encoding="utf-8") as f:
-            json.dump(st, f)
+        from . import statefile
+        statefile.save(STATE_FILE, st)
     except OSError:
         pass
 
@@ -277,6 +284,12 @@ def headline(r: dict) -> dict:
         items.append(("fail", "Power: " + ", ".join(th["now"]),
                       "The Pi isn't getting enough power right now, so it slows itself down and the panel may "
                       "flicker. LED panels draw a lot: a stronger power supply for the panels or the Pi fixes it."))
+    gb = r.get("disk_free_gb")
+    if gb is not None and gb < LOW_DISK:
+        items.append(("fail" if gb < FULL_DISK else "warn", "SD card nearly full: %s left" % (
+            "%.1f GB" % gb if gb >= 0.1 else "almost nothing"),
+            "The board can't save settings, logos or updates once the card is full. It's usually old system logs: connect to the "
+            "Pi with SSH, run sudo journalctl --vacuum-size=50M, and look here again."))
     rb = (r.get("boot") or {}).get("restored")
     if rb and rb.get("ago", 1e9) < 86400:
         items.append(("warn" if rb.get("ok") else "fail", "Update to %s didn't start: %s" % (
@@ -316,6 +329,9 @@ def headline(r: dict) -> dict:
         what = {"ESPN": "Scores, tables and news come from ESPN", "Weather": "The weather comes from MET Norway",
                 "FPL": "Fantasy Premier League comes from the FPL site", "Stocks": "The stocks come from Yahoo",
                 "Spotify": "What's playing comes from Spotify",
+                "Weather warnings": "Weather warnings come from the Met Office",
+                "Flood warnings": "Flood warnings come from the Environment Agency",
+                "Your calendars": "The diary comes from your calendars' own addresses",
                 "F1 data": "The F1 weekend card's times, grid and standings come from Jolpica"}.get(name, "%s's data comes from the internet" % name)
         items.append((level, "%s: %s" % (name, "no answer yet" if gap is None else "no answer for " + _for(gap)),
                       "%s, and it %s. The board keeps showing what it last had, marked with its age, and keeps "

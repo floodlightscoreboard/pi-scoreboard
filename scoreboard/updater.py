@@ -144,8 +144,11 @@ def _restore_zip(path: str, steps: List[str]):
                 continue
             dst = os.path.join(ROOT, *info.filename.split("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            with zf.open(info) as src, open(dst, "wb") as out:
+            with zf.open(info) as src, open(dst + ".putback", "wb") as out:
                 shutil.copyfileobj(src, out)
+            if os.path.exists(dst):
+                shutil.copymode(dst, dst + ".putback")
+            os.replace(dst + ".putback", dst)               # (cut off half-way: each file is the old one or the new one)
     steps.append("Put back %s" % os.path.basename(path))
 
 

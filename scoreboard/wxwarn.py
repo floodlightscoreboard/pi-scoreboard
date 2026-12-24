@@ -253,9 +253,12 @@ class Warnings:
                 raise ConnectionError("offline")
             return data
         http.sent(url)
-        r = http.session.get(url, timeout=(5, 15))
-        r.raise_for_status()
-        return r.text
+
+        def ask():
+            r = http.session.get(url, timeout=(5, 15))
+            r.raise_for_status()
+            return r.text
+        return http.heard(url, ask)
 
     def _announce(self):
         """A banner once for each new warning, or one that's gone up a level."""

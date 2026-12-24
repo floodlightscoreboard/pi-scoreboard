@@ -174,12 +174,15 @@ class OnThisDay:
             return data
         from .version import version
         http.sent(url)
-        r = http.session.get(url, timeout=(5, 20), stream=True, headers={"User-Agent": UA % version()})
-        r.raise_for_status()
-        body = r.raw.read(MAX_BYTES + 1, decode_content=True)
-        if len(body) > MAX_BYTES:
-            raise ValueError("too big")
-        return json.loads(body)
+
+        def ask():
+            r = http.session.get(url, timeout=(5, 20), stream=True, headers={"User-Agent": UA % version()})
+            r.raise_for_status()
+            body = r.raw.read(MAX_BYTES + 1, decode_content=True)
+            if len(body) > MAX_BYTES:
+                raise ValueError("too big")
+            return json.loads(body)
+        return http.heard(url, ask)
 
     def picks(self) -> List[dict]:
         if self._picks.get("date") != self.ctx.clock.now().date().isoformat():

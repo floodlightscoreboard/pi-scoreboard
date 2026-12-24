@@ -27,7 +27,7 @@ def show(g, old):
     g.home.winner, g.away.winner = old.home.winner, old.away.winner
     g.state, g.detail, g.clock, g.period = old.state, old.detail, old.clock, old.period
     g.completed, g.plays, g.clock_secs = old.completed, list(old.plays or []), old.clock_secs
-    g.clock_est = getattr(old, "clock_est", False)
+    g.clock_est, g.called_off = getattr(old, "clock_est", False), getattr(old, "called_off", False)
     g.home.stats, g.away.stats = dict(old.home.stats or {}), dict(old.away.stats or {})
     g.situation = dict(getattr(old, "situation", None) or {})     # US: the down, the ball, the last play
     g.home.periods = list(getattr(old.home, "periods", None) or [])          # (the line score)

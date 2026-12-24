@@ -136,6 +136,9 @@ Copy this whole line, paste it in (right-click pastes in PowerShell) and press E
 echo "dtparam=audio=off" | sudo tee -a /boot/firmware/config.txt && sudo reboot
 ```
 
+> **"No such file or directory"?** An older Raspberry Pi OS keeps that file in `/boot`. Use
+> `/boot/config.txt` in the line instead of `/boot/firmware/config.txt`.
+
 The Pi restarts and your terminal disconnects. Wait a minute, then connect again with the same
 `ssh` line as before.
 
@@ -145,8 +148,8 @@ The Pi restarts and your terminal disconnects. Wait a minute, then connect again
 curl -fsSL https://raw.githubusercontent.com/FloodlightScoreboard/pi-scoreboard/main/get.sh | sudo bash
 ```
 
-It downloads the latest release, checks it hasn't been tampered with, and installs everything,
-including the LED panel library. It takes **5 to 10 minutes**. Leave it until it finishes and prints
+It downloads the latest release, checks the whole file arrived, and installs everything,
+including the LED panel library. (Every update after that has to be signed by us, or the board refuses it.) It takes **5 to 10 minutes**. Leave it until it finishes and prints
 the board's address.
 
 When it's done, the panels light up and say **SET ME UP**. That's the end of the typing: you can close

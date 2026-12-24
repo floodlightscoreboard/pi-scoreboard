@@ -274,8 +274,8 @@ def cmd_run_as(a) -> int:
     out = yamledit.replace_top(text, "system", value, "Who the board runs as once the panel is set up "
                                "(sudo scoreboard run-as). Delete these lines to run as root.")
     if out != text:
-        with open(CONFIG, "w", encoding="utf-8") as f:
-            f.write(out)
+        from . import statefile
+        statefile.write(CONFIG, out)
     if user != "root":
         privs.fix_owner({"system": {"runAs": user}}, ROOT)
     print("The board runs as %s from the next start." % user)

@@ -33,6 +33,8 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+from .faults import fault
+
 log = logging.getLogger(__name__)
 
 FAST, LIVE, SOON, IDLE = 10.0, 30.0, 60.0, 600.0
@@ -160,7 +162,7 @@ class EventEngine:
                 else:
                     sb = read()
             except Exception as e:
-                log.debug("events %s: %s", key, e)
+                fault(log, "events %s" % key, e)
                 continue
             if day is not None and day != today:
                 now = clock.now()
@@ -177,7 +179,7 @@ class EventEngine:
                 try:
                     ussports.observe(g)
                 except Exception as e:
-                    log.debug("nhl last play: %s", e)
+                    fault(log, "nhl last play", e)
         self.feed(key, lg, games)
         self._schedule(key, games)
         return games
@@ -389,7 +391,7 @@ def celebrations(ctx) -> Callable[[Event], None]:
             cel.remember(g, ev.key, lg.sport, lg.home_first, fav_home)
             cel.scored(g, ev.key, lg.sport, lg.home_first, fav_home, ev.side == "home", ev.delta,
                        summary=lambda: ctx.espn.summary(lg, g.id, ttl=10))
-        elif ev.kind == "final" and g.completed:
+        elif ev.kind == "final" and g.completed and not getattr(g, "called_off", False):
             cel.finished(g, ev.key, lg.sport, lg.home_first, fav_home)
     on.__name__ = "celebrations"
     return on

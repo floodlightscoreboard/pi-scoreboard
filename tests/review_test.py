@@ -697,7 +697,7 @@ took = time.time() - t0
 check("a board's turn with every answer due again draws at once (%.2f s) from what's held (%d scenes, as before)"
       % (took, len(sc)), took < 0.5 and len(sc) == len(first) > 0 and slow.asked == asked)
 for _ in range(50):
-    if not app.ctx.http._bg_want and slow.asked > asked:
+    if not app.ctx.http._bg_want and not app.ctx.http._bg_now and slow.asked > asked:
         break
     time.sleep(0.2)
 check("...and the fresh answers are fetched in the background (%d fetched)" % (slow.asked - asked), slow.asked > asked

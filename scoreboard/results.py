@@ -48,6 +48,8 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
+from .faults import fault
+
 log = logging.getLogger(__name__)
 
 STUCK_AFTER = 60.0             # s after kick-off with the list still saying "scheduled"
@@ -188,7 +190,7 @@ class ResultBook:
             try:
                 m, plays = espn.match_page(lg, g.id, page_ttl)
             except Exception as e:
-                log.debug("match page %s: %s", g.id, e)
+                fault(log, "match page", e)
                 m, plays = None, []
             if m is None or (m.state == "pre" and g.state == "pre"):
                 if g.id not in self.no_page:
@@ -248,7 +250,7 @@ class ResultBook:
             book = self.games.setdefault(lg.espn, {})
             teams = self.teams.setdefault(lg.espn, {})
             for g in games:
-                if g.state != "post" or not g.completed or getattr(g, "hidden", False) or g.start is None:
+                if g.state != "post" or not g.completed or getattr(g, "called_off", False) or getattr(g, "hidden", False) or g.start is None:
                     continue
                 hs, as_ = _num(g.home.score, -1), _num(g.away.score, -1)
                 if hs < 0 or as_ < 0:
@@ -420,7 +422,7 @@ class ResultBook:
             try:
                 info = espn.season_info(lg) or {}
             except Exception as e:
-                log.debug("season %s: %s", lg.short, e)
+                fault(log, "season %s" % lg.short, e)
         if info.get("ok"):
             self.seasons[lg.espn] = (time.time(), info)
         return info
@@ -609,7 +611,7 @@ class ResultBook:
                 try:
                     sb = espn.day(lg, when, 300.0 if recent else 86400.0)
                 except Exception as e:
-                    log.debug("results %s %s: %s", lg.short, day, e)
+                    fault(log, "results %s" % lg.short, e)
                     return None
                 if not getattr(sb, "ok", False):
                     self._step_t = time.monotonic() + 60            # ESPN not answering: wait a minute

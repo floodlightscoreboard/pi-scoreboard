@@ -196,6 +196,7 @@ data/backups first), then restarts.</p>
 </div><div class="col">
 <section id="prem" aria-labelledby="h-pm" style="display:none"><h2 id="h-pm">Premium</h2>
 <div class="rows"><div class="r"><span class="l"><b id="pmt">…</b><small id="pms"></small></span></div></div>
+<p class="note" id="pmon" style="display:none;color:var(--warn,#ffb020)"></p>
 <div id="pmpz" style="display:none"><p class="note">Your Patreon membership has ended, so new versions of the pack aren't
 offered. The pack you have keeps working. Renew on <a id="pmj2" href="https://www.patreon.com/FloodlightScoreboard" target="_blank" rel="noopener">Patreon</a>
 and updates start again at the board's next check (or press Check for updates). The board shows a short reminder
@@ -335,9 +336,9 @@ function load(){fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(h
  $('pi').innerHTML=[['Showing now',esc(h.current||'–')],['Boards in use',h.boards],['Rotations since start',h.rotations],
   ['LED panel',(h.panel?'Connected':'Preview only (no panel)')+(h.panel_size?', '+esc(h.panel_size):'')],['Brightness',h.brightness],
   ['Load (1/5/15 min)',h.load?h.load.join(' / '):'–'],['Memory free',h.mem_free_mb!=null?h.mem_free_mb+' of '+h.mem_total_mb+' MB':'–'],
-  ['SD card free',h.disk_free_gb!=null?h.disk_free_gb+' GB':'–'],['ESPN edition',h.espn_region?esc(h.espn_region.toUpperCase()):'ESPN default'],
+  ['SD card free',h.disk_free_gb!=null?h.disk_free_gb+' GB':'–',h.disk_free_gb!=null&&h.disk_free_gb<.5?'Nearly full':null],['ESPN edition',h.espn_region?esc(h.espn_region.toUpperCase()):'ESPN default'],
   ['Runs as',h.runs_as&&h.runs_as.user?esc(h.runs_as.user)+(h.runs_as.problem?' · '+esc(h.runs_as.problem):''):'–'],
-  ['Pi switched on for',dur(h.pi_uptime)],['Restarts',(st.restarts||0)+(lr?' · last '+esc(lr.at)+': '+esc(lr.reason):'')]].map(([k,v])=>row(null,k,null,'<span class="ink">'+v+'</span>')).join('');
+  ['Pi switched on for',dur(h.pi_uptime)],['Restarts',st.restarts||0,lr?'Last '+esc(lr.at)+': '+esc(lr.reason):null]].map(([k,v,sm])=>row(null,k,sm||null,'<span class="ink">'+v+'</span>')).join('');
  smooth(h.smooth||{});longrun(h.longrun||{});
  const PR=h.problems||[],pf=PR.filter(p=>p.level!=='WARNING').length;
  $('prs').textContent=PR.length?PR.length+(PR.length===1?' problem':' problems')+' in the log':'Nothing in the log: all quiet';
@@ -478,6 +479,7 @@ let PMT=0;function prem(p){if(!p||!p.available){$('prem').style.display='none';r
  const w=p.state==='waiting';$('pmcode').style.display=w?'':'none';$('pmx').style.display=w?'':'none';
  $('pmgo').style.display=!w&&!p.linked?'':'none';$('pmun').style.display=p.linked&&!w?'':'none';$('pmin').style.display=p.linked&&!p.pack&&!w?'':'none';
  const pz=!!(p.linked&&p.membership&&p.membership.paused);$('pmpz').style.display=pz?'':'none';
+ const on=p.linked&&p.membership&&p.membership.owner_note;$('pmon').style.display=on?'':'none';$('pmon').textContent=on||'';
  if(pz){$('pmless').checked=!!p.membership.less;if(p.join)$('pmj2').href=p.join}
  $('pmt').textContent=p.linked?(pz?'Premium updates paused':'Unlocked'):'Not unlocked';
  $('pms').textContent=pz?'Membership ended'+(p.pack?' · Premium pack '+p.pack+' still installed and working':''):p.linked?(p.pack?'Premium pack '+p.pack+' installed · updates come with Check for updates':'Linked to your membership · install the pack below'):(p.message||'Free version');

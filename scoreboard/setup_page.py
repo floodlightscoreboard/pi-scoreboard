@@ -194,11 +194,12 @@ $('comp').onchange=async()=>{const k=$('comp').value;$('tlist').innerHTML='';TL=
   if(!TL.length){$('tlist').innerHTML='';$('tlist').append(el('span',{class:'empty'},"Couldn't get the teams - is the Pi online?"));return}
   drawTeams()}catch(e){$('tlist').innerHTML='';$('tlist').append(el('span',{class:'empty'},"Couldn't get the teams."))}};
 $('tq').oninput=drawTeams;
+let TYPED=false;$('pq').oninput=()=>{TYPED=true};
 async function findPlace(){const q=$('pq').value.trim();const R=$('pres');R.innerHTML='';if(q.length<2)return;
  R.append(el('span',{class:'empty'},'Searching...'));
  try{const r=await fetch('/api/setup/places?q='+encodeURIComponent(q));const L=await r.json();R.innerHTML='';
   if(!L.length){R.append(el('span',{class:'empty'},'Nothing found - try the nearest town.'));return}
-  for(const p of L)R.append(el('button',{onclick:()=>{PLACE=p;R.innerHTML='';$('plabel').value=p.name.slice(0,24);showPlace()}},
+  for(const p of L)R.append(el('button',{onclick:()=>{PLACE=p;TYPED=false;R.innerHTML='';$('plabel').value=p.name.slice(0,24);showPlace()}},
    p.name,' ',el('small',{},p.area+(p.timezone?' · '+p.timezone:''))))}
  catch(e){R.innerHTML='';R.append(el('span',{class:'empty'},"Couldn't search - is the Pi online?"))}}
 $('pgo').onclick=findPlace;$('fpl').oninput=()=>tickKind('fpl',!!$('fpl').value.trim());$('pq').onkeydown=e=>{if(e.key==='Enter')findPlace()};
@@ -252,6 +253,8 @@ $('save').onclick=async()=>{
  if(S.hasFpl)body.fpl=$('fpl').value.trim();
  if(S.hasWelcome&&$('wel').value.trim())body.welcome=$('wel').value.trim();
  const newPin=S.pinSet?'':$('spin').value.trim();
+ if(TYPED&&$('pq').value.trim()){say('Not saved yet: tap your town in the list in step 3, or clear the box','err');   /* typed, never picked: it was dropped without a word */
+  $('pq').scrollIntoView({behavior:'smooth',block:'center'});if(!$('pres').querySelector('button'))findPlace();return}
  if(newPin&&!/^\d{4,8}$/.test(newPin)){say('The PIN is 4 to 8 digits','err');$('spin').focus();return}
  if(newPin&&!await atBoard()){say('Nothing saved. A PIN needs the code from the board: try again, or clear the PIN and save without one.','err');return}
  $('save').disabled=true;say('Saving...');
@@ -260,8 +263,13 @@ $('save').onclick=async()=>{
   if(newPin){const p=await fetch('/api/pin/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:newPin})});
    const pj=await p.json().catch(()=>({}));if(!p.ok||pj.ok===false)throw new Error('Saved, but the PIN wasn\'t set: '+(pj.error||'try Settings › Advanced'));
    S.pinSet=true;$('spin').value=''}
-  say('Saved','ok');setTimeout(()=>{location.href='/welcome?first=1'},500);$('donemsg').textContent=j.panel?'The board restarts for the new panel settings (about 15 seconds). Then try the panel test.':
-   j.restart?'The board restarts for the new time zone (about 15 seconds).':
+  say('Saved','ok');const next=()=>{location.href='/welcome?first=1'};
+  if(j.panel||j.restart)setTimeout(async function back(n){             /* the board goes away for a moment: wait here, with the reason on show */
+   try{if((await fetch('/api/status',{cache:'no-store'})).ok)return next()}catch(e){}
+   if((n||0)<40)setTimeout(back,2000,(n||0)+1);else next()},8000);
+  else setTimeout(next,500);
+  $('donemsg').textContent=j.panel?'The board is restarting for the new panel settings, about 15 seconds. This page carries on by itself when it\'s back; then try the panel test.':
+   j.restart?'The board is restarting for the new time zone, about 15 seconds. This page carries on by itself when it\'s back.':
    'The board shows the changes after the current board.';$('done').classList.add('show');window.scrollTo({top:0,behavior:'smooth'})}
  catch(e){say(e.message,'err')}finally{$('save').disabled=false}};
 load();

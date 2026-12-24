@@ -43,6 +43,7 @@ def refused(data, keys):
         return str(e)
 
 
+check("signing is on: this version has a key", signing.on())
 for i, k in enumerate(signing.KEYS):
     n, e = signing.public_key(k)
     check("the board's own key %d is RSA of 3072 bits or more" % (i + 1), n.bit_length() >= 3072)
@@ -186,6 +187,8 @@ sums = open(os.path.join(tmp, "dist", "SHA256SUMS")).read()
 check("the tool signs it: a board takes it", code == 0 and signing.check(data, [PUB]))
 check("...and SHA256SUMS has the signed zip's checksum, once, with the other line kept", sums.count("pi-scoreboard-") == 1
       and hashlib.sha256(data).hexdigest() in sums and "other.zip" in sums)
+code, out = tool(fresh(), "\r\n" + OURS.replace("\n", "\r\n") + "\r\n", [PUB])
+check("...a key pasted with Windows line ends works too", code == 0 and signing.check(open(p, "rb").read(), [PUB]))
 code, out = tool(fresh(), "", [PUB])
 check("no secret: it stops, so no release goes out unsigned (%s)" % out.strip()[:50], code != 0 and "SIGNING_KEY" in out)
 code, out = tool(fresh(), THEIRS, [PUB])

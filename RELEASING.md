@@ -52,9 +52,10 @@ more boards take it) and publish a fixed version with a higher number. Never reu
 
 An update runs with full control of the owner's Pi, so each release's zip carries a signature (`SIGNED` and
 `SIGNED.sig`, made by `tools/sign_zip.py` in the release workflow). Boards check it against the public keys in
-`scoreboard/signing.py` and refuse a zip without it, however it arrives. With no key in `KEYS`, signing is off.
+`scoreboard/signing.py` and refuse a zip without it, however it arrives. On since 2026.12.24.2. With no key in
+`KEYS`, signing is off.
 
-**Setting it up, once.** On a computer or Pi with openssl:
+**How it was set up** (and how to make a new key). On a computer or Pi with openssl:
 
 ```bash
 openssl genrsa -out signing.pem 3072

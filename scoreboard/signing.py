@@ -15,8 +15,8 @@ there must be no file that isn't. The signature is inside the zip, so it travels
 
 Someone who changes the code can still install their own zip over SSH: `sudo scoreboard install my.zip`.
 
-The private half is the SIGNING_KEY secret of the two repositories (RELEASING.md, "Signing"). With no key in
-KEYS, signing isn't set up yet: nothing is checked and releases go out unsigned, as before.
+The private half is the SIGNING_KEY secret of the two repositories (RELEASING.md, "Signing"). On since 2026.12.24.2,
+the first signed release. With no key in KEYS (a copy of the code with its own releases, say), nothing is checked.
 
 Standard library only, and no openssl needed on the Pi: checking an RSA signature is one pow().
 """
@@ -32,7 +32,19 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 # The public keys a release may be signed with, as `openssl rsa -pubout` prints them. More than one while
 # changing keys: a release signed with the old key brings the new one (RELEASING.md).
-KEYS: Tuple[str, ...] = ()
+KEYS: Tuple[str, ...] = ("""\
+-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEArMGwxgnP+jg5kNj9YGgK
+f97AzKWAjEqLCpD02sOA/RcWZwUXRNV1k7QtqmdBvkiwCaEnV5ekpKoJYZ+oI5sH
+r5QEVrHHN7GPo8dju7xFFIrj6LrknK0USgvbUMD+84K6EgIQPE6JONRFPCxqFMNO
+rjUs4ijm85hJQN13WL7YVBPIbaXzNNi27jYjDforCEVuOUQPyAt0AsNYwj0LyMV1
+d0wPnulRAw+5UieHI5eXWCzM/92Jg107FByBW4E0i9PCPxXqZBsm8P3vbvTbM2Mq
+h+m+Wk92KvJye7dJY1Upp+y2LvGVZTy5LLV2SQj4CRHPptsLgdR2vNhA2QfpZtHb
+DhIpS7nXYrTPujO7AqPwGWzOZZIsSusLLm7CucOTF74Gb2cKnqfAscYJ5Y7cxlEs
+v+FptC3p9gtpaHGkTYCU9HLOI8OHOySFVQIXBcSI/AyFKR6C53bZ2C8rt7RU89QL
+5kYDxMeEwDXJ5L0Nm5PIpOgjhr0evo3H+uQ3mJ/VtUOZAgMBAAE=
+-----END PUBLIC KEY-----
+""",)          # made 24 Dec 2026
 
 LIST = "SIGNED"
 SIG = "SIGNED.sig"

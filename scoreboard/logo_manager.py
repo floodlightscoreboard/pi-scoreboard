@@ -7,14 +7,20 @@ logos/override/ (kept through updates); "Back to ESPN's" removes it.
 from __future__ import annotations
 
 import io
+import ipaddress
 import os
+import socket
 from typing import Optional, Tuple
+from urllib.parse import urljoin, urlparse
 
 from PIL import Image, ImageDraw
 
 from .leagues import LEAGUES
 
 MAX_BYTES = 8 * 1024 * 1024
+MAX_PIXELS = 25_000_000          # a big phone photo is 12 million. A tiny file can unpack to hundreds of millions
+WORK = 600                       # the longest side it's worked on at: a panel shows 32 to 64 dots of it
+HOPS = 5
 
 
 def _check(data: bytes) -> Image.Image:
@@ -29,11 +35,30 @@ def _check(data: bytes) -> Image.Image:
         raise ValueError("That address is a web page, not a picture. Press and hold (or right-click) the "
                          "logo itself and choose 'Copy image address'.")
     try:
-        img = Image.open(io.BytesIO(data))
+        img = Image.open(io.BytesIO(data))              # (this reads its size, not the picture itself)
+        w, h = img.size
+    except Exception:
+        raise ValueError("Couldn't read that as a picture. Try a PNG or JPG.")
+    if w * h > MAX_PIXELS:
+        raise ValueError("That picture is too big (%d by %d dots). Try a smaller one." % (w, h))
+    try:
         img.load()
     except Exception:
         raise ValueError("Couldn't read that as a picture. Try a PNG or JPG.")
     return img.convert("RGBA")
+
+
+def _shrink(img: Image.Image) -> Image.Image:
+    """Down to a size worth working on, the see-through edges off first. Clearing the background goes over the
+    picture dot by dot: at full size a blank 3000 by 3000 one held the board up for half a minute."""
+    if max(img.size) <= WORK:
+        return img
+    box = img.getchannel("A").getbbox()
+    if box:
+        img = img.crop(box)
+    if max(img.size) > WORK:
+        img.thumbnail((WORK, WORK), Image.LANCZOS)
+    return img
 
 
 def remove_background(img: Image.Image) -> Image.Image:
@@ -50,7 +75,7 @@ def remove_background(img: Image.Image) -> Image.Image:
 
 
 def prepare(data: bytes, clear_background: bool = True) -> Image.Image:
-    img = _check(data)
+    img = _shrink(_check(data))
     if clear_background:
         img = remove_background(img)
     box = img.getchannel("A").getbbox()
@@ -95,10 +120,52 @@ def from_address(app, kind: str, key: str, address: str, clear_background: bool 
     address = (address or "").strip()
     if not address.lower().startswith(("http://", "https://")):
         raise ValueError("Paste the picture's address, starting http:// or https://")
-    data = app.ctx.http.get_bytes(address)
-    if not data:
-        raise ValueError("Couldn't download that picture - check the address.")
-    return save(app, kind, key, data, clear_background)
+    return save(app, kind, key, _fetch(app.ctx.http, address), clear_background)
+
+
+def _on_the_web(host: str) -> Optional[bool]:
+    """Every address this name leads to is out on the internet: not the Pi itself, the router or anything else at
+    home. Otherwise anybody on the Wi-Fi could have the board call them, by pasting an address as a picture's. None: there's no such name."""
+    try:
+        found = {info[4][0].split("%")[0] for info in socket.getaddrinfo(host, None)}
+        ips = [ipaddress.ip_address(a) for a in found]
+    except (OSError, ValueError, UnicodeError):
+        return None
+    ips = [getattr(ip, "ipv4_mapped", None) or ip for ip in ips]
+    return bool(ips) and all(ip.is_global and not ip.is_multicast for ip in ips)
+
+
+def _fetch(http, address: str) -> bytes:
+    if http.override is not None:                       # (tests)
+        return http.override(address) or b""
+    wrong = ValueError("Couldn't download that picture - check the address.")
+    for _ in range(HOPS):                               # a redirect is followed by hand: each place is checked
+        u = urlparse(address)
+        if u.scheme not in ("http", "https") or not u.hostname:
+            raise wrong
+        web = _on_the_web(u.hostname)
+        if web is None:
+            raise wrong
+        if not web:
+            raise ValueError("The board can only fetch pictures from the web. For one on your phone or at home, use "
+                             "Upload instead.")
+        try:
+            with http.session.get(address, timeout=(5, 15), stream=True, allow_redirects=False) as r:
+                if r.is_redirect:
+                    address = urljoin(address, r.headers.get("Location") or "")
+                    continue
+                r.raise_for_status()
+                data = b""
+                for chunk in r.iter_content(1 << 16):
+                    data += chunk
+                    if len(data) > MAX_BYTES:
+                        break                           # (_check says it's too big)
+        except Exception:
+            raise wrong
+        if not data:
+            raise wrong
+        return data
+    raise wrong
 
 
 def remove(app, kind: str, key: str) -> bool:

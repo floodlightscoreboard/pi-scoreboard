@@ -74,6 +74,7 @@ class Gate:
     def __init__(self, data_dir: str):
         self.path = os.path.join(data_dir, "sessions.json")
         self.lock = threading.Lock()
+        self._one = threading.Lock()                            # one PIN is checked at a time (check)
         self._sessions: Dict[str, float] = self._load()
         self._fails: Dict[str, Tuple[int, float]] = {}          # address -> (wrong guesses, wait until)
 
@@ -154,14 +155,46 @@ class Gate:
             self._fails.pop(addr, None)
 
     def check(self, cfg: dict, addr: str, pin: str) -> Tuple[bool, int]:
-        """(right?, seconds to wait). Counts wrong guesses for this address."""
-        w = self.wait(addr)
-        if w:
-            return False, w
-        if matches(cfg, pin):
-            self.passed(addr)
-            return True, 0
-        return False, self.failed(addr)
+        """(right?, seconds to wait). Counts wrong guesses for this address. One at a time: checking a PIN takes
+        a moment, and hundreds sent together used to be let in before the first wrong one was counted."""
+        with self._one:
+            w = self.wait(addr)
+            if w:
+                return False, w
+            if matches(cfg, pin):
+                self.passed(addr)
+                return True, 0
+            return False, self.failed(addr)
+
+
+class Guesses:
+    """Wrong codes for a game or a watch party (the four letters in the panel's QR code), by address. A phone still
+    asking with last night's code is one wrong code however often it asks; twenty different ones is guessing, and
+    that address then waits a minute, longer each time, up to 15 minutes."""
+    DIFFERENT = 20
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self._by: Dict[str, list] = {}                          # address -> [wrong codes, times stopped, wait until]
+
+    def ok(self, addr: str, code: str, right: bool) -> bool:
+        code = str(code or "").strip().upper()[:12]
+        if not code:
+            return False
+        with self.lock:
+            seen, stops, until = self._by.get(addr, (set(), 0, 0.0))
+            now = time.monotonic()
+            if now < until:
+                return False
+            if right:
+                return True
+            seen = seen | {code}
+            if len(seen) >= self.DIFFERENT:
+                seen, stops, until = set(), stops + 1, now + min(900, 60 * 2 ** stops)
+            self._by[addr] = [seen, stops, until]
+            if len(self._by) > 500:                            # don't grow for ever
+                self._by = dict(list(self._by.items())[-200:])
+            return False
 
 
 def cookie_value(header: str) -> str:

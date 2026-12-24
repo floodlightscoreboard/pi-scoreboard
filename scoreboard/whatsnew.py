@@ -13,6 +13,17 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.24.3", "Safer updates, and a better lock", [
+        "**An update that freezes is undone by itself.** The board already went back to the old version if a new one fell over. Now it "
+        "does if the new one gets stuck too, and it looks after Premium updates the same way.",
+        "**More things ask for the code on the board** when you have no PIN: restarting the board or the Pi, unlinking Premium, "
+        "running Setup again, and changing how the panel is driven. Type it once and your phone is remembered. Next, Hold, Spoiler "
+        "mode, brightness and the games work as before, with no code.",
+        "**Your address stays private.** A phone the board doesn't know can no longer read your location from Setup.",
+        "**Guessing is slowed down**, for the PIN and for the codes in the games room.",
+        "**Logos:** a picture's address has to be on the web, not something in your home, and very large pictures are turned down "
+        "instead of holding the board up.",
+    ]),
     ("2026.12.24.2", "Signed updates", [
         "**Updates are signed.** The board now checks that an update really came from Floodlight Scoreboard, and refuses one that "
         "didn't or that has been changed. There's nothing for you to do.",

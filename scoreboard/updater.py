@@ -13,7 +13,7 @@ What happens (each step is shown under Health › Updates as it happens):
      put back automatically
   7. the scoreboard restarts
   8. its first starts are watched (bootguard.py): if it fails to start three times
-     in a row, the previous version and your settings are put back by themselves
+     in a row, or freezes, the previous version and your settings are put back by themselves
 """
 from __future__ import annotations
 
@@ -40,7 +40,8 @@ MAX_BYTES = 120 * 1024 * 1024
 
 # never overwritten by an update
 KEEP_FILES = {"config.yaml", "config.yaml.bak"}
-KEEP_DIRS = ("data/", "gifs/", "logos/override/", ".git/", "premium/")     # (premium/: the pack, its own installs)
+KEEP_DIRS = ("data/", "gifs/", "logos/override/", ".git/", "premium/",     # (premium/: the pack, its own installs,
+             "premium.old/", "premium.new/")                                #  and the one before it while it's watched)
 
 
 def _kept(rel: str) -> bool:
@@ -289,15 +290,25 @@ def restore_previous() -> Tuple[bool, List[str]]:
     return True, steps
 
 
-def restart(app=None, delay: float = 1.5, reboot: bool = False):
-    """Restart the scoreboard (or the whole Pi) after the web reply has gone."""
+def frozen(app, secs: float = 60.0) -> bool:
+    """Nothing drawn for a minute."""
+    beat = getattr(app, "heartbeat", None)
+    return isinstance(beat, (int, float)) and time.monotonic() - beat > secs
+
+
+def restart(app=None, delay: float = 1.5, reboot: bool = False, planned: bool = True):
+    """Restart the scoreboard (or the whole Pi) after the web reply has gone. `planned` False: the watchdog, ending
+    a board that has frozen. That counts as a failed start of a new version, so three of them bring the old one back
+    (and so does pressing Restart on a board whose picture has stopped)."""
     import threading
+    planned = planned and not frozen(app)
 
     def go():
         time.sleep(delay)
         try:
-            from . import bootguard
-            bootguard.stopped()                  # a restart on purpose isn't a failed start
+            if planned:
+                from . import bootguard
+                bootguard.stopped()              # a restart on purpose isn't a failed start
         except Exception:
             pass
         if app is not None:
@@ -348,6 +359,7 @@ def pack_version() -> Optional[str]:
 def install_pack(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool, List[str]]:
     """Install or update the premium pack (premium/): checked, test-compiled, swapped in whole, then
     the board is test-started with your settings; if that fails the previous pack (or none) comes back.
+    After that its first starts are watched (bootguard.py), and the pack before it is kept until they've worked.
     The free board's own files and your settings are never touched."""
     import json
     zf = zipfile.ZipFile(io.BytesIO(data))
@@ -390,7 +402,9 @@ def install_pack(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool,
         return False, steps + ["Nothing was changed."]
     had = os.path.isdir(PACK_DIR)
     was = pack_version() if had else None
+    from . import bootguard
     try:
+        bootguard.note_pack(new_version, had, ROOT, installing=True)      # (the power going from here on: put back)
         if had:
             os.replace(PACK_DIR, old)
         os.replace(stage, PACK_DIR)
@@ -401,10 +415,13 @@ def install_pack(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool,
         shutil.rmtree(PACK_DIR, ignore_errors=True)
         if had and os.path.isdir(old):
             os.replace(old, PACK_DIR)
+        bootguard._clear_pack(ROOT)
         return False, steps
     finally:
         shutil.rmtree(stage, ignore_errors=True)
-    shutil.rmtree(old, ignore_errors=True)
+    bootguard.note_pack(new_version, had, ROOT)
+    steps.append("Its first starts are watched: if it can't start, %s by itself"
+                 % ("pack %s comes back" % was if had else "it's taken out again"))
     steps.append("Premium pack %s installed%s. Restarting..." % (new_version, " (was %s)" % was if was else ""))
     log.info("premium pack installed: %s", new_version)
     return True, steps

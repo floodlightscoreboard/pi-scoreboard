@@ -35,7 +35,9 @@ LOCAL_ENDINGS = (".local", ".localhost", ".lan", ".home", ".home.arpa", ".intern
 
 # What a device the board doesn't know has to type the code from the board for, when there's no PIN (panelcode.py)
 NEEDS_CODE = {"/api/update": "Installing a file", "/api/update/restore": "Going back a version",
-              "/api/backup/restore": "Restoring a backup", "/api/pin/set": "Setting a PIN"}
+              "/api/backup/restore": "Restoring a backup", "/api/pin/set": "Setting a PIN",
+              "/api/restart": "Restarting the board", "/api/reboot": "Restarting the Pi",
+              "/api/premium/unlink": "Unlinking Premium", "/api/recorder/delete": "Deleting a recording"}
 
 
 def local_host(host: str, allowed=()) -> bool:
@@ -172,6 +174,7 @@ def serve(app, port: int):
         return out
     from . import pin as pinmod
     gate = pinmod.Gate(app.ctx.data_dir)            # the optional control-page PIN (pin.py)
+    guesses = pinmod.Guesses()                      # wrong codes for a game or a watch party
     from .panelcode import PanelCode
     panel_code = PanelCode(app.display)             # ...and, without one, the code on the board (panelcode.py)
     try:
@@ -199,10 +202,12 @@ def serve(app, port: int):
         def log_message(self, *a):
             pass
 
-        def _send(self, code, body: bytes, ctype: str, cache: str = "no-store"):
+        def _send(self, code, body: bytes, ctype: str, cache: str = "no-store", cookie: str = ""):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Cache-Control", cache)
+            if cookie:
+                self.send_header("Set-Cookie", cookie)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -224,7 +229,7 @@ def serve(app, port: int):
             if low == "/g" or low.startswith("/g/") or path in ("/api/play/view", "/api/play/act", "/api/play/line",
                                                                               "/api/play/teams"):
                 q = parse_qs(urlparse(self.path).query).get("code", [""])[0]        # a game's guests, the same way
-                if any(app.ctx.room.check_code(x) for x in (path[3:].strip("/"), q, self._cookie("sb_room"))):
+                if any(self._room_code(x) for x in (path[3:].strip("/"), q, self._cookie("sb_room"))):
                     return True
             if gate.valid(pinmod.cookie_value(self.headers.get("Cookie", ""))):
                 return True
@@ -342,7 +347,17 @@ def serve(app, port: int):
         def _guest_code(self, code: str) -> bool:
             """A code from the panel: the watch party's, or a prediction-league round's."""
             pr = getattr(app.ctx, "predictions", None)
-            return bool(code) and (app.ctx.party.check_code(code) or (pr is not None and pr.check_code(code)))
+            return guesses.ok(self._addr(), code, bool(code) and (app.ctx.party.check_code(code)
+                                                                  or (pr is not None and pr.check_code(code))))
+
+        def _room_code(self, code: str) -> bool:
+            """A game's code from the panel."""
+            return guesses.ok(self._addr(), code, bool(code) and app.ctx.room.check_code(code))
+
+        def _set_up(self) -> bool:
+            """Setup has been finished. Until then it's open: whoever is doing it is standing at a new board, and the
+            panel may not be readable yet. After that it changes the wiring, and shows where you live."""
+            return saved_config().get("setupDone", True) is not False
 
         def _party_api(self, what: str):
             """The watch-party predictor: a guest's prediction, or the host's start / stop / show."""
@@ -351,6 +366,8 @@ def serve(app, port: int):
             try:
                 if what == "predict":
                     code = str(body.get("code") or self._cookie("sb_party"))
+                    if not self._guest_code(code):
+                        raise ValueError("this code is for another game - scan the one on the board")
                     pr = getattr(app.ctx, "predictions", None)
                     if pr is not None and not p.check_code(code) and pr.check_code(code):   # the prediction league
                         return self._json(200, dict(pr.predict(code, body.get("name"), body.get("l"), body.get("r"),
@@ -446,7 +463,7 @@ def serve(app, port: int):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")
-                if app.ctx.room.check_code(code):
+                if self._room_code(code):
                     self.send_header("Set-Cookie", "sb_room=%s; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax" % code)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -648,6 +665,8 @@ def serve(app, port: int):
             elif path == "/setup":
                 from .setup_page import SETUP_PAGE
                 self._send(200, SETUP_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/setup" and self._set_up() and not self._known():
+                self._json(403, {"ok": False, "code": True, "error": "Running Setup again needs the code from the board"})
             elif path in ("/api/setup", "/api/setup/teams", "/api/setup/places"):
                 from . import setup
                 q = parse_qs(urlparse(self.path).query)
@@ -1054,8 +1073,8 @@ def serve(app, port: int):
                 return self._send(200, b"showing", "text/plain")
             return self._send(404, b"no such thing", "text/plain")
 
-        def _json(self, code, obj):
-            self._send(code, json.dumps(obj).encode(), "application/json")
+        def _json(self, code, obj, cookie: str = ""):
+            self._send(code, json.dumps(obj).encode(), "application/json", cookie=cookie)
 
         def _same_site(self) -> bool:
             """Only the control page itself (or a Shortcut, which sends no Origin) may change anything.
@@ -1114,6 +1133,8 @@ def serve(app, port: int):
             if u.path in ("/api/boards/add", "/api/boards/duplicate", "/api/boards/remove", "/api/boards/undo"):
                 return self._board_list(u.path.rsplit("/", 1)[1])
             if u.path == "/api/setup":
+                if self._set_up() and not self._here("Running Setup again"):
+                    return
                 return save_setup(self)
             if u.path == "/api/update":
                 return self._update()
@@ -1152,6 +1173,8 @@ def serve(app, port: int):
                 return self._json(200, dict(premium_status(), ok=True))
             if u.path in ("/api/premium/link", "/api/premium/cancel", "/api/premium/unlink"):
                 from . import licence
+                if u.path.endswith("/link") and licence.has_key() and not self._here("Linking Premium again"):
+                    return
                 try:
                     if u.path.endswith("/link"):
                         st = linker().start()
@@ -1376,15 +1399,17 @@ def serve(app, port: int):
                 raise ValueError("no setting given")
             if path[-1] in settings.NEEDS_CODE and not handler._known():
                 return handler._here("Changing your calendars", body_read=True)
+            from .display import RESTART_KEYS
+            wiring = len(path) == 2 and path[0] == "display" and path[1] in RESTART_KEYS
+            if wiring and not handler._known():            # wrong ones blank the panel
+                return handler._here("Changing how the panel is driven", body_read=True)
             written = settings.save(app.config_path, path, value,
                                     validate=lambda cfg: build_boards(cfg, scratch_ctx()))
             if path == ["display", "brightness"]:
                 app.display.set_brightness(written)
             log.info("settings: %s", settings.loggable(path, written))      # (never a private link or id)
-            from .display import RESTART_KEYS
-            restart = len(path) == 2 and path[0] == "display" and path[1] in RESTART_KEYS
-            handler._json(200, {"ok": True, "value": written, "restart": restart})
-            if restart:                  # the panel only takes new timings when it starts up
+            handler._json(200, {"ok": True, "value": written, "restart": wiring})
+            if wiring:                   # the panel only takes new timings when it starts up
                 from . import health, updater
                 health.note_restart("panel settings changed in Settings")
                 updater.restart(app, delay=2.0)
@@ -1400,7 +1425,10 @@ def serve(app, port: int):
             res = setup.apply(app, body, validate=lambda cfg: build_boards(cfg, scratch_ctx()))
             log.info("setup saved: %d teams", len(body.get("teams") or []))
             app.welcome_after_setup()            # the welcome message once, then the rotation (step 5)
-            handler._json(200, {"ok": True, "restart": res["restart"], "panel": res.get("panel", False)})
+            # the phone that set the board up is one it knows: it was there, and if the wiring it picked leaves the
+            # panel unreadable, it's the one that has to be able to put it right
+            handler._json(200, {"ok": True, "restart": res["restart"], "panel": res.get("panel", False)},
+                          cookie="" if handler._known() else pinmod.set_cookie(gate.new_session()))
             if res["restart"]:           # the clock's time zone is set when the board starts
                 from . import health, updater
                 health.note_restart("time zone or panel changed on the Setup page")
@@ -1609,7 +1637,7 @@ def serve(app, port: int):
         owner = not pinmod.enabled(saved_config()) or gate.valid(pinmod.cookie_value(handler.headers.get("Cookie", "")))
         own = owner and (path == "/api/play/teams" or (path == "/api/play/line" and q.get("host", [""])[0] == "1"))
         host = path == "/api/play"
-        if not host and not own and not room.check_code(code or handler._cookie("sb_room")):
+        if not host and not own and not handler._room_code(code or handler._cookie("sb_room")):
             return handler._json(200 if path.endswith("view") else 403, {"ok": False, "gone": True,
                                                                          "error": "That code has finished. Scan the one on the board."})
         if path == "/api/play/teams":                    # the clubs in a league, or what goes in the hat
@@ -1642,7 +1670,7 @@ def serve(app, port: int):
         body = body if isinstance(body, dict) else {}
         device, host, do = str(body.get("device") or "")[:20], path == "/api/play", str(body.get("do") or "")
         try:
-            if not host and not room.check_code(str(body.get("code") or handler._cookie("sb_room"))):
+            if not host and not handler._room_code(str(body.get("code") or handler._cookie("sb_room"))):
                 raise ValueError("that code has finished: scan the one on the board")
             if do == "me":
                 room.sit(device, body.get("name"))

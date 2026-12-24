@@ -18,3 +18,5 @@ data/*.lock
 
 # the premium pack: its own repository (pi-scoreboard-premium), cloned here when you have it
 /premium/
+/premium.old/
+/premium.new/

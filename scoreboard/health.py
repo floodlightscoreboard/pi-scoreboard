@@ -603,5 +603,5 @@ class Watchdog:
             if stuck > self.limit and not self.app.stopping:
                 log.critical("display loop stuck for %ds - restarting", stuck)
                 note_restart("watchdog: board stopped updating for %d seconds" % stuck)
-                restart(self.app, delay=0.5)
+                restart(self.app, delay=0.5, planned=False)
                 return

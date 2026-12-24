@@ -154,13 +154,19 @@ p = subprocess.Popen([sys.executable, os.path.join(ROOT, "main.py"), "-c", cfg, 
 
 
 def req(method, path, body=None, cookie="", raw=None, headers=None):
-    c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=20)
+    c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=60)
     hd = dict(headers or {})
     if cookie:
         hd["Cookie"] = cookie
     c.request(method, path, body=raw if raw is not None else (json.dumps(body) if body is not None else None), headers=hd)
-    r = c.getresponse()
-    data = r.read()
+    t = time.time()
+    try:
+        r = c.getresponse()
+        data = r.read()
+        if time.time() - t > 5:                  # (a board that's just started, reading slow feeds for the page)
+            print("     %s %s took %.0f s" % (method, path, time.time() - t))
+    except socket.timeout:
+        raise RuntimeError("no answer in 60 seconds: %s %s" % (method, path))
     c.close()
     return r.status, data, r
 

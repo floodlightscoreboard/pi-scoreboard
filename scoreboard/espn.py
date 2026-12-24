@@ -1098,6 +1098,12 @@ class ESPN:
         if len(CLUBS) > 4000:
             CLUBS.clear()
 
+    def _note_games(self, lg: League, games):
+        """A competition with a game on or coming is never left alone, whatever ESPN says (takendown.py)."""
+        down = getattr(self.http, "takendown", None)
+        if down is not None and games:
+            down.games("%s/%s" % (lg.sport, lg.espn), games)
+
     def _note_mine(self, lg: League, games):
         """Remember which competitions have one of your games live (the watching set: your teams, your
         national team, the watch-party game, games you marked)."""
@@ -1164,6 +1170,7 @@ class ESPN:
                 sb = parse_scoreboard(self.http.get_json(url, ttl=ttl, params=self.q({"limit": "300"}),
                                                           essential=self._ess(lg, ttl)))
                 self._mend(lg, sb.games, ttl)
+            self._note_games(lg, sb.games)
             if sb.ok:
                 self._note_quiet(url, sb.games)       # a week with nothing on until Sunday: every 15 minutes
             self._note_mine(lg, sb.games)
@@ -1196,6 +1203,7 @@ class ESPN:
                     url, ttl=ttl, params=self.q({"limit": "300", "dates": day.strftime("%Y%m%d")}),
                     essential=self._ess(lg, ttl)))
                 self._mend(lg, part.games, self._fast(live_ttl, lg) if day >= today - timedelta(days=1) else ttl)
+            self._note_games(lg, part.games)
             self._note_mine(lg, part.games)
             if day == today and part.ok:
                 self._note_quiet(key, part.games)
@@ -1233,6 +1241,7 @@ class ESPN:
                 url, ttl=ttl, params=self.q({"limit": "300", "dates": day.strftime("%Y%m%d")}),
                 essential=self._ess(lg, ttl)))
             self._mend(lg, sb.games, ttl)
+        self._note_games(lg, sb.games)
         if today and sb.ok:
             self._note_quiet(key, sb.games)
         self._note_mine(lg, sb.games)
@@ -1254,9 +1263,12 @@ class ESPN:
             data = self.http.get_json(url, ttl=600.0 if d == 0 else ttl,
                                       params=self.q({"limit": "300", "dates": day.strftime("%Y%m%d")}))
             if data is None:
+                if self.taken_down(lg):                   # nothing's missing: there's none of it to have
+                    break
                 missed += 1
                 continue
             games = parse_scoreboard(data).games
+            self._note_games(lg, games)
             self._note_clubs(lg, games)
             for g in games:
                 if g.id not in seen:
@@ -1270,6 +1282,11 @@ class ESPN:
         """Seconds since ESPN last answered with this competition's scores (any day), or None
         (Health, audit P0.4: a reading served from the cache because ESPN didn't answer doesn't count)."""
         return self.http.age(SITE.format(sport=lg.sport, league=lg.espn, resource="scoreboard"))
+
+    def taken_down(self, lg: League) -> bool:
+        """ESPN has stopped carrying this competition, so the board isn't asking for it (takendown.py)."""
+        alone = getattr(self.http, "left_alone", None)
+        return bool(alone and alone(SITE.format(sport=lg.sport, league=lg.espn, resource="scoreboard")))
 
     def season_info(self, lg: League, ttl: float = 6 * 3600.0) -> dict:
         """The competition's calendar from ESPN's default scoreboard: {'year', 'days': ['2026-09-25', ...]}

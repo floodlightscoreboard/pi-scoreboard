@@ -27,6 +27,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from .takendown import TakenDown, family
+
 log = logging.getLogger(__name__)
 
 UA = "Mozilla/5.0 (X11; Linux aarch64) pi-scoreboard/1.0"
@@ -211,6 +213,9 @@ class Http:
         self._slow: Dict[str, dict] = {}        # site -> {"step", "until" (monotonic), "until_wall", "good", "changed", "hits"}
         self.rng = random.random                # (tests fix this)
         self._gone: Dict[str, float] = {}       # key -> not asked again until (monotonic): the site said 404 / 400
+        self._refusals: Dict[str, int] = {}     # key -> how many times in a row it has said so
+        self._said: Dict[tuple, float] = {}     # (competition or address, status) -> when it was last a warning
+        self.takendown = TakenDown()            # competitions ESPN has stopped carrying: left alone
         # The display never waits (code review, 16 Nov 2026): on the thread that drives the panel, an answer
         # that's due for a refresh is served as held and fetched again in the background
         self.display_thread: Optional[threading.Thread] = None
@@ -541,6 +546,33 @@ class Http:
         key = url + ("?" + "&".join("%s=%s" % kv for kv in sorted(params.items())) if params else "")
         return self._gone.get(key, 0.0) > time.monotonic()
 
+    def left_alone(self, url: str) -> bool:
+        """ESPN has taken this address's competition down, so it isn't being asked for (takendown.py)."""
+        return self.override is None and self.takendown.on(url)
+
+    def _held(self, key: str, ttl: float) -> Optional[Any]:
+        """What's held for a competition that's left alone, however old: it isn't late, because nothing newer is coming."""
+        self._used_at[key] = time.monotonic()
+        cached = self._cache.get(key)
+        if cached is None:
+            disk = self._load(key)
+            if disk is None:
+                return None
+            with self._lock:
+                self._fresh.setdefault(key, disk[0])
+                cached = self._cache.setdefault(key, (time.monotonic() - ttl, disk[1]))
+        return cached[1]
+
+    def _worth_saying(self, url: str, key: str, code: int) -> bool:
+        """An address the site says it hasn't got is a warning when it says so twice running, and then once a day:
+        the same one every five minutes used to push everything else out of Recent problems (24 Dec 2026)."""
+        n = self._refusals[key] = self._refusals.get(key, 0) + 1
+        now, what = time.monotonic(), (family(url) or url, code)         # (a competition's scores and news: one warning)
+        if n < 2 or now - self._said.get(what, -1e9) < 86400.0:
+            return False
+        self._said[what] = now
+        return True
+
     def age(self, key_prefix: str) -> Optional[float]:
         """Seconds since anything starting with key_prefix was last fetched."""
         ts = [t for k, t in list(self._fresh.items()) if k.startswith(key_prefix)]
@@ -669,6 +701,8 @@ class Http:
         ess = bool(getattr(self._tl, "essential", False)) if essential is None else bool(essential)
         eased = self._ease(host, ttl, ess)               # = ttl unless this site said "too many requests"
         self._sweep()
+        if self.override is None and self.takendown.leave(url):       # ESPN has taken this competition down
+            return self._held(key, ttl)
         if self._on_display():
             # The panel's own thread: never wait on the network for an answer the board already has. It is
             # used as it is (its real age counts towards the board's freshness, so a stale one still shows
@@ -737,6 +771,10 @@ class Http:
                 self._cache[key] = (now, data)
                 self._fresh[key] = time.time()
                 self._gone.pop(key, None)
+                self._refusals.pop(key, None)
+                if self.override is None and self.takendown.answered(url):
+                    for k in [k for k in list(self._said) if k[0] == family(url)]:
+                        self._said.pop(k, None)              # it's back: if ESPN refuses it again, that's news
                 self.note(url, True)
                 return data
             except Exception as e:  # network down, ESPN hiccup, bad JSON...
@@ -748,12 +786,18 @@ class Http:
                 # bad address, asked for every few seconds, held up every other answer from ESPN, your
                 # live game's included: code review, 16 Nov 2026.)
                 one = _not_there(e)
+                left, say = False, not skipped
                 if one:
                     self._gone[key] = now + min(NOT_THERE_MAX, max(NOT_THERE_MIN, ttl))
-                if not skipped:
+                    code = e.response.status_code
+                    left = self.override is None and self.takendown.refused(url, key, code)
+                    say = not left and self._worth_saying(url, key, code)
+                if not skipped and not left:
                     self.note(url, False, friendly(e), down=not one)
-                (log.debug if skipped else log.warning)("fetch failed %s: %s", key, e,
-                                                        extra={"short": friendly(e), "url": url})
+                (log.warning if say else log.debug)("fetch failed %s: %s", key, e,
+                                                    extra={"short": friendly(e), "url": url})
+                if left:
+                    return self._held(key, ttl)
                 if cached is None:
                     disk = self._load(key)               # after a restart: the last copy on disk
                     if disk is not None:
@@ -780,6 +824,8 @@ class Http:
             self._tidy_disk()
         for k in [k for k, t in list(self._gone.items()) if t <= now]:
             self._gone.pop(k, None)
+        for k in [k for k, t in list(self._said.items()) if now - t > 86400.0]:
+            self._said.pop(k, None)
         with self._lock:
             old = [k for k, t in list(self._used_at.items()) if now - t > IDLE_KEEP]
             for k in old:
@@ -793,6 +839,7 @@ class Http:
                 self._crc.pop(k, None)
                 self._written.pop(k, None)
                 self._touched.pop(k, None)
+                self._refusals.pop(k, None)
                 self._inflight.pop(k, None)
             gone = [k for k in self._cache if k not in self._used_at]     # (stored some other way)
             for k in gone:

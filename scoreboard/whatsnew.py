@@ -13,6 +13,13 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.24.5", "When ESPN takes a competition down", [
+        "**A competition ESPN stops carrying is left alone.** ESPN took the Nations Championship down after it finished, and the board "
+        "kept asking for it every few minutes. Now it says so once, asks again every hour or so, and picks it up when it's back.",
+        "**The clock and Coming up** are no longer marked as days out of date because of a competition that's gone.",
+        "**Recent problems** (Health) names the competition when ESPN refuses something, and says it once a day instead of every "
+        "five minutes, so a real problem isn't lost among them.",
+    ]),
     ("2026.12.24.4", "Right facts, and a tidier board", [
         "**Facts put right** (Premium): What if? no longer says CHAMPIONS while an unbeaten side can still catch you with its Grand Slam "
         "bonus. An abandoned game doesn't count in As It Stands. Two players with the same surname don't both get the goals. NHL "

@@ -322,7 +322,7 @@ function load(){fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(h
  $('livetables').innerHTML=LT.length?LT.map(c=>row(c.ok?'':'fail',esc(c.league),c.games+' games, '+esc(c.at)+' · '+esc(c.text)+(c.rows&&c.rows.length?' · '+esc(c.rows.join('; ')):''))).join(''):
   '<p class="note">No round checked yet. After each round the As It Stands table is compared with ESPN\'s once it updates.</p>';
  const EV=h.events||{},EC=EV.competitions||[],EE=EV.events||[];
- $('events').innerHTML=(EC.length?EC.map(c=>row(c.state=='fail'?'fail':c.state=='ok'?'':'none',esc(c.league),esc(c.pace)+' · '+(c.state=='fail'?(c.ago==null?'no answer from ESPN yet':'no answer for '+dur(c.ago)):c.ago!=null?'last answer '+ago(c.ago):'waiting for the first look'),null,c.state=='fail'?'fail':'')).join(''):
+ $('events').innerHTML=(EC.length?EC.map(c=>row(c.state=='fail'?'fail':c.state=='ok'?'':'none',esc(c.league),c.state=='off'?'ESPN isn\'t carrying it at the moment':esc(c.pace)+' · '+(c.state=='fail'?(c.ago==null?'no answer from ESPN yet':'no answer for '+dur(c.ago)):c.ago!=null?'last answer '+ago(c.ago):'waiting for the first look'),null,c.state=='fail'?'fail':'')).join(''):
   '<p class="note">No competitions to watch (add your teams in Setup).</p>')+(EE.length?'<p class="note">Recent</p>'+EE.map(e=>row(null,esc(e.league)+': '+esc(e.what),esc(e.at))).join(''):'');
  const RBAD=RT.filter(x=>x.state!=='espn').length;
  sumy('res',RT.length?(RBAD?(RT.some(x=>x.state!=='espn'&&x.state!=='results')?'fail':'warn'):''):'none',

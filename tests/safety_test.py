@@ -207,8 +207,11 @@ p = subprocess.Popen([sys.executable, os.path.join(ROOT, "main.py"), "-c", cfg, 
 def req(method, path, body=None, cookie=""):
     c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=20)
     c.request(method, path, body=json.dumps(body) if body is not None else None, headers={"Cookie": cookie} if cookie else {})
-    r = c.getresponse()
-    data = r.read()
+    try:
+        r = c.getresponse()
+        data = r.read()
+    except socket.timeout:
+        raise RuntimeError("no answer in 20 seconds: %s %s" % (method, path))
     c.close()
     try:
         return r.status, json.loads(data), r

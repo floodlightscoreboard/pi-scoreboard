@@ -159,8 +159,11 @@ def req(method, path, body=None, cookie="", raw=None, headers=None):
     if cookie:
         hd["Cookie"] = cookie
     c.request(method, path, body=raw if raw is not None else (json.dumps(body) if body is not None else None), headers=hd)
-    r = c.getresponse()
-    data = r.read()
+    try:
+        r = c.getresponse()
+        data = r.read()
+    except socket.timeout:
+        raise RuntimeError("no answer in 20 seconds: %s %s" % (method, path))
     c.close()
     return r.status, data, r
 

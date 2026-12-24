@@ -163,11 +163,11 @@ def picture(w, h, mode="1", colour=0):
 
 
 def prepare(data):
-    t = time.time()
+    t = time.thread_time()                       # (the work itself: other tests are running at the same time)
     try:
-        return logo_manager.prepare(data), time.time() - t
+        return logo_manager.prepare(data), time.thread_time() - t
     except ValueError as e:
-        return str(e), time.time() - t
+        return str(e), time.thread_time() - t
 
 
 vast = picture(9400, 9400)

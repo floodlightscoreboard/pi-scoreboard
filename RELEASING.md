@@ -48,6 +48,39 @@ proved, tag the same commit `v2026.11.18.1` for everyone.
 previous version back by itself if the new one can't start. Then delete the release on GitHub (so no
 more boards take it) and publish a fixed version with a higher number. Never reuse a version number.
 
+## Signing
+
+An update runs with full control of the owner's Pi, so each release's zip carries a signature (`SIGNED` and
+`SIGNED.sig`, made by `tools/sign_zip.py` in the release workflow). Boards check it against the public keys in
+`scoreboard/signing.py` and refuse a zip without it, however it arrives. With no key in `KEYS`, signing is off.
+
+**Setting it up, once.** On a computer or Pi with openssl:
+
+```bash
+openssl genrsa -out signing.pem 3072
+openssl rsa -in signing.pem -pubout          # the public key: goes in KEYS in scoreboard/signing.py
+```
+
+1. Put the whole of `signing.pem` in a repository secret called `SIGNING_KEY`, in this repository **and** in the
+   pack's (Settings › Secrets and variables › Actions).
+2. Keep `signing.pem` in a password manager, then delete the file. Without a copy, a lost key means every owner
+   has to install the next version over SSH.
+3. Add the public key to `KEYS` and release as usual. That release is the first signed one, and boards that
+   install it refuse unsigned zips from then on. **Release the pack straight after**, or a board that
+   unlocks Premium in between is refused the old, unsigned pack.
+
+Never paste the private key anywhere but the secret and the password manager.
+
+**Changing the key.** Add the new public key to `KEYS` beside the old one and release, signed with the old key.
+Once boards have had time to update, change the secret to the new key, and later take the old one out of `KEYS`.
+If the key may have leaked, do it the same day.
+
+**What it protects against:** a zip sent from someone on an owner's Wi-Fi, a changed file on the Premium server or in
+a GitHub release. **What it doesn't:** someone who gets into the GitHub account could run the release workflow
+themselves. Keep two-factor sign-in on for GitHub, Cloudflare and Patreon.
+
+Owners can still install their own changed version: `sudo scoreboard install my.zip` on the Pi.
+
 ## The premium pack
 
 The pack is its own repository (Pi-Scoreboard-Premium), cloned into this one's `premium/` folder (which
@@ -82,3 +115,4 @@ When the repository goes public, boards stop needing it: `sudo scoreboard token 
   `config.starter.yaml` as its `config.yaml` and no `data/`.
 - `SHA256SUMS`: a line for the zip. Boards refuse a release without it, one whose zip doesn't
   match, and one whose `VERSION` inside the zip differs from the tag.
+- The signature, inside the zip, once signing is set up (above).

@@ -93,8 +93,6 @@ class FPLBoard(Board):
         self.logo_url = str(cfg.get("logo") or EPL_LOGO)
         self.key = "fpl"
         self.live_alerts = bool(cfg.get("liveAlerts", True))     # "FPL +6 SALAH" banners as points come in
-        from .. import premium
-        self.live_alerts = self.live_alerts and premium.installed()      # FPL live banners: premium
         self._last_pts: Optional[dict] = None
         if not self.team_id and cfg.get("enabled", True) is not False:
             log.warning("FPL board: add your team ID (Setup page) to switch it on")
@@ -197,11 +195,28 @@ class FPLBoard(Board):
         return (nxt["gw"], when) if 0 < left <= 48 * 3600 else None
 
     def check_live(self):
-        """FPL live banners (premium: fplextras.py): once a minute in a live gameweek."""
-        from .. import premium
-        f = premium.attr("fplextras", "check_live")
-        if f is not None and self.live_alerts:
-            f(self)
+        """Once a minute in a live gameweek: a banner when your points go up ("FPL +6 SALAH (C) · 54"). In Premium
+        from 18 Nov to 24 Dec 2026; free since."""
+        if not (self.live_alerts and self.team_id and self.enabled):
+            return
+        d = self._data()
+        if not d or not d["live"]:
+            self._last_pts = None
+            return
+        now = {r["name"]: r["points"] for r in d["rows"] if r["pos"] <= 11 or d.get("chip") == "bboost"}
+        before, self._last_pts = self._last_pts, now
+        if before is None:
+            return                                         # first look: just remember
+        gains = sorted(((now[n] - before.get(n, now[n]), n) for n in now), reverse=True)
+        gains = [(g, n) for g, n in gains if g > 0]
+        if not gains:
+            return
+        hist = d["history"]
+        total = int(hist.get("points", 0) or 0) - int(hist.get("event_transfers_cost", 0) or 0)
+        cap = next((r["name"] for r in d["rows"] if r["captain"]), "")
+        g, n = gains[0]
+        who = n + (" (C)" if n == cap else "") + (" +%d MORE" % (len(gains) - 1) if len(gains) > 1 else "")
+        self.ctx.alerts.push_text("FPL", "%+d %s" % (sum(x for x, _ in gains), who), GREEN_FPL, "%d PTS" % total)
 
     def _league_ids(self, entry: dict) -> List[str]:
         classic = (entry.get("leagues") or {}).get("classic") or []

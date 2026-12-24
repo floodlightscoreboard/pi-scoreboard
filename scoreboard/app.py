@@ -2142,17 +2142,14 @@ class App:
             if self.display.width >= 128:
                 self.show_scene(Frames(seq), "sudden death", "playoffs")
 
-    # ---- F1 lights out (W101, the pack's lightsout.py): the start, at the start
+    # ---- F1 lights out (W101, lightsout.py): the start, at the start
     def _lights_out(self):
         md = getattr(self.ctx, "matchday", None)
         if md is None or not getattr(md, "lights_out", False) or (self._now and self._now[0] == "live"):
             return
         if self._lights_board() is None:
             return
-        from . import premium
-        lo = premium.module("lightsout")
-        if lo is None:
-            return
+        from . import lightsout as lo
         st = self.__dict__.setdefault("_lights", {})
         try:
             plan = self._lights_plan(lo, md)

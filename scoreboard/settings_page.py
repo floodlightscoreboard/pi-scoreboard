@@ -8,6 +8,7 @@ the panel preview is docked beside the groups; on a phone it sits at the top of 
 Data: /api/settings (settings.describe: groups, sections, boards), /api/status, /api/profiles (Modes),
 /frame.png?native=1 (the preview), /api/calibration and /api/testcard (Panel look), /api/tvsync (TV Sync)."""
 
+from .code_sheet import CODE_SHEET
 from .web_pages import APP_HEAD, _BASE_CSS, nav
 
 SETUP_CSS = r"""
@@ -293,7 +294,7 @@ SETTINGS_PAGE = r"""<!doctype html><html lang="en-GB"><head><meta charset="utf-8
 <div class="grab"></div><p class="kick" id="hkick"></p><h3 id="htitle"></h3><div id="hbody"></div>
 <div class="acts"><a class="ghost" id="hguide" href="/guide">Open in the Guide</a><button class="go" id="hdone" type="button">Done</button></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script>
+""" + CODE_SHEET + r"""<script>
 const $=id=>document.getElementById(id);
 const FAIL="The Pi didn't answer. Nothing changed.";
 const ICON=__ICON_JSON__;
@@ -322,10 +323,11 @@ function paintSaved(){if(!GID)return;const s=SAVED[GID],e=$('saved');let t,c;
  e.className='saved '+c;e.lastChild.textContent=t}
 setInterval(paintSaved,5000);
 /* a request the Pi answers when it's done: 4 s or it didn't happen */
-async function post(url,body,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||4000);let r;
+async function post(url,body,ms,again){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||4000);let r;
  try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{}),signal:c.signal})}
  catch(e){throw new Error(FAIL)}finally{clearTimeout(t)}
  let j={};try{j=await r.json()}catch(e){}
+ if(j.code&&!again&&await atBoard())return post(url,body,ms,true);        /* a private setting, and a phone the board doesn't know */
  if(!r.ok||j.ok===false)throw new Error(j.error||'not saved');return j}
 /* the request model for things the board shows: poll /api/status until it does */
 async function getStatus(){const r=await fetch('/api/status',{cache:'no-store'});ST=await r.json();return ST}
@@ -359,6 +361,8 @@ function field(gid,f){
  else if(f.kind==='select'){ctl=el('select',{'aria-label':f.label});for(const [v,t] of f.options){const o=el('option',{value:v},t);if(v===f.value)o.selected=true;ctl.append(o)}
   if(f.options.some(o=>o[1].length>22))row.classList.add('stack');
   ctl.onchange=async()=>{const was=f.value;ctl.classList.add('sending');const ok=await saveField(gid,f,ctl.value);ctl.classList.remove('sending');if(!ok)ctl.value=was;else if(f.onSaved)f.onSaved(ctl.value)}}
+ else if(f.hidden){ctl=el('button',{type:'button','aria-label':'Show '+f.label},'Show them');row.classList.add('stack');lab.append(el('small',{},'Hidden, because the links are private. This asks for the code on the board, once.'));
+  ctl.onclick=async()=>{if(await atBoard())location.reload()}}
  else{const num=f.kind==='int'||f.kind==='float';ctl=el('input',{type:num?'number':'text','aria-label':f.label,inputmode:num?'decimal':null,
    step:f.kind==='float'?'0.1':null,min:f.min,max:f.max,placeholder:f.kind==='duration'?'e.g. 50ms, 10s, 2m':(f.kind==='list'?'Separate with commas':null)});
   ctl.classList.add('k-'+f.kind);ctl.value=f.value==null?'':f.value;let last=ctl.value;
@@ -817,7 +821,7 @@ BUILD.adv=(B,g)=>{const s=el('p',{class:'note',id:'pins'},'…');
   for(const e of [cur,$('pcurl'),offb,lock])e.hidden=!j.set;set.textContent=j.set?'Change PIN':'Set PIN'}catch(e){}}
  async function pin(what,body){msg.textContent='';mark('adv','sending');try{await post('/api/pin/'+what,body);mark('adv','ok');cur.value=neu.value='';await load();sumsSoon();return true}
   catch(e){mark('adv','failed',{msg:e.message});msg.textContent=e.message;return false}}
- set.onclick=async()=>{if(!/^\d{4,8}$/.test(neu.value)){msg.textContent='Use 4 to 8 digits';return}if(await pin('set',{pin:neu.value,current:cur.value}))toast('PIN set. Other devices will ask for it')};
+ set.onclick=async()=>{if(!/^\d{4,8}$/.test(neu.value)){msg.textContent='Use 4 to 8 digits';return}if(await atBoard()&&await pin('set',{pin:neu.value,current:cur.value}))toast('PIN set. Other devices will ask for it')};
  offb.onclick=async()=>{if(await pin('remove',{current:cur.value}))toast('PIN removed')};
  lock.onclick=async()=>{await fetch('/api/pin/lock',{method:'POST'});location.href='/login?next=/settings'};load();
  generic(B,g);

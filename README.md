@@ -96,7 +96,7 @@ Premium adds the parts that understand the match:
 
 - **The match-day show:** the build-up, line-ups and the weather at the ground before kick-off, and
   the story of the game after full time.
-- **42 match-day extras:** goal replays, player cards, a stadium that fills up, a tifo with your message,
+- **41 match-day extras:** goal replays, player cards, a stadium that fills up, a tifo with your message,
   a sticker album, the title race and more. Pick Essential, Recommended or Full, and try any of them
   with **Show me**.
 - **The games room:** pool, table tennis, an arcade and penalties at home with your phone as the controller,
@@ -108,7 +108,7 @@ Premium adds the parts that understand the match:
 - **As It Stands and What it means:** the table as it stands during a round, and what the result did.
 - **Full celebrations**, scaled to the moment, and **Occasions:** finals, title deciders and derbies,
   with Rival watch and scorer banners.
-- **The walk-out** at kick-off, and **FPL live banners** when your Fantasy Premier League points go up.
+- **The walk-out** at kick-off.
 - **Six Nations and Rugby World Cup modes**, and **golf extras:** majors, your players picked out and
   the Ryder Cup: the pairs, the board as it stands and the flag at the end.
 - **The Almanac**, your club's history on the board, and the season reel.
@@ -140,7 +140,8 @@ Either of these installs the newest release:
 Every download is checked against its SHA-256 checksum, test-started with your settings and backed
 up first. Your settings, logos and GIFs are kept. If the new version can't start, the previous one
 is put back by itself; `sudo scoreboard rollback` (or **Go back** on the Updates card) does it by
-hand. A zip can still be installed from the Updates card.
+hand. A zip can still be installed from the Updates card (with your PIN, or a code off the board), or on
+the Pi with `sudo scoreboard install <zip>`.
 
 With Premium unlocked, the same command keeps the premium pack up to date too.
 

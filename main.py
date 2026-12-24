@@ -162,7 +162,7 @@ def main():
     try:
         app.run_forever()
     finally:
-        app.display.blank()
+        app.display.blank(stopping=True)
 
 
 def _run():

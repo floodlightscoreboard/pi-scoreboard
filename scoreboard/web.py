@@ -33,6 +33,11 @@ PREMIUM_ROUTES = (("/almanac", "almanac"), ("/api/almanac", "almanac"), ("/api/r
 LOCAL_ENDINGS = (".local", ".localhost", ".lan", ".home", ".home.arpa", ".internal", ".ts.net")
 
 
+# What a device the board doesn't know has to type the code from the board for, when there's no PIN (panelcode.py)
+NEEDS_CODE = {"/api/update": "Installing a file", "/api/update/restore": "Going back a version",
+              "/api/backup/restore": "Restoring a backup", "/api/pin/set": "Setting a PIN"}
+
+
 def local_host(host: str, allowed=()) -> bool:
     """True when the Host header names the board the way a person on the home network would:
     an IP address, a name with no dots (raspberrypi), a home-network name (raspberrypi.local,
@@ -167,6 +172,8 @@ def serve(app, port: int):
         return out
     from . import pin as pinmod
     gate = pinmod.Gate(app.ctx.data_dir)            # the optional control-page PIN (pin.py)
+    from .panelcode import PanelCode
+    panel_code = PanelCode(app.display)             # ...and, without one, the code on the board (panelcode.py)
     try:
         if app.ctx.party is not None:
             app.ctx.party.port = int(port)          # the address in the predictor's QR code
@@ -237,6 +244,42 @@ def serve(app, port: int):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
             return False
+
+        def _known(self) -> bool:
+            """This phone or computer has shown it belongs here: the PIN, or once the code off the board."""
+            return pinmod.enabled(saved_config()) or gate.valid(pinmod.cookie_value(self.headers.get("Cookie", "")))
+
+        def _here(self, what: str, body_read: bool = False) -> bool:
+            """For the few things that could take the board over or give its secrets away (panelcode.py): yes from a
+            known device (_gate has asked for the PIN already, when there is one), otherwise ask for the code."""
+            if self._known():
+                return True
+            try:                              # take in what was sent, or the browser never reads the answer
+                left = 0 if body_read else min(int(self.headers.get("Content-Length") or 0), 16 << 20)
+                while left > 0:
+                    chunk = self.rfile.read(min(1 << 16, left))
+                    if not chunk:
+                        break
+                    left -= len(chunk)
+            except (OSError, ValueError):
+                pass
+            text = "%s needs the code from the board, or a PIN. Open the control page and try it there." % what
+            log.warning("control page: %s was asked for by a device the board doesn't know", what[:1].lower() + what[1:])
+            self._json(403, {"ok": False, "code": True, "error": text, "steps": [text]})
+            return False
+
+        def _code_api(self, path: str):
+            """The code on the board: put one up, or check what was typed."""
+            if path == "/api/code/show":
+                return self._json(200, {"ok": True, "needed": False} if self._known()
+                                  else dict(panel_code.show(), needed=True))
+            if self._known():
+                return self._json(200, {"ok": True})
+            ok, why = panel_code.check(str(self._body().get("code") or ""))
+            if not ok:
+                return self._json(400, {"ok": False, "error": why})
+            log.info("control page: a new device typed the code from the board")
+            return self._send_cookie(pinmod.set_cookie(gate.new_session()))
 
         def _body(self, limit: int = 4096) -> dict:
             try:
@@ -424,6 +467,8 @@ def serve(app, port: int):
             if path == "/login":
                 from .web_pages import LOGIN_PAGE
                 self._send(200, LOGIN_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/code":
+                self._json(200, {"needed": not self._known()})
             elif path == "/api/pin":
                 self._json(200, {"set": pinmod.enabled(saved_config()), "devices": gate.count()})
             elif path == "/":
@@ -760,6 +805,11 @@ def serve(app, port: int):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+            elif path == "/backup.zip" and not self._known():   # (a link followed by hand: the page asks for the code)
+                self.send_response(302)
+                self.send_header("Location", "/health#backup")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
             elif path == "/backup.zip":                     # Backup and restore (backup.py)
                 from . import backup
                 from .version import ROOT as _root, version as _ver
@@ -790,7 +840,8 @@ def serve(app, port: int):
                         "tvsync": app.ctx.tvsync.info(), "pin": pinmod.enabled(cfg),
                         "phones": app.ctx.whileout.info().get("phones") if app.ctx.whileout else [],
                         "premium": premium.info(), "samples": showme.keys(app)}
-                self._json(200, settings.describe(cfg, live))
+                out = settings.describe(cfg, live)
+                self._json(200, out if self._known() else settings.hide_private(out))
             elif path == "/api/search":
                 from . import search
                 self._json(200, search.index(app, saved_config()))
@@ -1043,6 +1094,10 @@ def serve(app, port: int):
             if not self._gate(u.path):
                 return
             if self._premium_missing(u.path):
+                return
+            if u.path in ("/api/code", "/api/code/show"):
+                return self._code_api(u.path)
+            if u.path in NEEDS_CODE and not self._here(NEEDS_CODE[u.path]):
                 return
             if u.path in ("/api/login", "/api/pin/set", "/api/pin/remove", "/api/pin/lock"):
                 return self._pin_api(u.path.rsplit("/", 1)[1])
@@ -1319,6 +1374,8 @@ def serve(app, port: int):
             path, value = body.get("path"), body.get("value")
             if not isinstance(path, list) or not path:
                 raise ValueError("no setting given")
+            if path[-1] in settings.NEEDS_CODE and not handler._known():
+                return handler._here("Changing your calendars", body_read=True)
             written = settings.save(app.config_path, path, value,
                                     validate=lambda cfg: build_boards(cfg, scratch_ctx()))
             if path == ["display", "brightness"]:
@@ -1426,6 +1483,9 @@ def serve(app, port: int):
             body = json.loads(handler.rfile.read(min(n, 4096)) or b"{}")
         except (ValueError, TypeError):
             body = {}
+        # The newest release is always fine. A particular one isn't: an old one may lack today's checks
+        if body.get("version") and not handler._here("Installing a particular version", body_read=True):
+            return
         if UPDATING["busy"]:
             return handler._json(200, {"ok": False, "steps": ["An update is already being installed."]})
         previous = app.current

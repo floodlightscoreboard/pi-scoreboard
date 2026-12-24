@@ -184,7 +184,22 @@ def _typed(app):
     yield from tr.frames(rows, "SATURDAY", "16:52", w["foot"].short.upper())
 
 
+def _lights(app):
+    from . import lightsout
+    from .design import c
+    yield from lightsout.start_frames("HARBOUR GRAND PRIX", ["HAL", "MOR", "SAN"], 1.4, formation_secs=2.0, seed=2)
+    rows, best = lightsout.gains([("HAL", 1), ("SAN", 2), ("MOR", 3), ("ORT", 7)], {"HAL": 1, "MOR": 2, "SAN": 3, "ORT": 11})
+    for r, col in zip(rows, (c("INK"), c("YOU"), c("LIVE"))):
+        r["colour"] = col
+    t = 0.0
+    for img, secs in lightsout.lap1_frames(rows, best):
+        if t < 5:
+            yield img, min(secs, 5 - t)
+        t += secs
+
+
 FREE: Dict[str, Callable] = {
+    "matchDay.lightsOut": _lights,
     "matchDay.cornerScore": _corner, "matchDay.typedResults": _typed,
     "matchDay.enabled": _kick_off, "matchDay.liveCard": _live_card, "glance.enabled": _edges, "matchDay.subsBoard": _subs,
     "matchDay.addedTimeBoard": _added, "matchDay.crowdCard": _crowd, "matchDay.sinBin": _sin_bin,

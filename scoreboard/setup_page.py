@@ -2,6 +2,7 @@
 # Copyright (C) 2026 The Pi Floodlight Scoreboard authors
 """HTML for the control page's Setup screen (served at /setup)."""
 
+from .code_sheet import CODE_SHEET
 from .web_pages import APP_HEAD, NAV_CSS, nav
 
 SETUP_PAGE = r"""<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
@@ -156,7 +157,7 @@ Leave empty for no PIN; you can set or change it later in Settings &rsaquo; Adva
 </section>
 
 <div class="bar"><span class="msg" id="msg" role="status"></span><button class="go" id="save">Save and finish</button></div>
-<script>
+""" + CODE_SHEET + r"""<script>
 let S=null,TEAMS=[],RIVALS=[],PLACE=null,TL=[],CL={};
 function mode(){const m=document.querySelector('input[name=mode]:checked');return m?m.value:'team'}
 const $=id=>document.getElementById(id);
@@ -250,6 +251,7 @@ $('save').onclick=async()=>{
  if(S.hasWelcome&&$('wel').value.trim())body.welcome=$('wel').value.trim();
  const newPin=S.pinSet?'':$('spin').value.trim();
  if(newPin&&!/^\d{4,8}$/.test(newPin)){say('The PIN is 4 to 8 digits','err');$('spin').focus();return}
+ if(newPin&&!await atBoard()){say('Nothing saved. A PIN needs the code from the board: try again, or clear the PIN and save without one.','err');return}
  $('save').disabled=true;say('Saving...');
  try{const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'not saved');

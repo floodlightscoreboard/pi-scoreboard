@@ -507,7 +507,7 @@ FIELD_HELP: Dict[str, str] = {
                               "See [the Prem final](#t-premfinal).",
     "matchDay.playoffs": "**The NBA and NHL playoffs** (Premium): each series, the bracket, sudden death and the "
                          "handshake line, from mid-April. See [the playoffs](#t-playoffs).",
-    "matchDay.lightsOut": "**F1: lights out** (Premium): the start of each Grand Prix, then who gained on lap 1. "
+    "matchDay.lightsOut": "**F1: lights out**: the start of each Grand Prix, then who gained on lap 1. "
                           "See [the draw, the diamond and lights out](#t-drawdiamond).",
     "matchDay.lightsOutAfter": "How long after the race's start time the lights go out, 150 s by default (the "
                                "formation lap); your TV Sync delay is added. If the panel's lights go out before "
@@ -1293,6 +1293,12 @@ changing the PIN makes every other device ask again.
   `nano ~/pi-scoreboard/config.yaml`, delete the `controlPin:` line and the two lines under it, and save. The
   page is open again straight away.
 
+**Without a PIN** anyone on your WiFi can still use the page, but a few things ask for **the code on the board**:
+installing a file, going back a version, restoring or downloading a backup, seeing your calendars' private links, and
+setting the first PIN. Six digits light up on the panel for two minutes; type them once and that phone or computer is
+remembered for 180 days. It shows you're in the room. *Check for updates* never asks, because it only installs our own
+releases. If the panel can't be read, use `sudo scoreboard update` on the Pi (SSH) instead.
+
 The PIN is stored only as a salted hash. It keeps visitors on your WiFi out; it doesn't make it safe to put
 the page on the internet - use Tailscale (above) for that.
 """),
@@ -1381,16 +1387,16 @@ forgotten 14 days after you marked them. Shortcut: POST `/api/watched` (the olde
 `?game=` with its id).
 """),
     ("showlevel", "How much of a show: Essential, Recommended or Full", """
-Premium adds 42 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
+Premium adds 41 extras to your teams' games, and they start switched off. One choice sets them all, at the top of
 **Setup › Match day and alerts** (and on the page that opens when Premium is installed):
 
 - **Essential**: none of them. The score, the live card, celebrations and the full-time report.
-- **Recommended**: 34 of them - the big moments, without filling every minute. It leaves off animated weather, the
+- **Recommended**: 33 of them - the big moments, without filling every minute. It leaves off animated weather, the
   tifo before every game, breaking news, record watch, saved clips, deadline day, station idents and the half-time board.
-- **Full show**: all 42.
+- **Full show**: all 41.
 
-It saves at once, with **Undo**. Recommended and Full also switch on *Two-legged ties* and *Your score in the corner*,
-and Full *The results, typed out*. An update never switches a new extra on: pick your level again to get them. You can still switch any extra
+It saves at once, with **Undo**. Recommended and Full also switch on *Two-legged ties*, *Your score in the corner* and
+*F1: lights out*, and Full *The results, typed out*. An update never switches a new extra on: pick your level again to get them. You can still switch any extra
 on or off yourself: that's *your own mix*, and it stays as it is until you pick one of the three again. If you'd
 already switched some on, nothing changes until you pick.
 
@@ -1555,7 +1561,7 @@ Four Premium extras for your games, each switched on under **Setup › Match day
   changed nothing aren't shown, and there's no live "VAR CHECK" while it happens.
 """),
     ("drawdiamond", "The cup draw, the MLB diamond and F1 lights out", """
-Three Premium extras, each switched on under **Setup › Match day and alerts**:
+Two Premium extras and, with F1 lights out, a free one. Each is switched on under **Setup › Match day and alerts**:
 
 - **The cup draw reveal.** When your team's next tie appears in a cup on its countdown board (the FA Cup, the
   Carabao Cup, the Champions Cup...), the panel stages the draw: the pot, a numbered ball that opens on the home
@@ -2146,7 +2152,8 @@ Method **POST**. They only work on your home Wi-Fi (or over Tailscale). If you'v
 The Health page lists the exact addresses for your Pi, plus a Home Assistant example.
 """),
     ("updates", "Updating", """
-Under **Health › Updates**, choose the `pi-scoreboard.zip` file and tap **Install**. Each step shows as it
+Under **Health › Updates**, tap **Check for updates** and then **Install**. Or choose a `pi-scoreboard.zip` file there; on
+a phone the board doesn't know yet, that asks for [the code on the board](#t-pin). Each step shows as it
 happens: it checks the file, backs up the current version, installs, adds any new settings to `config.yaml`,
 checks your settings still load, and restarts (about 20 seconds). If anything fails it puts the old version back
 by itself. **Go back to** (the previous version) goes back one version, after a confirm. **What's new** is
@@ -2156,6 +2163,9 @@ A new version is also watched for its first minute and a half. If it can't start
 row - the board puts the previous version and your settings back by itself and starts that instead, so the
 control page comes back without anyone needing a keyboard or SSH. The Health page then says which version
 was undone. (This works from the update after this one: the version doing the installing sets the watch.)
+
+**Your own version.** If you've changed the code, copy your zip to the Pi and run `sudo scoreboard install my.zip`. It
+asks before installing one that isn't signed by us.
 
 **Premium updates.** A board linked to a Patreon membership (Health › Premium) gets new versions of the premium
 pack while the membership is active. It asks the licence server once a day by itself, and whenever you press

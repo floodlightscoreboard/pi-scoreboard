@@ -87,12 +87,14 @@ BASE = open(os.path.join(work, base), "rb").read()
 
 
 def package(ver: str) -> bytes:
-    """The real package with its VERSION changed."""
+    """The real package with its VERSION changed, and no signing key: these zips aren't signed (signing_test.py is
+    about the ones that are)."""
     src = zipfile.ZipFile(io.BytesIO(BASE))
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for info in src.infolist():
-            z.writestr(info, ver + "\n" if info.filename == "pi-scoreboard/VERSION" else src.read(info))
+            data = (ver + "\n").encode() if info.filename == "pi-scoreboard/VERSION" else src.read(info)
+            z.writestr(info, data + (b"\n\nKEYS = ()\n" if info.filename == "pi-scoreboard/scoreboard/signing.py" else b""))
     return out.getvalue()
 
 

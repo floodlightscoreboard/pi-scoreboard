@@ -68,6 +68,8 @@ shutil.copy(os.path.join(ROOT, "config.starter.yaml"), cfg)
 with open(cfg, "a") as f:
     f.write("dataDir: %s\n" % os.path.join(tmp, "data"))
 s = socket.socket(); s.bind(("127.0.0.1", 0)); PORT = s.getsockname()[1]; s.close()
+from scoreboard import pin  # noqa: E402
+KNOWN = "sb_session=" + pin.Gate(os.path.join(tmp, "data")).new_session()      # a phone that has typed the code (panelcode_test.py)
 app = App(cfg, preview=True)
 app.cfg.setdefault("webUI", {})["port"] = PORT
 fetched = []
@@ -109,7 +111,7 @@ check("/update (old links) opens Health's Updates", st == 302 and hd.get("Locati
 st, _h, body = req("GET", "/api/update/progress")
 p = json.loads(body)
 check("/api/update/progress answers (not busy now)", st == 200 and p["busy"] is False and isinstance(p["steps"], list))
-st, _h, body = req("POST", "/api/update", b"not a zip", {"Content-Type": "application/zip", "Content-Length": "9"})
+st, _h, body = req("POST", "/api/update", b"not a zip", {"Content-Type": "application/zip", "Content-Length": "9", "Cookie": KNOWN})
 r = json.loads(body)
 p = json.loads(req("GET", "/api/update/progress")[2])
 check("a bad zip: nothing installed, it says why, and progress shows the same steps", st == 200 and not r["ok"] and

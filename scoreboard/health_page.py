@@ -8,6 +8,7 @@ smoothness and its two panel tests, match recordings, restarts and the phone sho
 
 Data: /api/health (every 10 s while open), /api/flight, /api/recorder, /api/whatsnew, /api/update/progress."""
 
+from .code_sheet import CODE_SHEET
 from .web_pages import APP_HEAD, _BASE_CSS, nav
 
 HEALTH_CSS = r"""
@@ -156,7 +157,7 @@ email and IP addresses, tokens, your location, FPL ID and welcome message taken 
 <section aria-label="More about the board">
 <details class="fold ck" id="fl-f"><summary><span class="l"><b id="h-fl">What the board showed</b><small id="fl-s">The scenes it showed today, and where the time went</small></span></summary><div><div id="flight"><p class="note">Loading…</p></div><p class="note"><a href="/flight.csv?days=7">Download the last 7 days</a></p></div></details>
 <details class="fold ck" id="pi-f"><summary><span class="l"><b>The Pi</b><small id="pi-s">Memory, SD card, load and restarts</small></span></summary><div><div class="rows" id="pi"></div></div></details>
-<details class="fold ck" id="bk-f"><summary><span class="l"><b id="h-bk">Backup</b><small id="bk-s">Your settings, Almanac, crests and logos in one file</small></span></summary><div><p class="note" style="margin-top:0"><a href="/backup.zip">Download a backup</a></p><p class="note">One file with your settings, the Almanac, your crests and logos and TV Sync's calibration. Keep it off the Pi
+<details class="fold ck" id="bk-f"><summary><span class="l"><b id="h-bk">Backup</b><small id="bk-s">Your settings, Almanac, crests and logos in one file</small></span></summary><div><p class="note" style="margin-top:0"><a href="/backup.zip" id="bkdl">Download a backup</a></p><p class="note">One file with your settings, the Almanac, your crests and logos and TV Sync's calibration. Keep it off the Pi
 (on your phone or computer): if the SD card ever fails, put it on a new board here. Not in it: the PIN's remembered devices
 and Spotify (sign in again), and the flight log and match recordings (download those above).</p>
 <label class="zip" id="bdrop"><input type="file" id="bfile" accept=".zip,application/zip" hidden>
@@ -252,7 +253,7 @@ named X-PIN).</p></div></details>
 </section>
 </div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script>
+""" + CODE_SHEET + r"""<script>
 window.STAT_OWNED=true;
 const $=id=>document.getElementById(id);
 const FAIL="The Pi didn't answer. Nothing changed.";
@@ -393,7 +394,7 @@ let HADPACK=null;
 function waitBack(){let n=0;$('busy').textContent='Restarting…';const t=setInterval(()=>{n++;fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(h=>{
  clearInterval(t);BUSY=false;$('busy').textContent='Back up and running: version '+h.version+'.';toast('Updated to '+h.version+'. The board carried on.');load();wnLoad(true);$('new').open=true}).catch(()=>{
  $('busy').textContent='Restarting… '+n+' s';if(n>90){clearInterval(t);$('busy').textContent='Taking a while: refresh this page in a minute.'}})},1000)}
-$('go').onclick=async()=>{if(!chosen||BUSY)return;BUSY=true;$('go').disabled=true;$('go').classList.add('sending');$('busy').textContent='Sending the zip…';steps('steps',[],null);
+$('go').onclick=async()=>{if(!chosen||BUSY||!await atBoard()||BUSY)return;BUSY=true;$('go').disabled=true;$('go').classList.add('sending');$('busy').textContent='Sending the zip…';steps('steps',[],null);
  let poll=setInterval(async()=>{try{const p=await (await fetch('/api/update/progress',{cache:'no-store'})).json();if(p.steps.length){$('busy').textContent='Installing…';steps('steps',p.steps,null,p.busy)}}catch(e){}},500);
  const x=new XMLHttpRequest();x.open('POST','/api/update');x.setRequestHeader('Content-Type','application/zip');
  x.upload.onprogress=e=>{if(e.lengthComputable&&e.loaded<e.total)$('busy').textContent='Sending the zip… '+Math.round(100*e.loaded/e.total)+'%';else $('busy').textContent='Checking the zip…'};
@@ -414,11 +415,12 @@ $('gh').onclick=()=>{if(BUSY)return;BUSY=true;$('gh').disabled=true;$('busy').te
  .then(r=>{clearInterval(poll);steps('steps',r.steps||[],r.ok);if(r.ok)waitBack();else{BUSY=false;$('gh').disabled=false;$('busy').textContent='Nothing was changed.'}})
  .catch(()=>{clearInterval(poll);BUSY=false;$('gh').disabled=false;$('busy').textContent="Lost touch with the board: refresh this page in a minute."})};
 $('rb').onclick=()=>$('rbc').classList.add('show');$('rbn').onclick=()=>$('rbc').classList.remove('show');
-$('rby').onclick=()=>{$('rbc').classList.remove('show');BUSY=true;fetch('/api/update/restore',{method:'POST'}).then(r=>r.json()).then(r=>{steps('rsteps',r.steps,r.ok);if(r.ok)waitBack();else BUSY=false})
+$('rby').onclick=async()=>{$('rbc').classList.remove('show');if(BUSY||!await atBoard())return;BUSY=true;fetch('/api/update/restore',{method:'POST'}).then(r=>r.json()).then(r=>{steps('rsteps',r.steps,r.ok);if(r.ok)waitBack();else BUSY=false})
  .catch(()=>{BUSY=false;toast(FAIL,true)})};
+$('bkdl').onclick=async e=>{e.preventDefault();if(await atBoard())location.href='/backup.zip'};
 let bchosen=null;$('bfile').onchange=e=>{bchosen=e.target.files[0]||null;$('bpick').textContent=bchosen?bchosen.name:'Choose a backup to restore';$('bgo').disabled=!bchosen};
 $('bgo').onclick=()=>{if(bchosen&&!BUSY)$('bgc').classList.add('show')};$('bgn').onclick=()=>$('bgc').classList.remove('show');
-$('bgy').onclick=()=>{$('bgc').classList.remove('show');if(!bchosen||BUSY)return;
+$('bgy').onclick=async()=>{$('bgc').classList.remove('show');if(!bchosen||BUSY||!await atBoard())return;
  BUSY=true;$('bgo').disabled=true;$('bbusy').textContent='Sending the backup…';
  const x=new XMLHttpRequest();x.open('POST','/api/backup/restore');x.setRequestHeader('Content-Type','application/zip');
  x.onload=()=>{let r={};try{r=JSON.parse(x.responseText)}catch(e){r={ok:false,steps:['The board sent back something unexpected.']}}
@@ -468,6 +470,7 @@ const base=location.origin;[['u1','/api/message'],['u2','/api/next'],['u3','/api
 function onHash(){const h=location.hash.slice(1);
  if(h==='new'){tab('updates');$('new').open=true;setTimeout(()=>$('new').scrollIntoView({block:'start'}),300);return true}
  if(h==='update'){tab('updates');return true}
+ if(h==='backup'){tab('status');$('bk-f').open=true;setTimeout(()=>$('bk-f').scrollIntoView({block:'start'}),300);return false}
  tab(h);if(TABS.includes(h))scrollTo(0,0);return false}
 window.addEventListener('hashchange',onHash);
 if(!onHash()||location.hash==='#update')wnLoad(false);

@@ -24,6 +24,12 @@ NOTES: List[Tuple[str, str, List[str]]] = [
         "**Recent problems** (Health) says which of ESPN's pages had the trouble.",
         "**Premium: rugby cups get their draw,** and the title race shows rugby's run-in. Both relied on that broken page. Cups are now "
         "looked at once a day, just after 9pm, not every 15 minutes.",
+        "**A game you're recording** (Premium) stays hidden in What if? and the season chart too. Both used a table with the result in it.",
+        "**Pause and Rewind** (Premium) hold the league table back as well as the scores, and the half-time pages stop at half time.",
+        "**What if?** (Premium) no longer says CHAMPIONS when goal difference or head to head could still change it, and doesn't ask a "
+        "side that has finished its season to drop points.",
+        "**Rugby's play-offs** (Premium) don't count in the league table, and breaking news doesn't give you the other club's story.",
+        "**A full or failing SD card** stops an update before anything is replaced, and says so.",
     ]),
     ("2026.12.24.5", "When ESPN takes a competition down", [
         "**A competition ESPN stops carrying is left alone.** ESPN took the Nations Championship down after it finished, and the board "

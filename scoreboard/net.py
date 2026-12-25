@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import random
+import re
 import threading
 import time
 import zlib
@@ -125,6 +126,15 @@ class _RetryIsInfo(logging.Filter):
     def filter(self, record):
         if record.levelno == logging.WARNING and str(record.msg).startswith("Retrying"):
             record.levelno, record.levelname = logging.INFO, "INFO"
+            # never the address itself: a calendar's is as good as its password, and a slow one put it in the
+            # downloaded log (25 Dec 2026)
+            err = record.args[1] if isinstance(record.args, tuple) and len(record.args) > 1 else ""
+            host = next((h for h in (getattr(getattr(err, a, None), "host", None) for a in ("conn", "_conn", "pool")) if h), None)
+            if not host:                                # (where the site's name is depends on urllib3's age)
+                m = re.search(r"host='([^']+)'", str(err) + repr(err))
+                host = m.group(1) if m else "a site"
+            why = _reason(err) or ("too slow to answer" if "timed out" in str(err).lower() else "no answer")
+            record.msg, record.args = "Trying %s again: %s", (host, why)
         return True
 
 
@@ -174,6 +184,8 @@ BG_WORKERS = 2               # background fetches at once for the display (the d
 DISK_TIDY_EVERY = 86400.0     # the copies on disk are tidied once a day (they used to be only at start-up)
 CONNECT_TIMEOUT = 4.0         # a site that can't even be reached is given up on sooner than a slow answer
 NOT_THERE_MIN, NOT_THERE_MAX = 30.0, 300.0    # an address the site says it hasn't got (404...) isn't asked again for this long
+BROKEN_MIN, BROKEN_MAX = 20.0, 3600.0         # an address that breaks the site (500): this long, doubling each time it still does
+BROKEN_SITE = 3                               # this many different addresses broken with no good answer between: it's the site
 
 
 def _not_there(e) -> bool:
@@ -183,6 +195,12 @@ def _not_there(e) -> bool:
         return False
     code = e.response.status_code
     return code in (400, 404, 410)          # (401 / 403 are the site refusing us: that is about the site)
+
+
+def _breaks(e) -> bool:
+    """The site answered this address with an error of its own (HTTP 5xx)."""
+    r = getattr(e, "response", None)
+    return isinstance(e, requests.exceptions.HTTPError) and r is not None and 500 <= r.status_code < 600
 
 
 class Http:
@@ -214,7 +232,9 @@ class Http:
         self.rng = random.random                # (tests fix this)
         self._gone: Dict[str, float] = {}       # key -> not asked again until (monotonic): the site said 404 / 400
         self._refusals: Dict[str, int] = {}     # key -> how many times in a row it has said so
-        self._said: Dict[tuple, float] = {}     # (competition or address, status) -> when it was last a warning
+        self._broken: Dict[str, tuple] = {}     # key -> (not asked again until, how long that was): it breaks the site
+        self._breaking: Dict[str, set] = {}     # site -> the addresses broken since its last good answer
+        self._said: Dict[tuple, float] = {}     # (competition or address, page, status) -> when it was last a warning
         self.takendown = TakenDown()            # competitions ESPN has stopped carrying: left alone
         # The display never waits (code review, 16 Nov 2026): on the thread that drives the panel, an answer
         # that's due for a refresh is served as held and fetched again in the background
@@ -567,7 +587,7 @@ class Http:
         """An address the site says it hasn't got is a warning when it says so twice running, and then once a day:
         the same one every five minutes used to push everything else out of Recent problems (24 Dec 2026)."""
         n = self._refusals[key] = self._refusals.get(key, 0) + 1
-        now, what = time.monotonic(), (family(url) or url, code)         # (a competition's scores and news: one warning)
+        now, what = time.monotonic(), (family(url) or url, urlparse(url).path.rsplit("/", 1)[-1], code)
         if n < 2 or now - self._said.get(what, -1e9) < 86400.0:
             return False
         self._said[what] = now
@@ -616,6 +636,7 @@ class Http:
             s["ok"] += 1
             s["ok_at"] = time.time()
             self._down.pop(host, None)
+            self._breaking.pop(host, None)
             self._recovering(host)
         else:
             s["failed"] += 1
@@ -624,6 +645,28 @@ class Http:
             # don't keep waiting on a site that isn't answering: skip it for 20s
             if down:
                 self._down[host] = time.monotonic() + 20.0
+
+    def _it_broke(self, url: str, key: str, code: int, ttl: float) -> tuple:
+        """An address the site answers with a 500: (is it the whole site?, is it worth a warning?).
+
+        ESPN's page for a rugby club's fixtures breaks every time (25 Dec 2026), and each 500 used to count as ESPN
+        being down: nothing at all was asked of it for up to 20 seconds, your live game's score included. Now only that
+        address waits: 20 seconds, then twice as long each time, up to its own refresh time (so a live score is still
+        asked for every 20) or an hour. When three different ones break with
+        no good answer in between, it's ESPN that's in trouble, and the board waits as it always has."""
+        now, host = time.monotonic(), urlparse(url).netloc
+        most = max(BROKEN_MIN, min(BROKEN_MAX, ttl))
+        wait = min(most, self._broken[key][1] * 2) if key in self._broken else BROKEN_MIN
+        bad = self._breaking.setdefault(host, set())
+        bad.add(key)
+        if len(bad) >= BROKEN_SITE:
+            self._broken[key] = (now + BROKEN_MIN, BROKEN_MIN)       # (not this address's fault)
+            say = now - self._said.get((host, "", code), -1e9) > 600.0
+            if say:
+                self._said[(host, "", code)] = now
+            return True, say
+        self._broken[key] = (now + wait, wait)
+        return False, self._worth_saying(url, key, code)
 
     def _check_up(self, url: str):
         host = urlparse(url).netloc
@@ -736,6 +779,8 @@ class Http:
             try:
                 if self._gone.get(key, 0.0) > now:
                     raise ConnectionError("the site hasn't got this address - retrying shortly")
+                if self.override is None and self._broken.get(key, (0.0, 0.0))[0] > now:
+                    raise ConnectionError("this address breaks the site - retrying shortly")
                 self._check_up(url)                       # a site that asked us to slow down isn't asked at all
                 whole_changed = None
                 self.sent(url)
@@ -771,6 +816,7 @@ class Http:
                 self._cache[key] = (now, data)
                 self._fresh[key] = time.time()
                 self._gone.pop(key, None)
+                self._broken.pop(key, None)
                 self._refusals.pop(key, None)
                 if self.override is None and self.takendown.answered(url):
                     for k in [k for k in list(self._said) if k[0] == family(url)]:
@@ -786,16 +832,20 @@ class Http:
                 # bad address, asked for every few seconds, held up every other answer from ESPN, your
                 # live game's included: code review, 16 Nov 2026.)
                 one = _not_there(e)
-                left, say = False, not skipped
+                left, say, site, about = False, not skipped, True, url
+                if self.override is None and _breaks(e):
+                    site, say = self._it_broke(url, key, e.response.status_code, ttl)
+                    if site:
+                        about = "https://%s/" % host               # (the whole site: no one competition named)
                 if one:
                     self._gone[key] = now + min(NOT_THERE_MAX, max(NOT_THERE_MIN, ttl))
                     code = e.response.status_code
                     left = self.override is None and self.takendown.refused(url, key, code)
                     say = not left and self._worth_saying(url, key, code)
                 if not skipped and not left:
-                    self.note(url, False, friendly(e), down=not one)
+                    self.note(url, False, friendly(e), down=site and not one)
                 (log.warning if say else log.debug)("fetch failed %s: %s", key, e,
-                                                    extra={"short": friendly(e), "url": url})
+                                                    extra={"short": friendly(e), "url": about})
                 if left:
                     return self._held(key, ttl)
                 if cached is None:
@@ -826,6 +876,8 @@ class Http:
             self._gone.pop(k, None)
         for k in [k for k, t in list(self._said.items()) if now - t > 86400.0]:
             self._said.pop(k, None)
+        for k in [k for k, (t, _) in list(self._broken.items()) if now - t > BROKEN_MAX]:
+            self._broken.pop(k, None)                         # (not asked for in an hour since it could be)
         with self._lock:
             old = [k for k, t in list(self._used_at.items()) if now - t > IDLE_KEEP]
             for k in old:

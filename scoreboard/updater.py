@@ -230,6 +230,9 @@ def _install(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool, Lis
             # start finds this note and puts the previous version back (bootguard.starting)
             from . import bootguard as guard
             guard.note_update(new_version, backup, config_path, config_path + ".pre-update", ROOT, installing=True)
+        except OSError as e:                         # (bootguard.NotSaved: a full or failing card, and nothing replaced yet)
+            log.warning("update stopped: %s", e)
+            return False, steps + ["The SD card may be full or failing: %s, so the update stopped." % e, "Nothing was changed."]
         except Exception as e:
             log.warning("boot guard: %s", e)
             guard = None
@@ -254,9 +257,12 @@ def _install(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool, Lis
         shutil.rmtree(STAGING, ignore_errors=True)
     try:
         from . import bootguard
-        bootguard.note_update(new_version, backup, config_path, config_path + ".pre-update", ROOT)
-        steps.append("Its first starts are watched: if it can't start, version %s comes back by itself"
-                     % _old_version(backup))
+        if bootguard.note_update(new_version, backup, config_path, config_path + ".pre-update", ROOT):
+            steps.append("Its first starts are watched: if it can't start, version %s comes back by itself"
+                         % _old_version(backup))
+        else:                                        # (the note still says half-way, so the next start puts it back)
+            steps.append("The SD card may be full or failing: it wouldn't save that the update finished, so version %s "
+                         "comes back when the board restarts" % _old_version(backup))
     except Exception as e:
         log.warning("boot guard: %s", e)
     steps.append("Version %s installed. Restarting..." % new_version)
@@ -408,6 +414,11 @@ def install_pack(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool,
     from . import bootguard
     try:
         bootguard.note_pack(new_version, had, ROOT, installing=True)      # (the power going from here on: put back)
+    except OSError as e:                             # (bootguard.NotSaved: the pack you have hasn't been touched)
+        log.warning("pack update stopped: %s", e)
+        shutil.rmtree(stage, ignore_errors=True)
+        return False, steps + ["The SD card may be full or failing: %s, so the update stopped." % e, "Nothing was changed."]
+    try:
         if had:
             os.replace(PACK_DIR, old)
         os.replace(stage, PACK_DIR)
@@ -415,7 +426,8 @@ def install_pack(data: bytes, config_path: str, steps: List[str]) -> Tuple[bool,
             raise RuntimeError("the board couldn't start with this pack")
     except Exception as e:
         steps.append("Problem: %s - %s" % (e, "putting pack %s back" % was if had else "taking it out again"))
-        shutil.rmtree(PACK_DIR, ignore_errors=True)
+        if not had or os.path.isdir(old):            # (moving the old one aside is what failed: it's still in place)
+            shutil.rmtree(PACK_DIR, ignore_errors=True)
         if had and os.path.isdir(old):
             os.replace(old, PACK_DIR)
         bootguard._clear_pack(ROOT)

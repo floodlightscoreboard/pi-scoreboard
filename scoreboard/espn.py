@@ -1403,12 +1403,24 @@ class ESPN:
         """The table already fetched (by a league board or the match-day show), or [] - never a request."""
         url = STANDINGS.format(sport=lg.sport, league=lg.espn)
         peek = getattr(self.http, "peek", None)
-        return self._standings(lg, (peek(url, self.q()) if peek else None) or {})
+        return self._as_your_tv(lg, self._standings(lg, (peek(url, self.q()) if peek else None) or {}))
 
     def standings(self, lg: League, ttl: float = 1800) -> List[dict]:
         """List of groups: {'name': str, 'rows': [{'rank','abbr','name','played','diff','points','logo'}]}"""
         url = STANDINGS.format(sport=lg.sport, league=lg.espn)
-        return self._standings(lg, self.http.get_json(url, ttl=ttl, params=self.q()) or {})
+        return self._as_your_tv(lg, self._standings(lg, self.http.get_json(url, ttl=ttl, params=self.q()) or {}))
+
+    def _as_your_tv(self, lg: League, groups: List[dict]) -> List[dict]:
+        """The table held back with your TV (TV Sync, Pause and Rewind): ESPN counts a game the moment it's over, which
+        can be before you've seen the end. The scores were held and the table wasn't (audit, 25 Dec 2026)."""
+        held = getattr(self.tvsync, "table_for_tv", None)
+        if held is None or not groups:
+            return groups
+        try:
+            return held(lg, groups)
+        except Exception as e:
+            log.warning("%s table for your TV: %s: %s", lg.short, type(e).__name__, str(e)[:120])
+            return []                          # (no table, rather than one that gives the score away)
 
     def _standings(self, lg: League, data: dict) -> List[dict]:
         try:

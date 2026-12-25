@@ -223,8 +223,8 @@ marked = evening(ctx, 1.0)
 check("England play in two days and ESPN refuses it: the board keeps trying (%d)" % len(nations(since)), len(nations(since)) > 60)
 check("...Coming up says its fixtures are old", any(marked[-3:]))
 warned = [m for _, lv, _, m in health.BUFFER.lines if lv == "WARNING"]
-check("...and it's a warning, by name, once: %s" % (warned or ["(nothing)"])[0],
-      len(warned) == 1 and "Nations Championship" in warned[0])
+check("...and it's a warning, by name, once for each page: %s" % warned,
+      len(warned) == len(set(warned)) == 2 and all("Nations Championship" in w for w in warned))
 
 # ------------------------------------------------------------------ ESPN itself in trouble: nothing is given up on
 tmp2 = tempfile.mkdtemp(prefix="sbdown_")

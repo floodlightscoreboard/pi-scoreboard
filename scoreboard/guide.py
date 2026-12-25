@@ -1205,7 +1205,7 @@ watching where it is (the minute stops, the hourglass becomes a pause sign) unti
 adds the time you were paused to the delay. **Back 30 s** adds 30 seconds; a score already on the board stays
 up, and the next ones wait for your TV. **Catch up** goes back to the normal delay. It works with TV Sync off,
 survives a restart, and clears itself once your games are over. Taps on **Just saw it** while paused or rewound
-are measured against your TV. Shortcuts: POST `/api/tvsync/pause`, `/api/tvsync/resume`,
+are measured against your TV. The league table waits too: it stays as it was until you've seen your game out. Shortcuts: POST `/api/tvsync/pause`, `/api/tvsync/resume`,
 `/api/tvsync/back?seconds=30` and `/api/tvsync/live`.
 
 **What's delayed:** your teams, your Six Nations and World Cup teams (Setup › Teams), the watch-party game, and
@@ -1721,7 +1721,9 @@ plays when you send it, and it never changes the real table.
   short you are. Before that it says where you'd be after that round.
 - A game you haven't tapped gives nobody a point. If that leaves it open, the board says what it takes instead: *WIN ALL
   4*, *IRO DROP 5 POINTS*.
-- Sides level on points are split by today's goal difference, or wins first in rugby.
+- In the table, sides level on points are split by today's goal difference, or wins first in rugby. How it ends isn't: a win
+  can be 1-0 or 6-0, so it says *LEVEL AT THE TOP* and *GOAL DIFFERENCE DECIDES IT* until nothing can change it.
+- It's hidden while you're recording a game in that league.
 - In rugby each side can have a bonus point, and the Premiership's top four go on to the semi-finals.
 - It works for football and rugby leagues where everyone plays the same number of games.
 """),

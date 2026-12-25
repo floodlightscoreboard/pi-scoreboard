@@ -154,11 +154,11 @@ answer = {"children": [{"name": "", "standings": {"entries": [entry]}}]}
 e = ESPN(NS(get_json=lambda *a, **k: answer, peek=lambda *a: answer), None)
 lg = LEAGUES["epl"]
 check("no TV Sync: the table as ESPN has it", e.standings(lg)[0]["rows"][0]["points"] == e.standings_held(lg)[0]["rows"][0]["points"] == "9")
-e.tvsync = NS(table=lambda league, groups: [{"name": "as your TV has it", "rows": groups[0]["rows"]}])
+e.tvsync = NS(table_for_tv=lambda league, groups: [{"name": "as your TV has it", "rows": groups[0]["rows"]}])
 check("with it: the one your TV has got to, for every way of asking", e.standings(lg)[0]["name"] == e.standings_held(lg)[0]["name"] == "as your TV has it")
 e.tvsync = NS()
 check("an older pack without it: as before", e.standings(lg)[0]["rows"][0]["points"] == "9")
-e.tvsync = NS(table=lambda league, groups: 1 / 0)
+e.tvsync = NS(table_for_tv=lambda league, groups: 1 / 0)
 import logging  # noqa: E402
 
 logging.disable(logging.CRITICAL)

@@ -1413,7 +1413,7 @@ class ESPN:
     def _as_your_tv(self, lg: League, groups: List[dict]) -> List[dict]:
         """The table held back with your TV (TV Sync, Pause and Rewind): ESPN counts a game the moment it's over, which
         can be before you've seen the end. The scores were held and the table wasn't (audit, 25 Dec 2026)."""
-        held = getattr(self.tvsync, "table", None)
+        held = getattr(self.tvsync, "table_for_tv", None)
         if held is None or not groups:
             return groups
         try:

@@ -13,6 +13,18 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.28.1", "One broken page no longer holds up the scores", [
+        "**When one of ESPN's pages breaks, only that page waits.** ESPN's list of a rugby club's fixtures gives an error every "
+        "time, and each one used to stop the board asking for anything, live scores included, for up to 20 seconds.",
+        "**Golf, F1, stocks and others come round up to date.** They were often marked about 20 minutes old, because the board only "
+        "got the very next one ready.",
+        "**The first board of the day** has this morning's data, not last night's.",
+        "**The log you can download** no longer shows any part of a calendar's private address, or a calendar's name. If you've shared a log and you use "
+        "the calendar board, make a new private address for it in your calendar's settings.",
+        "**Recent problems** (Health) says which of ESPN's pages had the trouble.",
+        "**Premium: rugby cups get their draw,** and the title race shows rugby's run-in. Both relied on that broken page. Cups are now "
+        "looked at once a day, just after 9pm, not every 15 minutes.",
+    ]),
     ("2026.12.24.5", "When ESPN takes a competition down", [
         "**A competition ESPN stops carrying is left alone.** ESPN took the Nations Championship down after it finished, and the board "
         "kept asking for it every few minutes. Now it says so once, asks again every hour or so, and picks it up when it's back.",

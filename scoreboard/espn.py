@@ -163,6 +163,7 @@ class Game:
     series: dict = field(default_factory=dict)        # US playoffs: {"best": 7, "wins": {team id: n}} (_series)
     called_off: bool = False                           # abandoned, postponed, suspended or cancelled: not a result (_off)
     women: bool = False                                # a women's competition or side (touchline.py)
+    city: str = ""                                     # where it's being played, when ESPN says ("Belo Horizonte")
 
     def last_play(self, team_id: str, plays: Optional[List[dict]] = None) -> Optional[dict]:
         """Most recent score by this team (goal, try, kick)."""
@@ -595,7 +596,15 @@ def _game(ev: dict) -> Optional[Game]:
         agg=_agg(comp, home, away),
         round=str(((ev.get("season") or {}).get("slug") if isinstance(ev.get("season"), dict) else "") or "").lower(),
         called_off=_off(stype),
+        city=_city(comp),
     )
+
+
+def _city(comp: dict) -> str:
+    """The town a game's in: "Belo Horizonte", '' when ESPN doesn't say."""
+    v = comp.get("venue")
+    a = v.get("address") if isinstance(v, dict) else None
+    return str((a if isinstance(a, dict) else {}).get("city") or "")
 
 
 _OFF = re.compile(r"abandon|postpon|suspend|cancell?ed", re.I)

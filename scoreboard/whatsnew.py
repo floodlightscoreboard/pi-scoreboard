@@ -13,6 +13,15 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.29.1", "The Women's World Cup and Euro 2028", [
+        "**The Women's World Cup** (Premium): your team's games on a map of Brazil, the group moving as goals go in, everybody left on one "
+        "screen in flags, and a morning round-up of the late games. It comes round from 16 March 2027.",
+        "**Euro 2028** (Premium): qualifying from March 2027 with all five home nations on one screen, then the host cities on a map and the "
+        "best third places.",
+        "**Your team going through** (Premium) gets its flag over the whole panel, once each round, and so do the winners.",
+        "**To have them,** add the boards in Setup, Boards: Women's World Cup, Euro Qualifying, UEFA Euro. They stay out of the way until "
+        "they're needed. **T14** on the Colours page shows them now, with made-up results.",
+    ]),
     ("2026.12.28.1", "One broken page no longer holds up the scores", [
         "**When one of ESPN's pages breaks, only that page waits.** ESPN's list of a rugby club's fixtures gives an error every "
         "time, and each one used to stop the board asking for anything, live scores included, for up to 20 seconds.",

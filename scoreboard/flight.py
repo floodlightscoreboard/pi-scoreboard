@@ -57,7 +57,7 @@ SOURCES = {
     "party": "Watch-party predictor",
     "room": "The games room",
     "quiz": "Quiz night",
-    "sweep": "Your sweepstake",
+    "sweep": "Your sweepstake", "through": "Your team going through",
     "guests": "Guests: who's in the house",
     "predictions": "The prediction league",
     "between": "Between boards (Spotify)",

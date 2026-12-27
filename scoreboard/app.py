@@ -89,6 +89,7 @@ class Context:
         self.yours = make("yourseason", "YourSeason", self)                 # when those and the season chart play (W22)
         self.sweeps = make("sweepstake", "Sweeps", self, self.data_dir)     # who drew who (W40)
         self.guests = make("guests", "Guests", self, self.data_dir)         # a visitor's club, till midnight (W164)
+        self.cups = make("tournament", "Cups", self, self.data_dir)         # a World Cup or a Euros: your team going through (W110, W38)
         from .flight import FlightRecorder
         self.flight = FlightRecorder(self.data_dir)            # what was shown, and why (audit P0.1)
         self.flight.ctx = self
@@ -1418,7 +1419,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("champions", "breaking", "deadline", "warnings", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "sweep", "guests", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "breaking", "deadline", "warnings", "through", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "sweep", "guests", "programme", "almanac", "paused", "halftime")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1586,6 +1587,21 @@ class App:
             return
         room.d["prefs"]["pensOffered"] = gid
         room.start("pens", [], {"lobby": True})
+
+    def _through_due(self) -> bool:
+        """Your team going through in a World Cup or a Euros, over its flag (the pack's tournament.py, W110 and W38)."""
+        cu = self.ctx.cups
+        return cu is not None and self.display.width >= 128 and self.screen_on() and not self.ctx.spoiler() and cu.due()
+
+    def _through_spot(self) -> bool:
+        if self.wake.is_set() or not self._through_due():
+            return False
+        got = self.ctx.cups.take()
+        if got is None:
+            return False
+        self.current = got[0]
+        self.play([got[1]], transition=True, why=("through", got[0], "through", got[0]))
+        return True
 
     def _sweep_due(self) -> bool:
         """Your sweepstake (W40): who plays who, the table with your names on it, who's still in."""
@@ -1948,6 +1964,8 @@ class App:
             self.ctx.sweeps.tick()
         if self.ctx.guests is not None:
             self.ctx.guests.tick()
+        if self.ctx.cups is not None:
+            self.ctx.cups.tick()
 
     # ---- your ticket on the day, the season chart and when you watch (W22, W25, W26: the pack's yourseason.py)
     def _yours_due(self) -> bool:

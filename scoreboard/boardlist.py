@@ -317,6 +317,6 @@ def warning(cfg: dict, index: int) -> str:
     if kind == "weather" and sum(1 for x in boards if isinstance(x, dict) and
                                  str(x.get("type", "")).lower() == "weather") == 1:
         return "The clock's weather and rain warnings come from this board."
-    if kind == "league" and str(b.get("league", "")).lower() in ("sixnations", "rwc"):
+    if kind == "league" and str(b.get("league", "")).lower() in ("sixnations", "rwc", "wwc", "euro", "euroq"):
         return "It only shows around the tournament anyway - switching it off keeps it for next time."
     return ""

@@ -1452,6 +1452,41 @@ A game you're recording stays hidden here too (*RECORDED* in the morning recap, 
 Spoiler mode hides your favourite teams' results. Test card **T9** (Colours page) shows every card with a
 made-up tournament. Your team: Setup › Teams.
 """),
+    ("cups", "The Women's World Cup and Euro 2028", """
+Follow your country through a tournament. Add a board for it in **Setup › Boards**, and pick your team in
+**Setup › Teams** as a football team (England for football is separate from England for rugby). There are three:
+
+- **Women's World Cup** (`wwc`): Brazil, 24 June to 25 July 2027. It comes round from 100 days before.
+- **Euro Qualifying** (`euroq`): 26 March to 16 November 2027, from 30 days before.
+- **UEFA Euro** (`euro`): Britain and Ireland, 9 June to 9 July 2028, from 100 days before.
+
+Outside those dates each board stays out of the way, so you can add them now.
+
+- **Before it starts:** how long to go, your team's games on a map (the World Cup), and the groups.
+- **Each morning (5am to 2pm):** *WHILE YOU SLEPT*, every result since 8pm the night before, your team's first.
+- **Your next game:** the town on the map, joined up with the ones you've already played in. With no team picked it's
+  today's games instead, one town at a time.
+- **The groups:** yours as it stands, live while games are on, then today's, and two others in turn. The green line is
+  after the places that go through. When a goal changes the order, the columns cross over. In qualifying the green line is
+  after first place and the dotted one after second.
+- **The Euros:** four of the six third places go through as well, so there's a table of those, and the dotted line in a group is
+  after third.
+- **The home nations** (qualifying): where all five stand in their groups, if yours is one of them or you haven't picked one.
+- **The knockouts:** everybody left on one screen, in flags. Winners step in and get bigger, beaten teams fade, and your
+  team's way through is in yellow. Then the round's games, with the score or the kick-off time.
+- **Going through:** *INTO THE LAST 16* over your flag, between boards, once each round. It's only said when nobody can
+  catch you, so level on points doesn't count until the group's over.
+- **The winners:** their flag over the whole panel at the final whistle, and on the board for a week after.
+
+**IN THE EUROS** comes up when your team can't be caught for first place in its group, or once it's in the draw for the
+finals. Going through as one of the best runners-up, or in one of the places kept for the hosts, waits for the draw, because
+the scores don't say who has one of those.
+
+The scores, tables and teams are ESPN's as soon as it has them. Until then the World Cup's groups, times and towns come from the
+published schedule. A game you're recording and Spoiler mode keep the tables and the bracket back as well as the score.
+Test card **T14** (Colours page) shows it all with made-up results. For an ordinary league board instead, put
+`tournamentMode: false` on it in `config.yaml`.
+"""),
     ("ussports", "US sports: the NFL, the NBA and the NHL", """
 Pick an NFL, NBA or NHL team in **Setup › Teams** (the *US sports* group) and it gets the same match day as your
 rugby and football clubs: a countdown, the show from two hours before, your game's live card, celebrations, TV Sync,
@@ -2220,7 +2255,7 @@ Use these in `league:` on a league board, and in alert and countdown lists.
 | `prem` Premiership, `urc`, `championscup`, `challengecup`, `top14`, `superrugby` | `epl`, `efl` Championship, `league1`, `league2`, `conference` | `nfl`, `ncaaf`, `nba`, `wnba`, `nhl`, `mlb` |
 | `sixnations`, `nationschamp`, `tests` internationals, `rugbychamp`, `lions` | `ucl`, `europa`, `facup`, `eflcup`, `spfl` | `ncaam`, `ncaaw` |
 | `rwc`, `wrwc` World Cups, `npc`, `mlr` | `laliga`, `seriea`, `ligue1`, `bundesliga`, `bundesliga2`, `dfbpokal`, `mls` | Leaderboards: `pga`, `liv`, `dpwt`, `lpga`, `f1`, `indycar`, `nascar` |
-| | `euro`, `worldcup`, `nationsleague` | |
+| | `euro`, `euroq`, `worldcup`, `wwc`, `nationsleague` | |
 
 Any other ESPN competition can be added. Find its number with `python3 tools/find_leagues.py rugby` (or
 `soccer`, `rugby-league`...), then add a league board with `sport:`, `espnLeague:` and a `name:` of your own.
@@ -2444,7 +2479,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

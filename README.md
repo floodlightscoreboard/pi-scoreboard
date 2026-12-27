@@ -109,7 +109,7 @@ Premium adds the parts that understand the match:
 - **Full celebrations**, scaled to the moment, and **Occasions:** finals, title deciders and derbies,
   with Rival watch and scorer banners.
 - **The walk-out** at kick-off.
-- **Six Nations and Rugby World Cup modes**, and **golf extras:** majors, your players picked out and
+- **Six Nations, Rugby World Cup, Women's World Cup and Euro 2028 modes**, and **golf extras:** majors, your players picked out and
   the Ryder Cup: the pairs, the board as it stands and the flag at the end.
 - **The Almanac**, your club's history on the board, and the season reel.
 - **The watch party** and the household prediction league.

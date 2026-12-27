@@ -38,7 +38,7 @@ STYLES = ("floodlight", "classic")
 FREE_DEMOS = ["redesign_demo", "demo", "matchday_demo", "sixnations_demo", "golf_demo", "extras_demo", "live_demo",
               "fpl_demo", "celebrate_demo", "us_demo", "round1_demo", "room_demo"]
 PACK_DEMOS = ["programme_demo", "whileout_demo", "group_a_demo", "group_b_demo", "group_c_demo"]
-ARC = ["arc_demo"]                    # the match-day arc (release 2): 128x32 only, so not in SIZED below
+ARC = ["arc_demo", "cups_demo"]       # the match-day arc (release 2), the World Cup and Euros: 128x32 only, so not in SIZED below
 DEMOS = (FREE_DEMOS[:9] + PACK_DEMOS + ARC + FREE_DEMOS[9:]) if PACK else FREE_DEMOS
 SKIP = {"sheet.png"}
 # renders that depend on the real clock: allowed this many changed pixels. None any more: the Spotify

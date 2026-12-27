@@ -230,6 +230,9 @@ IDENTITY = {
     "DRAFT_DOOR": (30, 44, 96), "POS_1": (240, 180, 40), "POS_2": (70, 140, 255), "POS_3": (60, 200, 110),
     "POS_4": (235, 70, 80), "POS_5": (190, 110, 220), "POS_6": (60, 200, 200), "POS_EMPTY": (26, 26, 31),
     # the sweepstake's flags (flags.py), the drum they turn on, and guest mode's moon
+    # the tournaments' maps (the pack's cupscreens.py): the land, its coast, a town, and a town with a game
+    "MAP_GREEN": (0, 44, 22), "MAP_GREEN_COAST": (0, 104, 52), "MAP_BLUE": (18, 34, 60), "MAP_BLUE_COAST": (52, 92, 150),
+    "MAP_TOWN": (150, 150, 120), "MAP_LIT": (255, 214, 90),
     "FLAG_WHITE": (240, 240, 240), "FLAG_RED": (206, 24, 44), "FLAG_BLUE": (0, 62, 160), "FLAG_NAVY": (0, 32, 104),
     "FLAG_GREEN": (0, 132, 72), "FLAG_SKY": (110, 190, 240), "FLAG_YELLOW": (255, 205, 0), "FLAG_ORANGE": (255, 130, 40),
     "FLAG_BLACK": (22, 22, 26), "FLAG_MAROON": (130, 20, 50), "FLAG_SALTIRE": (0, 94, 184), "REEL": (12, 12, 16),

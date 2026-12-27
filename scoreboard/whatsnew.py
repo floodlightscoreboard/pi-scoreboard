@@ -28,6 +28,8 @@ NOTES: List[Tuple[str, str, List[str]]] = [
         "they're needed. **T14** on the Colours page shows them now, with made-up results.",
     ]),
     ("2026.12.28.1", "One broken page no longer holds up the scores", [
+        "**Smoother scrolling during your team's game.** The board was reading every competition's scores twice a second while you played. Now "
+        "it reads the one your game's in, once.",
         "**When one of ESPN's pages breaks, only that page waits.** ESPN's list of a rugby club's fixtures gives an error every "
         "time, and each one used to stop the board asking for anything, live scores included, for up to 20 seconds.",
         "**Golf, F1, stocks and others come round up to date.** They were often marked about 20 minutes old, because the board only "

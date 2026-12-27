@@ -138,21 +138,16 @@ class Corner:
             self.games = []
 
     # ------------------------------------------------------------ the score (on the glance thread)
-    def read(self) -> None:
-        """Your games that are on now. Called by glance.py's worker, which has just read the same scoreboards."""
+    def read(self, on: Optional[List[tuple]] = None) -> None:
+        """Your games that are on now. glance.py's worker gives it what it has just read: (board, game) for each."""
         out, theirs = [], []
         guests = getattr(self.app.ctx, "guests", None)
         aside = guests is not None and guests.aside()
         if (self.enabled or aside) and design.floodlight() and not self.app.ctx.spoiler():
-            seen = set()
-            for b in self.app._sticky_boards():
-                if not (getattr(b, "live_favs", None) and b.active()):
-                    continue
-                for g in b._scoreboard().games:
-                    if g.live and not getattr(g, "hidden", False) and g.involves(b.live_favs) and g.id not in seen:
-                        seen.add(g.id)
-                        guest = aside and guests.theirs(g) is not None
-                        (theirs if guest else out).append((g, b.lg, b.key))
+            for b, g in self.app.glance.live(fresh=True) if on is None else on:
+                if not getattr(g, "hidden", False):
+                    guest = aside and guests.theirs(g) is not None
+                    (theirs if guest else out).append((g, b.lg, b.key))
             for q in (out, theirs):
                 q.sort(key=lambda q: (q[0].start.timestamp() if q[0].start else 0, q[0].id))
         self.games, self.theirs = out if self.enabled else [], theirs

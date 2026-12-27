@@ -29,13 +29,19 @@ within 5 minutes - and once a minute otherwise. A kick-off, score or full time o
 from the live event engine wakes it at once. All day with nothing on it used to walk every
 league board's scores once a second: 25-45 s of CPU every 10 minutes by day and about 50 at
 night (the 10-minute report, 30 Nov), holding Python's lock while the display waited.
+
+...and only what can have changed (Dec 2026): during your game each pass still read every league
+board's scores, and the corner score (corner.py) read them all again. That was 55 s of CPU every 10
+minutes, and with it 4% of scrolling frames were late (the 72-hour run, 24-27 Dec: failed at 96.3%).
+Now the competition your game is in is read every second and the others every 15, once, and the
+corner is given what was read.
 """
 from __future__ import annotations
 
 import logging
 import threading
 import time
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from . import design
 from .design import c
@@ -45,6 +51,7 @@ log = logging.getLogger(__name__)
 DAY_LEVEL = 0.6
 EVERY = 1.0                 # the state is worked out at most once a second while a game of yours is on...
 IDLE_EVERY = 60.0           # ...and once a minute otherwise (a kick-off, score or full time of yours wakes it)
+ELSEWHERE = 15.0            # a competition none of your games is on in: read this often in between
 SOON = 300.0                # "on" from 5 minutes before kick-off
 RGB = Tuple[int, int, int]
 
@@ -92,6 +99,9 @@ class Glance:
         self._state: Tuple[Optional[tuple], Optional[tuple]] = (None, None)
         self._want: Optional[threading.Event] = None     # the worker that keeps it fresh (overlay)
         self._window = False                              # one of your games is in its window
+        self._read: Dict[int, tuple] = {}                 # board -> (when, your live games on it, worth reading every second)
+        self._on: Optional[List[tuple]] = None            # what live() found this time round
+        self._again = False                               # something's happened in a game of yours: read them all
         self._subscribed = False
 
     def configure(self, cfg: Optional[dict]):
@@ -115,7 +125,7 @@ class Glance:
 
     def _on_event(self, e):
         if getattr(e, "mine", False):
-            self._window = True
+            self._window = self._again = True
             self._at = -1e9
 
     def busy(self) -> bool:
@@ -143,23 +153,48 @@ class Glance:
             return False
 
     # ------------------------------------------------------------- the state
-    def games(self) -> List[tuple]:
-        """Your games to show: (game, team) live now, else the one whose full-time show is on."""
-        app = self.app
-        ctx = app.ctx
-        favs = list(getattr(ctx.director, "favs", []) or [])
-        out, seen = [], set()
-        for b in app._sticky_boards():
+    def live(self, fresh: bool = False) -> List[tuple]:
+        """(board, game) for each game of yours that's on. A competition with one on, or one about to start or just
+        over, is read every second; the others every 15, one at a time so they never come in a burst. All of them now
+        when it's `fresh`, when a game of yours has just kicked off, scored or ended, and in the once-a-minute check."""
+        now, out, seen, read, spare = time.monotonic(), [], set(), {}, 1
+        fresh, self._again = fresh or self._again or not self.busy(), False
+        for b in self.app._sticky_boards():
             if not (getattr(b, "live_favs", None) and b.active()):
                 continue
-            try:
-                sb = b._scoreboard()
-            except Exception:
-                continue
-            for g in sb.games:
-                if g.live and g.involves(b.live_favs) and g.id not in seen:
+            at, games, close = self._read.get(id(b), (-1e9, [], True))
+            due = fresh or now < at or now - at >= (EVERY / 2 if close else ELSEWHERE)
+            if due and not (fresh or close):
+                due, spare = spare > 0, spare - 1
+            if due:
+                try:
+                    mine = [g for g in b._scoreboard().games if g.involves(b.live_favs)]
+                except Exception:
+                    mine, games = [], []
+                was, games = games, [g for g in mine if g.live]
+                at, close = now, bool(games or was) or any(self._near(g) for g in mine)
+            read[id(b)] = (at, games, close)
+            for g in games:
+                if g.id not in seen:
                     seen.add(g.id)
-                    out.append((g, next((f for f in favs if g.home.matches(f) or g.away.matches(f)), "")))
+                    out.append((b, g))
+        self._read, self._on = read, out
+        return out
+
+    def _near(self, g) -> bool:
+        """About to kick off, or due to have (ESPN can be slow to say so)."""
+        if g.state != "pre" or getattr(g, "start", None) is None:
+            return False
+        try:
+            return -3 * SOON <= (g.start - self.app.ctx.clock.now()).total_seconds() <= SOON
+        except Exception:
+            return False
+
+    def games(self) -> List[tuple]:
+        """Your games to show: (game, team) live now, else the one whose full-time show is on."""
+        ctx = self.app.ctx
+        favs = list(getattr(ctx.director, "favs", []) or [])
+        out = [(g, next((f for f in favs if g.home.matches(f) or g.away.matches(f)), "")) for _, g in self.live()]
         if not out:
             try:
                 hit = ctx.matchday.current()
@@ -219,7 +254,7 @@ class Glance:
 
     def _work_out(self) -> Tuple[Optional[tuple], Optional[tuple]]:
         st: Tuple[Optional[tuple], Optional[tuple]] = (None, None)
-        window = False
+        window, self._on = False, None
         self._subscribe()
         try:
             if self.enabled and design.floodlight() and not self.app.ctx.spoiler():
@@ -238,7 +273,7 @@ class Glance:
         if corner is not None and (corner.enabled or (guests is not None and guests.rows)):
             window = window or self._in_window()
             try:
-                corner.read()
+                corner.read(self._on if self._on is not None else self.live())       # (what games() has just read)
             except Exception as e:
                 log.debug("corner: %s", e)
         self._window = window

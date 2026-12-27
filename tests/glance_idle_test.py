@@ -164,6 +164,60 @@ gl._at = -1e9
 n = run(120)
 check("the day over: back to once a minute (%d times in 2 min)" % n, n <= 3)
 
+# during your game only the competition it's in is read every second, and once (the 72-hour run, 24-27 Dec 2026:
+# every board was read twice a second, 55 s of CPU every 10 minutes, and 4% of scrolling frames were late)
+class Counted(Board):
+    def __init__(self):
+        super().__init__()
+        self.at = []
+
+    def _scoreboard(self):
+        self.at.append(glance.time.monotonic())
+        return self
+
+
+class Corner:
+    enabled, given = True, None
+
+    def read(self, on=None):
+        self.given = on
+
+
+many = [Counted() for _ in range(10)]
+gl.app._sticky_boards = lambda: many
+gl.app.corner = Corner()
+many[3].games = [game("in", "7", "3")]
+ctx.matchday.hit = ("live", Fixture(many[3].games[0]))
+gl._window, gl._at, gl._read = True, -1e9, {}
+run(3)
+for b in many:
+    b.at.clear()
+gl._at = -1e9
+n = run(60)
+others = [len(b.at) for i, b in enumerate(many) if i != 3]
+check("your game's competition is read once a second, not twice (%d times in %d passes)" % (len(many[3].at), n), n >= 50 and abs(len(many[3].at) - n) <= 1)
+check("the other nine a few times a minute (%s)" % others, all(2 <= k <= 5 for k in others))
+when = [t for i, b in enumerate(many) if i != 3 for t in b.at]
+check("and never in a burst: one of them a pass", all(when.count(t) == 1 for t in when))
+check("the corner score is given what was read", gl.app.corner.given and gl.app.corner.given[0][1] is many[3].games[0])
+
+many[7].games = [Game(id="2", start=KO, state="in", detail="", clock="", period=1, home=team("NOR", "0"), away=team("SAR", "3"))]
+gl._at = -1e9
+run(20)
+check("a second game of yours, in another competition, is found within 15 s or so", gl._state[1] == ("lose", False))
+many[3].games, many[7].games = [], []
+gl._at = -1e9
+run(20)
+check("and both go when they're over", gl._state == (None, None))
+for b in many:
+    b.at.clear()
+ctx.events.subs[-1][0](Ev("kickoff", mine=True))
+gl.state(wait=True)
+check("your kick-off reads them all at once", all(len(b.at) == 1 for b in many))
+gl.app._sticky_boards = lambda: [board]
+del gl.app.corner
+ctx.matchday.hit = None
+
 gl._at = 0.0
 gl._state, gl._window = (None, None), False
 fn = ctx.events.subs[-1][0]

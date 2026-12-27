@@ -330,8 +330,12 @@ h.get_json("https://x.test/missing", ttl=5)
 check("...and that address isn't asked again straight away", h.session.asked.count("https://x.test/missing") == 1)
 c = h.get_json("https://x.test/broken", ttl=5)
 d = h.get_json("https://x.test/other", ttl=5)
-check("a 500 still means the site is having trouble: it's left alone for 20 s", c is None and d is None
-      and "https://x.test/other" not in h.session.asked)
+check("a 500 for one address is about that address too (25 Dec 2026)", c is None and d is not None)
+for n in range(3):
+    h.get_json("https://x.test/broken%d" % n, ttl=5)
+e = h.get_json("https://x.test/another", ttl=5)
+check("...and three of them in a row is the site in trouble: it's left alone for 20 s", e is None
+      and "https://x.test/another" not in h.session.asked)
 
 # ---------------------------------------------------------------- 8. an update cut off half-way
 root = tempfile.mkdtemp(prefix="sbreview_")

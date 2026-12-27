@@ -63,7 +63,13 @@ def _read(path, default=None):
         return default
 
 
-def _write(path, obj):
+class NotSaved(OSError):
+    """The note that brings the old version back couldn't be saved, so nothing should be replaced yet."""
+
+
+def _write(path, obj) -> bool:
+    """Whether it's on the card. A full or failing card said nothing, and the update went on without its way back
+    (audit, 25 Dec 2026)."""
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + ".tmp"
@@ -72,8 +78,9 @@ def _write(path, obj):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
+        return True
     except OSError:
-        pass
+        return False
 
 
 def _version(root):
@@ -84,29 +91,36 @@ def _version(root):
         return "unknown"
 
 
-def note_update(new_version, backup, config_path, config_copy, root=ROOT, installing=False):
-    """The updater: a new version is in place; watch its first starts.
+def note_update(new_version, backup, config_path, config_copy, root=ROOT, installing=False) -> bool:
+    """The updater: a new version is in place; watch its first starts. Whether that's on the card.
 
     `installing`: the note is being left BEFORE the new files are copied in (code review, 16 Nov
     2026). If the board next starts with the note still saying so, the update never finished - the
     power went, or the Pi was restarted, half-way - and what's on the card is part old, part new:
-    the previous version is put back at once rather than run that mixture."""
+    the previous version is put back at once rather than run that mixture. NotSaved when that note can't be saved:
+    nothing has been replaced yet, so the update stops there."""
     pending, boot, _ = _paths(root)
-    _write(pending, {"version": new_version, "backup": os.path.abspath(backup),
-                     "config": os.path.abspath(config_path), "config_copy": os.path.abspath(config_copy),
-                     "at": time.time(), "installing": bool(installing)})
+    saved = _write(pending, {"version": new_version, "backup": os.path.abspath(backup),
+                             "config": os.path.abspath(config_path), "config_copy": os.path.abspath(config_copy),
+                             "at": time.time(), "installing": bool(installing)})
+    if installing and not saved:
+        raise NotSaved("the card wouldn't save the way back to this version")
     rec = _read(boot, {}) or {}
     if not isinstance(rec, dict):
         rec = {}
     rec.update({"version": new_version, "starts": 0})
     _write(boot, rec)
+    return saved
 
 
-def note_pack(new_version, had, root=ROOT, installing=False):
+def note_pack(new_version, had, root=ROOT, installing=False) -> bool:
     """The updater: a new premium pack is in place (or, `installing`, about to be). `had`: there was one
-    before it, kept in premium.old/ until healthy()."""
-    _write(_pack_paths(root)[0], {"version": new_version, "had": bool(had), "starts": 0, "at": time.time(),
-                                  "installing": bool(installing)})
+    before it, kept in premium.old/ until healthy(). As note_update: NotSaved, or whether it's on the card."""
+    saved = _write(_pack_paths(root)[0], {"version": new_version, "had": bool(had), "starts": 0, "at": time.time(),
+                                          "installing": bool(installing)})
+    if installing and not saved:
+        raise NotSaved("the card wouldn't save the way back to the pack you have")
+    return saved
 
 
 def _pack_version(folder):

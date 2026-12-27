@@ -141,6 +141,7 @@ class Context:
             self.celebrations.clear()
 
 
+COMING_MOST = 6    # boards got ready ahead of their turns, at most
 LAST_GOOD = "config.last-good.yaml"       # in the data folder: the settings as they last loaded
 _GOOD_OF = "# last good copy of %s\n"
 
@@ -328,6 +329,8 @@ class App:
         self.ctx.rotation = 0
         self._show_req: Optional[int] = None    # "Show now" from the control page
         self._resume_from: Optional[int] = None
+        self._passed: set = set()             # boards that didn't show the last time round (nothing to show, left out)
+        self._slept = False                   # the screen has been off: the first boards' data is hours old
         self.hold: Optional[dict] = None         # "Hold this board"
         self._now = ("board", None)              # what's on: (board | live | matchday, Board)
         from .gallery import Gallery
@@ -2974,17 +2977,35 @@ class App:
                 self.ctx.almanac.prune()
         return last_forget, last_fpl
 
-    def _prefetch(self, board: Optional[Board]):
-        if board is None:
-            return
+    def _prefetch(self, *boards):
+        """Get these boards' data in the background, ready for their turns."""
+        boards = [b for b in boards if b is not None]
+        if not boards:
+            return None
 
         def run():
-            try:
-                board.prefetch()
-            except Exception as e:
-                log.warning("prefetch %s: %s", board.name, e)
+            for board in boards:
+                try:
+                    board.prefetch()
+                except Exception as e:
+                    log.warning("prefetch %s: %s", board.name, e)
 
-        threading.Thread(target=run, daemon=True, name="prefetch").start()
+        t = threading.Thread(target=run, daemon=True, name="prefetch")
+        t.start()
+        return t
+
+    def _coming(self, rotation: list, idx: int) -> list:
+        """The boards to get ready while this one is up: the next, and the ones after it for as long as the one before
+        might not show. (It was the next one only, so golf, F1 and stocks, which follow boards that often have nothing
+        to show, came up with their last turn's data, marked 20 minutes old: the owner's log, 25 Dec 2026.)"""
+        out = []
+        for b in rotation[idx + 1:] + rotation[:idx]:
+            if not b.enabled:
+                continue
+            out.append(b)
+            if len(out) >= COMING_MOST or not (b.name in self._passed or getattr(b, "kind", "") == "league"):
+                break                         # (a league board can be left out by the Director any time round)
+        return out
 
     def _sticky_boards(self):
         return [b for b in self.boards if getattr(b, "fav_sticky", False)]
@@ -3364,6 +3385,7 @@ class App:
         self._apply_brightness()
         if not self.screen_on():
             self.current = "(screen off)"
+            self._slept = True
             self.ctx.celebrations.clear()
             self.ctx.alerts.clear()
             self.display.blank()
@@ -3373,6 +3395,11 @@ class App:
             self._sleep(15)
             self.ctx.flight.end(tok)
             return
+        if self._slept:                          # good morning: this morning's data, not last night's
+            self._slept = False
+            t = self._prefetch(*self._coming([b for b in self.boards if not b.show_between], -1))
+            if t is not None:
+                t.join(2.0)
         if self._show_req is not None:
             self._play_requested()
             return
@@ -3441,6 +3468,7 @@ class App:
                 shown_anything = True
                 self._come_back_to(board)
                 break  # match day: switch to the match-day show
+            self._passed.add(board.name)                 # (until it's shown)
             if not board.active():
                 continue
             self._apply_profile()
@@ -3452,8 +3480,7 @@ class App:
                     continue              # the Director: nothing live, nothing new - every other time
             except Exception as e:
                 fault(log, "director", e)
-            nxt = next((b for b in rotation[idx + 1:] if b.enabled), None)
-            self._prefetch(nxt)
+            self._prefetch(*self._coming(rotation, idx))
             for b in between:
                 if b.active():            # a board switched off isn't asked for anything (a new board's Spotify)
                     self._prefetch(b)
@@ -3465,6 +3492,7 @@ class App:
             scenes = board.safe_scenes()
             if scenes:
                 shown_anything = True
+                self._passed.discard(board.name)
                 self.play(scenes, transition=True, why=("rotation", board.name, board.name, "rotation",
                                                         getattr(board, "data_age", None)))
                 since_live += 1

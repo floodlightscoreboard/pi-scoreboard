@@ -59,6 +59,9 @@ class TVSync:
     def filter_plays(self, g, plays: list) -> list:
         return plays
 
+    def table_for_tv(self, lg, groups: list) -> list:
+        return groups
+
     def active_for(self, g) -> bool:
         return False
 

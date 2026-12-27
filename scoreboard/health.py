@@ -53,6 +53,11 @@ IDLE_FOR = 3600.0         # the sources list: a site not asked for an hour, whos
 LONG_QUIET = 300.0        # no answer for 5 minutes or more: red, not amber
 
 
+# what each of ESPN's pages is, for the log: the last word of its address
+PAGES = {"scoreboard": "scores", "news": "news", "standings": "table", "teams": "clubs", "schedule": "a club's fixtures",
+         "summary": "a match page"}
+
+
 class LogBuffer(logging.Handler):
     """Keeps the last few hundred log lines for the Health page."""
 
@@ -68,7 +73,9 @@ class LogBuffer(logging.Handler):
                 url = getattr(record, "url", "") or ""
                 site = url.split("/")[2] if url.count("/") >= 2 else url
                 lg = of_address(url) if "espn.com" in site else None         # which competition, where it's one
-                msg = "%s%s: %s" % (FRIENDLY.get(site, site or "A website"), " (%s)" % lg.name if lg else "", short)
+                page = PAGES.get(url.split("?")[0].rstrip("/").rsplit("/", 1)[-1]) if lg else None
+                about = " (%s)" % ", ".join(x for x in (lg.name, page) if x) if lg else ""
+                msg = "%s%s: %s" % (FRIENDLY.get(site, site or "A website"), about, short)
             elif " failed http" in msg and ": " in msg:      # "fetch failed <long url>: reason"
                 head, _, why = msg.partition("http")
                 url, _, reason = why.partition(": ")

@@ -101,13 +101,15 @@ class DiaryBoard(Board):
                 tz = self.ctx.clock.now().tzinfo
                 evs = ics.parse(text, tz, keep_after=self.ctx.clock.now() - timedelta(days=1))
                 with self._lock:
+                    before = self._events.get(i)
                     self._events[i] = evs
                 self.last_error = ""
-                log.info("calendar %s: %d events kept", name, len(evs))
+                if before is None or len(before) != len(evs):       # (every 15 minutes, it filled the log)
+                    log.info("calendar %d: %d events kept", i + 1, len(evs))       # (not its name: often a person's)
             except Exception as e:
                 self._next_fetch[i] = now_m + RETRY_AFTER
                 self.last_error = "%s: %s" % (name, type(e).__name__)
-                log.warning("calendar %s (%s): %s", name, hidden(url), type(e).__name__)
+                log.warning("calendar %d (%s): %s", i + 1, hidden(url), type(e).__name__)
 
     def _get(self, url: str) -> str:
         http = self.ctx.http

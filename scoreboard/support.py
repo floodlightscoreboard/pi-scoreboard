@@ -27,6 +27,9 @@ _TOKEN = re.compile(r"(github_pat_\w+|gh[pousr]_\w{20,}|Bearer\s+\S+|(?<![\w/])[
 _SECRET_KV = re.compile(r"((?:token|key|secret|password|pin|code)[\"']?\s*[:=]\s*[\"']?)[^\s\"',&]+", re.I)
 _COORD = re.compile(r"(?<![\w.])-?\d{1,3}\.\d{3,}(?![\w.])")
 _HOME = re.compile(r"/home/[^/\s]+")
+# a calendar's private address, whole or part of it, with or without the site in front (Google, iCloud, Outlook, any .ics)
+_CAL = re.compile(r"(?:https?://[^\s'\"/]+)?/(?:calendar/ical|published|owa/calendar)/[^\s'\"]*|(?:https?://|/)[^\s'\"]*\.ics\b[^\s'\"]*", re.I)
+_EMAIL_URL = re.compile(r"[\w.+-]+%40[\w.-]*", re.I)              # someone%40example.com, as an address has it
 
 
 def _word(line: str) -> str:
@@ -73,7 +76,9 @@ def _personal(app) -> List[str]:
 def scrub(text: str, words: Iterable[str] = ()) -> str:
     for w in words:
         text = re.sub(re.escape(w), "[private]", text, flags=re.I)
+    text = _CAL.sub("[private calendar]", text)
     text = _EMAIL.sub("[email]", text)
+    text = _EMAIL_URL.sub("[email]", text)
     text = _SECRET_KV.sub(lambda m: m.group(1) + "[hidden]", text)
     text = _TOKEN.sub("[hidden]", text)
     text = _IPV4.sub("[ip]", text)

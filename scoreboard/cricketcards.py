@@ -131,7 +131,7 @@ def live(m: Match, t: float = 0.0, back: str = "") -> Image.Image:
         say = "BACK " + back if back and int(t / 3) % 2 else m.word
         role = "data_bold" if wide(say, "data_bold") <= 126 - x - 3 else "data"
         text(img, x + 4, 24, design.fit(say, role, 126 - x - 3), role, c("HONOUR"))
-    elif m.balls and m.batters:
+    elif m.fresh and m.batters:
         this_over(img, x + 2, 24, m, 126 - x)
     return img
 
@@ -162,7 +162,7 @@ def chase(m: Match, t: float = 0.0) -> Image.Image:
         text_right(img, 63, 10, m.overs, "data", c("QUIET"))
     if m.word:
         text(img, 1, 24, design.fit(m.word, "data_bold", 62), "data_bold", c("HONOUR"))
-    elif m.balls:
+    elif m.fresh:
         this_over(img, -1, 24, m, 64)
     x = 70
     box(img, x - 4, 0, x - 4, H - 1, c("RULE"))
@@ -293,7 +293,8 @@ def strip(m: Match) -> list:
 
 # ================================================================== made-up matches: test card T15, and the pictures on the phone
 def _over(m: Match, over: int, said: str, batter: str = "HART", bowler: str = "REID") -> List[Ball]:
-    return [Ball(len(m.innings) * 100000 + over * 100 + i + 1, over, s, innings=len(m.innings), batter=batter, bowler=bowler) for i, s in enumerate(said)]
+    return [Ball(len(m.innings) * 100000 + over * 100 + i + 1, over, s, innings=len(m.innings), batter=batter, bowler=bowler, overs=over - 1 + (i + 1) / 10.0)
+            for i, s in enumerate(said)]
 
 
 def sample_match(which: str = "county") -> Match:

@@ -1482,7 +1482,8 @@ Premium parts.
 
 **Over whatever's on, when they happen:**
 
-- **A wicket:** the ball into the stumps, a pair of hands or the pad, then who's out, to whom, and for how many.
+- **A wicket:** the stumps flying, a catch at full stretch, or the ball into the pad and the line it was on. Then the finger, who's
+  out, and for how many.
 - **A fifty or a hundred:** the bat goes up.
 - **A four or a six:** your team's, in T20s and the Hundred only.
 - **A win:** your country's flag, or your county's colours, over the whole panel.
@@ -1502,8 +1503,9 @@ than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
 
 - **When there's a gap in the scores.** The board works out the series from ESPN's results. If it can't find one of them, it shows
   which match this is instead of a score that might be wrong.
-- **TV Sync** holds the scores and the celebrations back like any other sport's.
-- **How quick it is** depends on ESPN: the board reads a T20 every 15 seconds and a Test every 25.
+- **How quick it is** depends on ESPN. The score comes 15 to 40 seconds after the ball, and who's batting, bowling or out up to
+  half a minute after that. A wicket waits for the name, so the total never gives it away before the celebration.
+- **TV Sync** takes that into account, and only holds cricket back when your TV is further behind.
 
 Test card **T15** (Colours page) shows it all with made-up players.
 """),

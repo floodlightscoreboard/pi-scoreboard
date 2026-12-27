@@ -17,8 +17,8 @@ def person(name):
     return {"id": str(abs(hash(name)) % 99999), "name": "Sam " + name, "lastName": name, "displayName": "Sam " + name}
 
 
-def ball(over, n, label, batter, total, hit, faced, bowler, innings=1, balls=6, other=None, how="", at=None, done=None):
-    """One ball: the fourth of the 63rd over is (63, 4)."""
+def ball(over, n, label, batter, total, hit, faced, bowler, innings=1, balls=6, other=None, how="", at=None, done=None, after=None):
+    """One ball: the fourth of the 63rd over is (63, 4). `after`: the score it made, (runs, wickets)."""
     seq = innings * 100000 + over * 100 + n
     legal = label not in ("WD", "NB")
     d = {"id": str(seq), "sequence": seq, "period": innings, "shortText": "%s to %s, %s" % (bowler, batter, SAID.get(label, label + " runs")),
@@ -28,6 +28,8 @@ def ball(over, n, label, batter, total, hit, faced, bowler, innings=1, balls=6, 
          "over": {"number": over, "ball": n, "balls": balls, "complete": bool(done), "overs": over - 1 + min(n, balls) / 10.0 if legal else over - 1 + (n - 1) / 10.0},
          "dismissal": {"dismissal": label == "W", "batsman": {"athlete": person(batter)}, "text": "S %s %s" % (batter, how) if label == "W" else ""},
          "bbbTimestamp": int((time.time() if at is None else at) * 1000)}
+    if after:
+        d["innings"] = {"runs": after[0], "wickets": after[1], "day": 1}
     if other:
         d["otherBatsman"] = {"athlete": person(other[0]), "totalRuns": other[1]}
     return d
@@ -57,7 +59,7 @@ def match(id="900001", series="90001", tour="Australia tour of England 2027", ti
     innings = [dict(i) for i in innings]
     if innings:
         innings[-1]["now"] = True
-    said = {"type": {"id": IDS.get(status, "9"), "description": status.capitalize(), "state": state}, "session": "Day %d" % day, "dayNumber": day, "summary": say, "longSummary": say}
+    said = {"type": {"id": IDS.get(status, "9"), "description": status.capitalize(), "state": state}, "session": "Day %d%s" % (day, "" if status != "LIVE" else "  Session 2"), "dayNumber": day, "summary": say, "longSummary": say}
     note_rows = [{"type": "hoursofplay", "text": hours}] + [{"type": "matchnote", "dayNumber": str(d), "text": s} for d, s in notes]
     comps, page_comps, rosters = [], [], []
     for i, (tid, name, abbr, col, nat) in enumerate(sides):
@@ -107,6 +109,17 @@ def tour_day(*rows, calendar=()):
             "competitors": [{"id": s[0], "order": i + 1, "winner": "true" if winner == i else "false", "team": {"id": s[0], "displayName": s[1], "abbreviation": s[2]}}
                             for i, s in enumerate(sides)]}]})
     return {"leagues": [{"calendar": ["%sT00:00:00Z" % d for d in calendar]}], "events": evs}
+
+
+def tour_now(pair, calendar=()):
+    """The tour's page while a match is on: the score, and nothing about who made it."""
+    lg, page = pair
+    comp = page["header"]["competitions"][0]
+    cs = [dict(c, linescores=[{k: v for k, v in ls.items() if k != "statistics"} for ls in c["linescores"]]) for c in comp["competitors"]]
+    card = lg["events"][0]["class"]
+    return {"leagues": [{"name": lg["name"], "calendar": ["%sT00:00:00Z" % d for d in calendar]}],
+            "events": [{"id": comp["id"], "date": comp["date"], "name": "x", "competitions": [{"id": comp["id"], "description": comp["description"], "status": comp["status"], "competitors": cs,
+                                                                                              "class": dict(card, eventType=lg["events"][0]["eventType"])}]}]}
 
 
 # ---------------------------------------------------------------- matches the tests and the pictures share

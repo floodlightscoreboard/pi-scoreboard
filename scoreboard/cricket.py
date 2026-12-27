@@ -8,7 +8,12 @@ What ESPN gives (checked 27 Dec 2026 against a Test, one-dayers, T20s and four-d
                  Stumps, Live, Result). `LIST`
     a match      both batters and who's facing, the bowler, the last eighteen balls, every over's runs and wickets, and the
                  day's notes: the breaks, the close, the hours of play. `PAGE`
-    a tour       its days (`calendar`), and any one of those days' matches: how the series stands. `TOUR`
+    a tour       the score of the match that's on, and its days (`calendar`), any one of which can be asked for: how the series
+                 stands. `TOUR`
+
+How soon (measured on 27 Dec 2026, over 40 balls of a Test): the tour's page has the score 15 to 35 seconds after a ball, the
+list 40 to 70, and the match's page the ball itself 35 to 65. So the score is the tour's and the rest follows it. The match's page is
+asked for plainly: with the language and the region in the address ESPN answers from a copy that can be hours old.
 
 ESPN gives every tour, league and cup its own number, so a match is found by its teams' names, never by its league.
 
@@ -23,7 +28,7 @@ import threading
 import time
 import unicodedata
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -35,8 +40,12 @@ LIST = "https://site.api.espn.com/apis/personalized/v2/scoreboard/header"
 PAGE = "https://site.web.api.espn.com/apis/site/v2/sports/cricket/%s/summary"
 TOUR = "https://site.api.espn.com/apis/site/v2/sports/cricket/%s/scoreboard"
 LIST_LIVE, LIST_TODAY, LIST_IDLE = 45.0, 300.0, 1200.0
-PAGE_SHORT, PAGE_LONG, PAGE_BREAK = 15.0, 25.0, 60.0
-OLD_NEWS = 600.0                 # a ball bowled longer ago than this isn't news (the board was off, or ESPN was)
+SCORE = 9.0                      # the tour's page
+PAGE_SOON, PAGE_LATER, PAGE_BREAK = 12.0, 40.0, 60.0         # a ball's been bowled that the match's page didn't have; or it hadn't; or lunch
+HOLD = 45.0                      # with the celebrations, a wicket waits this long for the page to say whose it was
+OLD_NEWS = 300.0                 # a ball bowled longer ago than this isn't news (ESPN has each one 80 to 110 seconds after it's bowled)
+AGE = 15.0                       # nothing on ESPN's cricket pages is newer than this (measured 27 Dec 2026): that much of TV Sync's wait is done already
+BEHIND = 7                       # the balls ESPN lists are this many behind the score, or more: an old copy of them
 AFTER = 20 * 3600.0              # a result stays this long
 SOON = 14 * 3600.0               # a match comes up this long before it starts
 MOST_KEPT = 400
@@ -149,7 +158,7 @@ class Side:
 
     @property
     def code(self) -> str:
-        return re.sub(r"-W$", "", plain(self.abbr)) or self.title[:3]
+        return re.sub(r"-[WM]$", "", plain(self.abbr)) or self.title[:3]
 
     def label(self, room: int, role: str = "data") -> str:
         """The most of its name there's room for."""
@@ -209,6 +218,8 @@ class Ball:
     kind: str = ""               # bowled, caught, lbw, stumped, run out
     out_for: int = 0
     done: bool = False           # the over's finished
+    overs: float = 0.0           # how many overs that made (45.4)
+    total: Tuple[int, int] = (0, 0)      # and the score: runs, wickets
     at: float = 0.0              # when it was bowled (epoch), 0 when ESPN doesn't say
 
 
@@ -318,12 +329,20 @@ class Match:
         return "%d" % inn.overs if abs(inn.overs - round(inn.overs)) < 0.05 else "%.1f" % inn.overs
 
     @property
+    def fresh(self) -> bool:
+        """Do the balls go with the score? ESPN keeps the parts of a match's page separately, and after a quiet spell the balls can be
+        hours behind the rest (27 Dec 2026: 188-7 in the 46th over, with the balls from before lunch)."""
+        if not self.balls or not self.innings or self.balls[-1].innings != len(self.innings):
+            return False
+        return _balls(self.now.overs, self.bpo) - _balls(self.balls[-1].overs, self.bpo) < BEHIND
+
+    @property
     def this_over(self) -> List[Ball]:
-        return [b for b in self.balls if (b.innings, b.over) == (self.balls[-1].innings, self.balls[-1].over)] if self.balls else []
+        return [b for b in self.balls if (b.innings, b.over) == (self.balls[-1].innings, self.balls[-1].over)] if self.fresh else []
 
     @property
     def between_overs(self) -> bool:
-        return bool(self.balls) and self.balls[-1].done
+        return self.fresh and self.balls[-1].done
 
     def side_of(self, keys: Sequence[str]) -> int:
         """Your side in it: 0 or 1, or -1."""
@@ -336,10 +355,10 @@ class Match:
     def result(self) -> str:
         """WON BY 5 WICKETS, DRAWN, TIED, NO RESULT: worked out from ESPN's line."""
         low = self.say.lower()
-        m = re.search(r"won by (an innings and )?(\d+) (run|wicket)s?", low)
+        m = re.search(r"won by ((?:an innings|inns?\.?) (?:and|&) )?(\d+) (run|wicket|wkt)s?", low)
         if m:
             n = int(m.group(2))
-            return "WON BY %s%d %s%s" % ("INNS & " if m.group(1) else "", n, m.group(3).upper(), "" if n == 1 else "S")
+            return "WON BY %s%d %s%s" % ("INNS & " if m.group(1) else "", n, "RUN" if m.group(3) == "run" else "WICKET", "" if n == 1 else "S")
         for word, out in (("drawn", "DRAWN"), ("draw", "DRAWN"), ("tied", "TIED"), ("tie", "TIED"), ("no result", "NO RESULT"), ("abandon", "ABANDONED"), ("cancel", "CALLED OFF")):
             if word in low or word in self.word.lower():
                 return out
@@ -450,6 +469,17 @@ def word_for(desc: str, state: str) -> str:
     return plain(low)[:14].strip()
 
 
+def _state(kind: dict, state: str) -> str:
+    """ESPN goes on calling a match live for a while after its result is in."""
+    return "post" if state == "in" and _s(kind.get("description")).lower() == "result" else state if state in ("pre", "in", "post") else "pre"
+
+
+def _day_of(said: dict) -> int:
+    """2, from "Day 2" (at lunch) or "Day 2  Session 2" (while they're playing)."""
+    m = re.search(r"day\s*(\d+)", _s(said.get("session")), re.I)
+    return int(m.group(1)) if m else 0
+
+
 def form_of(cls: dict, event_type: str, tour: str, balls: int = 0) -> str:
     kind = " ".join((_s(cls.get("generalClassCard")), _s(cls.get("name")), event_type)).lower()
     if "hundred" in (kind + " " + tour.lower()) or balls == 100:
@@ -501,10 +531,11 @@ def from_list(lg: dict, ev: dict) -> Optional[Match]:
     kind = _d(full.get("type"))
     tour = _s(lg.get("name"))
     m = Match(str(ev["id"]), str(lg.get("id") or ""), tour, _title(ev.get("title")), form_of(_d(ev.get("class")), _s(ev.get("eventType")), tour),
-              plain(_s(ev.get("location")).split(",")[0]), "", when(ev.get("date")), state if state in ("pre", "in", "post") else "pre")
+              plain(_s(ev.get("location")).split(",")[0]), "", when(ev.get("date")), _state(kind, state))
+    m.bpo = 5 if m.form == "hundred" else 6
     m.word = word_for(kind.get("description") or ev.get("summary"), m.state)
     m.say = _s(full.get("longSummary")) or _s(full.get("summary"))
-    m.day = _i(full.get("dayNumber")) or _i(re.sub(r"\D", "", _s(full.get("session"))))
+    m.day = _i(full.get("dayNumber")) or _day_of(full)
     parts = []
     for i, c in enumerate(cs):
         m.sides.append(Side(str(c.get("id") or ""), _s(c.get("displayName")), _s(c.get("abbreviation")), _s(c.get("color")).strip("#"), _yes(c.get("isNational"))))
@@ -586,8 +617,10 @@ def _ball(c: dict) -> Optional[Ball]:
     b = Ball(seq, _i(ov.get("number")), label_for(c), _i(c.get("scoreValue")), _i(c.get("period"), 1), _name(bat), _i(bat.get("totalRuns")), _i(bat.get("runs")),
              _i(bat.get("faced")), _name(bowl))
     b.at = _f(c.get("bbbTimestamp")) / 1000.0
-    balls = _i(ov.get("balls"), 6) or 6
-    b.done = _yes(ov.get("complete")) or (_i(ov.get("ball")) >= balls and b.label not in ("WD", "NB") and _legal(ov, balls))
+    b.overs = _f(ov.get("overs"))
+    inn = _d(c.get("innings"))
+    b.total = (_i(inn.get("runs")), _i(inn.get("wickets")))
+    b.done = _yes(ov.get("complete")) or int(round((b.overs - int(b.overs)) * 10)) >= 6
     if b.label == "W":
         b.out, b.how, b.kind = _dismissal(c, b.bowler)
         other = _d(c.get("otherBatsman"))
@@ -595,11 +628,18 @@ def _ball(c: dict) -> Optional[Ball]:
     return b
 
 
-def _legal(ov: dict, balls: int) -> bool:
-    """The over's own count of balls bowled (27.6, or 28), which wides and no-balls don't move."""
-    x = _f(ov.get("overs"))
-    n = int(round((x - int(x)) * 10))
-    return n == 0 or n >= balls
+def _latest(m: Match) -> None:
+    """The score from whichever part of the page is furthest on: the total, the overs' own runs, or the score after the last ball."""
+    inn = m.now
+    if inn.per_over and len(inn.per_over) >= int(inn.overs + 0.95):
+        inn.runs = max(inn.runs, sum(r for r, _ in inn.per_over))
+    b = m.balls[-1] if m.balls else None
+    if b is not None and b.innings == len(m.innings) and b.total[0] and (b.overs, b.total[0]) > (inn.overs, inn.runs):
+        inn.runs, inn.wkts = b.total
+        n = _balls(b.overs, m.bpo)
+        inn.overs, inn.balls = n // m.bpo + (n % m.bpo) / 10.0, n                        # (45.6 is 46)
+        if inn.wkts >= 10:
+            inn.all_out = True
 
 
 def from_page(data: dict, light: Match) -> Optional[Match]:
@@ -609,13 +649,14 @@ def from_page(data: dict, light: Match) -> Optional[Match]:
     cs = {str(_d(c.get("team")).get("id") or c.get("id")): c for c in _l(comp.get("competitors")) if isinstance(c, dict)}
     if len(cs) != 2 or not all(s.id in cs for s in light.sides):
         return None
+    ours = [cs[s.id] for s in light.sides]
     st = _d(comp.get("status"))
     kind = _d(st.get("type"))
     m = Match(light.id, light.series, light.tour, light.title or _title(comp.get("description")), light.form, light.venue, "", light.start or when(comp.get("date")),
-              _s(kind.get("state")) or light.state, sides=light.sides, winner=light.winner, limit=light.limit, full=True)
+              _state(kind, _s(kind.get("state")) or light.state), sides=light.sides, winner=light.winner, limit=light.limit, full=True)
     m.word = word_for(kind.get("description"), m.state)
     m.say = _s(st.get("summary")) or light.say
-    m.day = _i(re.sub(r"\D", "", _s(st.get("session")))) or light.day
+    m.day = _day_of(st) or light.day
     m.notes, m.hours = _notes(data.get("notes"))
     if not m.notes:
         m.notes = light.notes
@@ -623,20 +664,13 @@ def from_page(data: dict, light: Match) -> Optional[Match]:
     venue = _d(_d(data.get("gameInfo")).get("venue"))
     m.venue = plain(_s(venue.get("fullName")).split(",")[0]) or light.venue
     m.city = plain(_d(venue.get("address")).get("city"))
-    rows = []
-    for i, s in enumerate(m.sides):
-        if _yes(cs[s.id].get("winner")):
-            m.winner = i
-        for ls in _l(cs[s.id].get("linescores")):
-            if isinstance(ls, dict) and _yes(ls.get("isBatting")):
-                rows.append((_i(ls.get("period"), 9), i, ls))
-    for period, i, ls in sorted(rows, key=lambda r: r[0]):
+    m.winner = next((i for i, c in enumerate(ours) if _yes(c.get("winner"))), m.winner)
+    for i, ls in _batted(ours):
         stats = {}
         for cat in _l(_d(ls.get("statistics")).get("categories")):
             stats.update({_s(x.get("name")): x.get("value") for x in _l(_d(cat).get("stats")) if isinstance(x, dict)})
-        said = _s(ls.get("description")).lower()
-        inn = Innings(i, _i(ls.get("runs")), _i(ls.get("wickets")), _f(ls.get("overs")), "declared" in said, "all out" in said, _i(ls.get("target")) or _i(stats.get("target")),
-                      _i(stats.get("balls")))
+        inn = _innings(i, ls)
+        inn.target, inn.balls = inn.target or _i(stats.get("target")), _i(stats.get("balls"))
         ov = _l(_d(ls.get("statistics")).get("overs"))
         ov = ov[0] if ov and isinstance(ov[0], list) else ov
         inn.per_over = [(_i(o.get("runs")), len(_l(o.get("wicket")))) for o in ov if isinstance(o, dict)]
@@ -648,9 +682,10 @@ def from_page(data: dict, light: Match) -> Optional[Match]:
     com = comp.get("commentaries")
     com = list(com.values()) if isinstance(com, dict) else _l(com)
     m.balls = sorted((b for b in (_ball(c) for c in com if isinstance(c, dict)) if b), key=lambda b: b.seq)
+    if m.innings:
+        _latest(m)
     if m.innings and m.limit:
-        used = m.now.balls or _balls(m.now.overs, m.bpo)
-        m.left = max(0, m.limit - used)
+        m.left = max(0, m.limit - (m.now.balls or _balls(m.now.overs, m.bpo)))
     _at_the_crease(data, m)
     if m.form == "odi" and m.limit == 100:
         m.form = "hundred"
@@ -690,8 +725,8 @@ def _stats(p: dict, innings: int) -> dict:
 
 
 def from_tour(lg_id: str, data: dict) -> List[Match]:
-    """One day of a tour (its own page): each match, its result if it has one, and when it is."""
-    out = []
+    """One day of a tour (its own page): each match, its score, its result if it has one, and when it is."""
+    out, tour = [], _s(_d((_l(data.get("leagues")) or [{}])[0]).get("name"))
     for ev in _l(data.get("events")):
         comp = _d((_l(_d(ev).get("competitions")) or [{}])[0])
         cs = sorted((c for c in _l(comp.get("competitors")) if isinstance(c, dict)), key=lambda c: _i(c.get("order"), 9))
@@ -700,16 +735,57 @@ def from_tour(lg_id: str, data: dict) -> List[Match]:
         st = _d(comp.get("status")) or _d(ev.get("status"))
         kind = _d(st.get("type"))
         cls = _d(comp.get("class"))
-        m = Match(str(ev.get("id") or ""), lg_id, "", _title(comp.get("description")), form_of(cls, _s(cls.get("eventType")), ""), start=when(ev.get("date")),
-                  state=_s(kind.get("state")) or "pre")
+        m = Match(str(ev.get("id") or ""), lg_id, tour, _title(comp.get("description")), form_of(cls, _s(cls.get("eventType")), tour), start=when(ev.get("date")),
+                  state=_state(kind, _s(kind.get("state"))))
+        m.bpo = 5 if m.form == "hundred" else 6
         m.say, m.word = _s(st.get("summary")), word_for(kind.get("description"), m.state)
         for i, c in enumerate(cs):
             t = _d(c.get("team"))
             m.sides.append(Side(str(t.get("id") or c.get("id") or ""), _s(t.get("displayName")), _s(t.get("abbreviation")), _s(t.get("color")).strip("#")))
             if _yes(c.get("winner")):
                 m.winner = i
+        m.innings = [_innings(i, ls) for i, ls in _batted(cs)]
         out.append(m)
     return out
+
+
+def _batted(cs: Sequence[dict]) -> List[Tuple[int, dict]]:
+    """(whose, ESPN's row) for each innings, in order."""
+    rows = [(_i(ls.get("period"), 9), i, ls) for i, c in enumerate(cs) for ls in _l(c.get("linescores")) if isinstance(ls, dict) and _yes(ls.get("isBatting"))]
+    return [(i, ls) for _, i, ls in sorted(rows, key=lambda r: r[0])]
+
+
+def _innings(side: int, ls: dict) -> Innings:
+    said = _s(ls.get("description")).lower()
+    return Innings(side, _i(ls.get("runs")), _i(ls.get("wickets")), _f(ls.get("overs")), "declared" in said, "all out" in said, _i(ls.get("target")))
+
+
+def where(m: Match) -> Tuple[int, int, int]:
+    """How far a match has got: innings, balls, runs."""
+    return (len(m.innings), _balls(m.now.overs, m.bpo), m.now.runs) if m.innings else (0, 0, 0)
+
+
+def quicker(light: Match, score: Match) -> Match:
+    """The list's match with the tour's score in it, when that's further on."""
+    if [s.id for s in light.sides] != [s.id for s in score.sides] or not (score.state == "post" or where(score) >= where(light)):
+        return light
+    inns = [replace(inn, target=inn.target or (light.innings[k].target if k < len(light.innings) else 0)) for k, inn in enumerate(score.innings)] or light.innings
+    m = replace(light, state=score.state, word=score.word, innings=inns, winner=score.winner if score.winner >= 0 else light.winner, say=score.say or light.say)
+    if m.innings and m.limit:
+        m.left = max(0, m.limit - _balls(m.now.overs, m.bpo))
+    return m
+
+
+def catch_up(m: Match, light: Match) -> None:
+    """The match's page brought up to the score: same innings, a ball or two further on."""
+    if len(light.innings) != len(m.innings) or where(light) < where(m):
+        return
+    a, b = light.now, m.now
+    b.runs, b.wkts, b.overs, b.balls = a.runs, a.wkts, a.overs, _balls(a.overs, m.bpo)
+    b.all_out, b.declared = b.all_out or a.all_out, b.declared or a.declared
+    m.state, m.word = light.state, light.word
+    if m.limit:
+        m.left = max(0, m.limit - b.balls)
 
 
 # ================================================================== the series
@@ -743,6 +819,8 @@ class Cricket:
         self.hist: Dict[str, deque] = {}                 # match id -> (when, Match), oldest first
         self.raw: Dict[str, int] = {}
         self.seen: Dict[str, int] = {}                   # match id -> the last ball that's been looked at
+        self.had: Dict[str, tuple] = {}                  # match id -> how far its page had got (`where`, by its last ball)
+        self.held: Dict[tuple, float] = {}               # a wicket the score has and the page hasn't -> since when
         self.won: set = set()
         self.waiting: List[Moment] = []
         self.tins: Dict[str, tuple] = {}                 # what the old scoreboard last said (the board's)
@@ -774,12 +852,35 @@ class Cricket:
         near = [m for m in got if m.live or (m.start and abs((m.start - now).total_seconds()) < 1200)]
         self._list_ttl = LIST_LIVE if near else LIST_TODAY if got else LIST_IDLE
         for light in got:
-            m = light
-            if light.live:
-                rest = PAGE_BREAK if light.word else PAGE_LONG if light.long or light.form == "odi" else PAGE_SHORT
-                page = self.ctx.http.get_json(PAGE % light.series, ttl=rest, params={"event": light.id, "lang": "en", "region": "gb"})
-                m = self._read(page, light) or light
-            self._keep(m)
+            self._keep(self._now(light) if light.live else light)
+
+    def _now(self, light: Match) -> Match:
+        """A match that's on: the score from the tour's page, then its own page, as often as there's something new on it."""
+        tour = self.ctx.http.get_json(TOUR % light.series, ttl=SCORE if not light.word else PAGE_BREAK)
+        score = next((g for g in from_tour(light.series, tour) if g.id == light.id), None) if isinstance(tour, dict) else None
+        light = quicker(light, score) if score is not None else light
+        if not light.live:
+            return light
+        ttl = PAGE_SOON if where(light) > self.had.get(light.id, (0, 0, 0)) else PAGE_BREAK if light.word else PAGE_LATER
+        m = self._read(self.ctx.http.get_json(PAGE % light.series, ttl=ttl, params={"event": light.id}), light)
+        if m is None:
+            return light
+        b = m.balls[-1] if m.fresh else None
+        self.had[light.id] = (b.innings, _balls(b.overs, m.bpo), b.total[0] or m.now.runs) if b is not None else (0, 0, 0)
+        if not self._wait_for_it(m, light):
+            catch_up(m, light)
+        return m
+
+    def _wait_for_it(self, m: Match, light: Match) -> bool:
+        """A wicket's gone down that the page doesn't have yet. With the celebrations, the score stays as it was until it does, so the
+        total doesn't give the wicket away before the celebration."""
+        from . import premium
+        if len(light.innings) != len(m.innings) or light.now.wkts <= m.now.wkts or not m.fresh or not premium.installed() or not any(b.moments for b in self.boards()):
+            return False
+        key = (m.id, len(m.innings), light.now.wkts)
+        if len(self.held) > 40:
+            self.held.clear()
+        return time.monotonic() - self.held.setdefault(key, time.monotonic()) < HOLD
 
     def _of(self, data, keys) -> List[Match]:
         out, seen = [], set()
@@ -811,8 +912,8 @@ class Cricket:
         if m is None or not m.innings:
             return None
         a, b = light.now, m.now
-        if a is not None and len(light.innings) == len(m.innings) and (a.overs, a.runs) > (b.overs + 1.0, b.runs):
-            return None                                  # more than an over behind the list: the list, then
+        if len(light.innings) > len(m.innings) or (a is not None and len(light.innings) == len(m.innings) and a.overs > b.overs + 1.0):
+            return None                                  # the page is behind the list (the first read after a gap can be hours old)
         return m
 
     def _keep(self, m: Match) -> None:
@@ -835,7 +936,7 @@ class Cricket:
     def delay(self) -> float:
         tv = getattr(self.ctx, "tvsync", None)
         try:
-            return max(0.0, float(tv.delay("cricket"))) if tv is not None else 0.0
+            return max(0.0, float(tv.delay("cricket")) - AGE) if tv is not None else 0.0
         except (TypeError, ValueError):
             return 0.0
 
@@ -898,6 +999,8 @@ class Cricket:
             if last is not None and m.id not in self.won:
                 self._push([Moment("won" if m.winner == me else "over", True, m.sides[me].title, match=m, side=me)])
             self.won.add(m.id)
+        if m.live and not m.fresh:
+            return                                       # no balls, or old ones
         if last is None:
             if m.full or m.state != "in":
                 self.seen[m.id] = top                    # it was under way when the board first saw it

@@ -19,7 +19,7 @@ sys.path[:0] = [os.path.dirname(HERE), HERE]
 import cricket_data as D  # noqa: E402
 from scoreboard import cricket as K  # noqa: E402
 from scoreboard import cricketcards as C  # noqa: E402
-from scoreboard import boardlist, design, settings, slim, testcards  # noqa: E402
+from scoreboard import boardlist, design, premium, settings, slim, testcards  # noqa: E402
 from scoreboard.app import App  # noqa: E402
 
 design.set_style("floodlight")
@@ -44,6 +44,9 @@ for key, name, want in (("England", "England", True), ("England", "England Women
                         ("Surrey", "Surrey 2nd XI", False), ("Trent Rockets", "Trent Rockets (Men)", True), ("Trent Rockets", "Trent Rockets (Women)", False), ("", "England", False)):
     check("%s %s %s" % (key or "nothing", "is" if want else "isn't", name), K.same_team(key, name) is want)
 check("eighteen counties to choose from", len(K.COUNTIES) == 18)
+check("the Hundred's codes lose their (Men) and (Women)", [K.Side("1", "Trent Rockets (Men)", "TR-M").code, K.Side("1", "Trent Rockets (Women)", "TR-W").code] == ["TR", "TR"])
+over_ = D.t20(state="in", status="RESULT", winner=1, say="Harbour won by 6 wickets")
+check("ESPN still calling it live once there's a result: it's over", K.from_list(over_[0], over_[0]["events"][0]).state == "post")
 
 # ---------------------------------------------------------------- one match, from the list and from its page
 m = K.from_list(*[D.county()[0], D.county()[0]["events"][0]])
@@ -72,6 +75,23 @@ b2 = K._ball(b2)
 check("run out at the other end: the right man, for what he'd made", (b2.out, b2.out_for) == ("HART", 41), (b2.out, b2.out_for))
 check("an over with a wide in it isn't over at six", [K._ball(D.ball(5, n, s, "Hart", 1, 0, 1, "Reid")).done for n, s in ((6, "WD"), (6, "1"))] == [False, True])
 
+over7 = D.ball(46, 7, "4", "Cole", 8, 4, 8, "Reid", done=True)
+over7["over"].update(overs=45.6, balls=6)
+check("...it's over at the seventh, when ESPN says it's complete", K._ball(over7).done)
+first = D.ball(47, 2, "1", "Hart", 32, 1, 41, "Reid", balls=2)
+check("and ESPN's 'balls: 2' two balls into an over doesn't finish it", not K._ball(first).done)
+
+# ESPN keeps the parts of a match's page separately, so some are further on than others (27 Dec 2026)
+part = dict(id="900100", form="fc", sides=(D.HARB, D.IRON), batters=[("Hart", 31, 40, 5, True), ("Cole", 8, 8, 8, False)], bowler=("Reid", 1, 44))
+lag = read(D.match(innings=[dict(side=0, runs=190, wkts=7, overs=45.5, per=D.overs(190, 7, 46))], balls=[D.ball(46, 6, "4", "Cole", 8, 4, 8, "Reid", after=(194, 7), done=True)], **part))
+check("the last ball's further on than the total: the total after it", (lag.now.total, lag.overs) == ("194-7", "46"), (lag.now.total, lag.overs))
+lag = read(D.match(innings=[dict(side=0, runs=189, wkts=7, overs=45.5, per=D.overs(190, 7, 46))], balls=[], **part))
+check("the overs add up to more than the total: what they add up to", lag.now.total == "190-7", lag.now.total)
+lag = read(D.match(innings=[dict(side=0, runs=195, wkts=7, overs=46.1, per=D.overs(195, 7, 47))], balls=[D.ball(46, 6, "4", "Cole", 8, 4, 8, "Reid", after=(194, 7), done=True)], **part))
+check("the total's further on than the last ball: the total", (lag.now.total, lag.overs, len(lag.this_over)) == ("195-7", "46.1", 1), (lag.now.total, lag.overs))
+stale = read(D.match(innings=[dict(side=0, runs=188, wkts=7, overs=45.3)], balls=[D.ball(29, 6, ".", "Ward", 37, 0, 66, "Reid", after=(106, 4))], **part))
+check("balls from two hours ago don't go under today's score", stale.now.total == "188-7" and not stale.fresh and stale.this_over == [] and C.live(stale).size == (128, 32))
+
 # ---------------------------------------------------------------- the breaks, the clock and the day
 NOTES = [(1, "Drinks: England - 60/1 in 15.0 overs (S Hart 30)"), (1, "Lunch: England - 101/2 in 28.0 overs (S Hart 40, S Cole 2)"), (1, "Tea: England - 190/4 in 57.0 overs (S Hart 80)"),
          (1, "End Of Day: England - 290/8 in 88.0 overs (S Hart 120)"), (2, "Innings Break: England - 315/10 in 94.2 overs (S Ward 3)"), (2, "Lunch: Australia - 30/1 in 12.0 overs (S Reid 9)")]
@@ -97,7 +117,7 @@ check("the last innings: 94 to win, worked out from the other three", (fourth.ne
 follow = read(D.match(day=4, innings=[dict(side=0, runs=500, wkts=8, overs=120.0, declared=True), dict(side=1, runs=200, wkts=10, overs=60.0), dict(side=1, runs=120, wkts=3, overs=40.0)]))
 check("following on: 180 behind", follow.behind() == "TRAIL BY 180", follow.behind())
 for say, want in (("England won by 5 wickets", "WON BY 5 WICKETS"), ("Harbour won by an innings and 47 runs", "WON BY INNS & 47 RUNS"), ("Match drawn", "DRAWN"), ("England won by 1 run", "WON BY 1 RUN"),
-                  ("Match tied", "TIED"), ("Match abandoned without a ball bowled", "ABANDONED"), ("No result", "NO RESULT")):
+                  ("Match tied", "TIED"), ("Super Giants won by 5 wkts (2b rem)", "WON BY 5 WICKETS"), ("Harbour won by inns & 3 runs", "WON BY INNS & 3 RUNS"), ("Match abandoned without a ball bowled", "ABANDONED"), ("No result", "NO RESULT")):
     check("%s: %s" % (say, want), K.Match("1", "1", say=say).result() == want, K.Match("1", "1", say=say).result())
 
 # ---------------------------------------------------------------- nonsense in, nothing out (and never an error)
@@ -129,7 +149,7 @@ class Feed:
     """What ESPN says now; `asked` is every address it was asked for."""
 
     def __init__(self):
-        self.leagues, self.pages, self.days, self.asked, self.down = [], {}, {}, [], False
+        self.leagues, self.pages, self.days, self.asked, self.down, self.quick = [], {}, {}, [], False, None
 
     def put(self, pair, eid="900100"):
         self.leagues, self.pages[eid] = [pair[0]], pair[1]
@@ -140,6 +160,8 @@ class Feed:
             return D.listing(*self.leagues)
         if url.endswith("/summary"):
             return None if self.down else self.pages.get(params["event"])
+        if self.quick is not None and not params:
+            return self.quick
         return self.days.get((params or {}).get("dates", ""), {})
 
 
@@ -170,7 +192,8 @@ svc.tick()
 sc = bd.scenes()
 check("on: the live board, then the old scoreboard", len(sc) >= 2 and all(im.size == (128, 32) for im in images(sc)), len(sc))
 check("a match under way when the board starts is no news", svc.take() == [])
-check("the page is asked for every 25 seconds in a long match", feed.asked[-1][2] == K.PAGE_LONG or K.PAGE_LONG in [a[2] for a in feed.asked])
+check("day one, while they're playing (ESPN: Day 1  Session 2)", svc.view(["Harbour"])[0].day == 1, svc.view(["Harbour"])[0].day)
+check("the page is asked for plainly, no language or region (or ESPN's copy can be hours old)", {tuple(a[1]) for a in feed.asked if a[0].endswith("/summary")} == {("event",)})
 
 now_ = [dict(side=0, runs=251, wkts=6, overs=62.4, per=D.overs(251, 6, 63))]
 base = [D.ball(62, 6, "1", "Hart", 79, 1, 117, "Dale", done=True), D.ball(63, 1, ".", "Hart", 79, 0, 118, "Reid"), D.ball(63, 2, "4", "Hart", 83, 4, 119, "Reid"),
@@ -192,11 +215,54 @@ feed.put(D.county(innings=[dict(side=0, runs=258, wkts=8, overs=64.1)], balls=ol
 svc.tick()
 check("a ball from an hour ago isn't news", svc.take() == [])
 
+late = old + [D.ball(65, 2, "W", "Dale", 3, 0, 5, "Reid", how="b Reid", at=time.time() - 100)]
+feed.put(D.county(innings=[dict(side=0, runs=258, wkts=9, overs=64.2)], balls=late))
+svc.tick()
+check("one from a minute and a half ago is: that's how long ESPN takes", [n.name for n in svc.take()] == ["DALE"])
+hours = D.county(innings=[dict(side=0, runs=101, wkts=2, overs=28.0)], status="LUNCH")
+feed.leagues, feed.pages["900100"] = [D.county(innings=[dict(side=0, runs=259, wkts=9, overs=64.3)])[0]], hours[1]
+svc.tick()
+check("a page from hours ago (the first read after a gap): what the board had, not that", svc.view(["Harbour"])[0].now.runs >= 258 and not svc.view(["Harbour"])[0].word, svc.view(["Harbour"])[0].now)
+
 feed.down = True
 feed.put(D.county(innings=[dict(side=0, runs=260, wkts=8, overs=64.4)], balls=old))
 svc._keep(K.from_list(feed.leagues[0], feed.leagues[0]["events"][0]))
 check("one failed read of the page: the batters stay up", bool(svc.view(["Harbour"])[0].batters))
 feed.down = False
+
+# the tour's page has the score first; the match's own page has who and how, half a minute later
+app, bd, feed = board("england: false, englandWomen: false, teams: [Harbour]")
+svc = app.ctx.cricket
+feed.put(D.county(balls=base))
+feed.quick = D.tour_now(D.county(balls=base))
+svc.tick()
+got = lambda: svc.view(["Harbour"])[0]                      # noqa: E731
+check("nothing new: the page can wait", [a[2] for a in feed.asked if a[0].endswith("/summary")][-1] == K.PAGE_SOON and (svc.tick(), [a[2] for a in feed.asked if a[0].endswith("/summary")][-1])[1] == K.PAGE_LATER)
+feed.quick = D.tour_now(D.county(innings=[dict(side=0, runs=249, wkts=6, overs=62.4)]))
+svc.tick()
+check("four more on the tour's page: the total has them, the batters stay", (got().now.total, got().overs, got().batters[0].name) == ("249-6", "62.4", "HART"), (got().now.total, got().overs))
+check("and the match's page is asked for sooner", [a[2] for a in feed.asked if a[0].endswith("/summary")][-1] == K.PAGE_SOON)
+feed.quick = D.tour_now(D.county(innings=[dict(side=0, runs=249, wkts=7, overs=62.5)]))
+svc.tick()
+if premium.installed():
+    check("a wicket there first: the total doesn't give it away before the celebration", got().now.wkts == 6, got().now.total)
+    svc.held = {k: v - 60 for k, v in svc.held.items()}
+    svc.tick()
+    check("but it doesn't wait for ever", got().now.total == "249-7", got().now.total)
+else:
+    check("a wicket there first: up at once (there's no celebration to wait for)", got().now.total == "249-7", got().now.total)
+feed.quick = D.tour_now(D.county(status="TEA", innings=[dict(side=0, runs=249, wkts=7, overs=62.5)]))
+svc.tick()
+check("tea, as soon as the tour's page says so", got().word == "TEA", got().word)
+feed.quick = D.tour_now(D.county(innings=[dict(side=0, runs=240, wkts=6, overs=61.0)]))
+svc.tick()
+check("when it's behind, it's not believed", got().now.runs >= 245, got().now.total)
+feed.quick = D.tour_now(D.county(state="post", status="RESULT", winner=0, say="Harbour won by 5 wkts (2b rem)"))
+svc.tick()
+check("a result there first", got().state == "post" and got().winner == 0 and got().result() == "WON BY 5 WICKETS", (got().state, got().result()))
+hun = D.match(form="hundred", sides=(D.HARB, D.IRON), tour="The Hundred Men's Competition", bpo=5, limit=20, innings=[dict(side=0, runs=158, wkts=8, overs=20.0), dict(side=1, runs=140, wkts=5, overs=17.3, target=159)])
+x = K.quicker(K.from_list(hun[0], hun[0]["events"][0]), K.from_tour("1", D.tour_now(hun))[0])
+check("the Hundred: 17.3 is 88 balls, 12 left", (x.overs, x.left, x.need, K.from_tour("1", D.tour_now(hun))[0].form) == ("88", 12, 19, "hundred"), (x.overs, x.left, x.need))
 
 # their hundred counts, their fifty doesn't; and the short games
 app, bd, feed = board("england: false, englandWomen: false, teams: [Harbour]")
@@ -208,7 +274,6 @@ feed.put(D.t20(need=13, left=12, balls=more), "900200")
 svc.tick()
 check("in a T20, your fours and sixes are news", [n.kind for n in svc.take()] == ["four", "six"])
 check("a chase shows what's needed first", len(bd.scenes()) >= 2 and svc.view(["Harbour"])[0].need == 13)
-check("a T20's page is asked for every 15 seconds", K.PAGE_SHORT in [a[2] for a in feed.asked])
 feed.put(D.t20(need=0, left=5, state="post", status="RESULT", winner=1, say="Harbour won by 6 wickets"), "900200")
 svc.tick()
 won = svc.take()
@@ -235,9 +300,10 @@ svc.tick()
 app.ctx.set_spoiler(3600)
 check("spoiler mode hides it", bd.scenes() == [])
 app.ctx.set_spoiler(0)
-held = [40.0]
+held = [55.0]
 app.ctx.tvsync.delay = lambda comp="": held[0]
-check("TV Sync: nothing until your TV's caught up", svc.view(["Harbour"]) == [])
+check("TV Sync: 55 seconds behind is 40 more than ESPN is already", svc.delay() == 40.0)
+check("nothing until your TV's caught up", svc.view(["Harbour"]) == [])
 h = svc.hist["900100"]
 h[0] = (h[0][0] - 60, h[0][1])
 check("then it's there", [x.now.total for x in svc.view(["Harbour"])] == ["245-6"])
@@ -281,10 +347,10 @@ for _ in range(6):
     svc.tick()
 s = svc.series(svc.view(["England"])[0])
 check("then: one each and a draw, with two to come", s.sure and (s.wins(0), s.wins(1)) == (1, 1) and [g["done"] for g in s.games] == [True, True, True, False, False], s)
-n = len([a for a in feed.asked if "scoreboard" in a[0] and "/header" not in a[0]])
+n = len([a for a in feed.asked if "dates" in a[1]])
 for _ in range(3):
     svc.tick()
-check("each of the tour's days is asked for once", len([a for a in feed.asked if "scoreboard" in a[0] and "/header" not in a[0]]) == n == 6, n)
+check("each of the tour's days is asked for once", len([a for a in feed.asked if "dates" in a[1]]) == n == 5, n)
 check("a day that isn't over yet is asked about again tomorrow, a finished one isn't", [svc.tours["90001"]["days"][d] for d in cal] == [1, 1, 1, 2, 2], svc.tours["90001"]["days"])
 svc.tours["90001"]["at"] = 0.0
 svc.tick()

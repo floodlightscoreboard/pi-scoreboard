@@ -347,7 +347,8 @@ def _cricket(path: str, data: dict) -> None:
         for comp in (data.get("header") or {}).get("competitions") or []:
             com = comp.get("commentaries")
             for x in (com.values() if isinstance(com, dict) else com or []):
-                _drop(x, ("text", "preText", "postText", "innings", "otherBowler", "media"))
+                _drop(x, ("text", "preText", "postText", "otherBowler", "media"))
+                _keep(x.get("innings") if isinstance(x, dict) else None, ("runs", "wickets"))
             for co in comp.get("competitors") or []:
                 _cricket_stats(co.get("linescores"))
                 _drop(co.get("team"), ("links", "logos", "logo"))

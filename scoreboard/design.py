@@ -242,9 +242,13 @@ IDENTITY = {
     "CRICKET_WOOD": (224, 184, 116), "TIN_BOARD": (0, 38, 24), "TIN_PLATE": (7, 7, 9), "TIN_EDGE": (54, 54, 60), "TIN_NUMBER": (240, 240, 230),
     "TIN_LABEL": (205, 216, 186), "TIN_GAP": (0, 14, 8), "BALL_TO_COME": (48, 48, 52),
     # ...and the pack's: the umpire, the batter, the bails lit up, lunch and tea, the covers, and the light going at stumps
-    "CRICKET_HELMET": (24, 44, 110), "CRICKET_TROUSERS": (30, 34, 58), "CRICKET_BUTTON": (190, 190, 196), "BAIL": (255, 236, 190), "BAIL_LIT": (255, 120, 60),
-    "ROPE_RED": (230, 60, 60), "STAND_ROOF": (26, 28, 40), "TEA_BROWN": (150, 84, 36), "TEA_BAND": (60, 110, 220), "SAUCER": (170, 170, 166),
-    "BREAD": (226, 190, 130), "FILLING": (90, 170, 60), "SUNSET_TOP": (26, 16, 44), "SUNSET_LOW": (150, 62, 30), "SUN_LOW": (255, 150, 50), "SILHOUETTE": (22, 16, 14),
+    "WHITES": (240, 240, 236), "WHITES_SHADE": (176, 182, 198), "WHITES_DARK": (108, 116, 138), "CREAMS": (236, 226, 198),
+    "CREAMS_SHADE": (188, 176, 148), "SKIN": (226, 170, 128), "SKIN_SHADE": (176, 118, 84),
+    "CRICKET_NAVY": (30, 54, 140), "CRICKET_NAVY_DARK": (18, 32, 90), "CRICKET_NAVY_LIGHT": (70, 104, 206), "BAT": (226, 184, 112), "BAT_SHADE": (160, 118, 62),
+    "BOOT_SOLE": (70, 74, 90), "HAIR_BROWN": (74, 46, 28), "EYE": (30, 24, 24), "STEEL": (206, 210, 222), "CHINA": (244, 244, 244), "CHINA_SHADE": (200, 204, 216),
+    "TEA_LIGHT": (190, 116, 58), "CRUST": (168, 104, 46), "HAM": (244, 150, 150), "CHEESE": (255, 208, 60), "TOMATO": (226, 50, 40), "LETTUCE": (110, 200, 66), "BAIL": (255, 236, 190), "BAIL_LIT": (255, 120, 60),
+    "ROPE_RED": (230, 60, 60), "STAND_ROOF": (26, 28, 40), "TEA_BROWN": (150, 84, 36), "TEA_BAND": (52, 104, 214),
+    "BREAD": (250, 228, 178), "SUNSET_TOP": (26, 16, 44), "SUNSET_LOW": (150, 62, 30), "SUN_LOW": (255, 150, 50), "SILHOUETTE": (22, 16, 14),
     "RAIN_SKY_TOP": (8, 10, 18), "RAIN_SKY_LOW": (22, 28, 44), "COVERS": (60, 104, 190), "COVERS_SEAM": (120, 160, 230), "SERIES_PIP": (70, 70, 76),
     "WICKET_GONE": (150, 40, 44), "WICKET_LEFT": (70, 130, 255), "HUNDRED_RAY": (26, 18, 0),
     # the lines in a football table (W87): up, the play-offs, down

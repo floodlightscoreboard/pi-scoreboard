@@ -90,6 +90,8 @@ class Context:
         self.sweeps = make("sweepstake", "Sweeps", self, self.data_dir)     # who drew who (W40)
         self.guests = make("guests", "Guests", self, self.data_dir)         # a visitor's club, till midnight (W164)
         self.cups = make("tournament", "Cups", self, self.data_dir)         # a World Cup or a Euros: your team going through (W110, W38)
+        from .cricket import Cricket
+        self.cricket = Cricket(self, self.data_dir)            # your county, England, or both (W27)
         from .flight import FlightRecorder
         self.flight = FlightRecorder(self.data_dir)            # what was shown, and why (audit P0.1)
         self.flight.ctx = self
@@ -1966,6 +1968,23 @@ class App:
             self.ctx.guests.tick()
         if self.ctx.cups is not None:
             self.ctx.cups.tick()
+        self._cricket_tick()
+
+    def _cricket_tick(self):
+        """Your cricket (W27): the scores, read in the background; and with Premium a wicket, a hundred, a six in a T20 or a
+        win comes up over whatever's on. Never over your own team's live game, and never with the scores hidden."""
+        ck = self.ctx.cricket
+        if not self.screen_on() or not ck.boards():
+            return
+        ck.tick()
+        news = ck.take()
+        show = premium.module("cricketshow")
+        if not news or show is None or self.display.width < 128 or self._period() == "ember" or self.ctx.spoiler() \
+                or not self.ctx.celebrations.enabled or self._own_live():
+            return
+        scene = show.moment(self.ctx, news)
+        if scene is not None:
+            self.show_scene(scene, "cricket", "cricket")
 
     # ---- your ticket on the day, the season chart and when you watch (W22, W25, W26: the pack's yourseason.py)
     def _yours_due(self) -> bool:

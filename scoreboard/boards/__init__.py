@@ -5,6 +5,7 @@ from .countdown import CountdownBoard
 from .diary import DiaryBoard
 from .fights import FightsBoard
 from .tennis import TennisBoard
+from .cricket import CricketBoard
 from .fixtures import FixturesBoard
 from .fpl import FPLBoard
 from .gifs import GifBoard
@@ -29,6 +30,7 @@ BOARD_TYPES = {
     "gifs": GifBoard,
     "fights": FightsBoard,
     "tennis": TennisBoard,
+    "cricket": CricketBoard,
     "calendar": DiaryBoard,
 }
 

@@ -7,7 +7,7 @@ A sports scoreboard for an LED panel, run by a Raspberry Pi and set up from your
 **[Try it in your browser](https://floodlightscoreboard.github.io/pi-scoreboard/)**: the real software, running on a made-up league.
 
 It shows live scores, results and fixtures for the NFL, the NBA, the NHL and college games, soccer,
-rugby, golf and F1. It also has league tables (rugby with bonus points) and a countdown to your
+rugby, cricket, golf and F1. It also has league tables (rugby with bonus points) and a countdown to your
 team's next game. When your team scores you get celebrations, and touchdowns, goals and tries in
 other games appear as alerts. It can also show the Six Nations title race, golf majors and the Ryder Cup, the weather,
 Fantasy Premier League, Spotify, stocks, a clock, messages and your own GIFs.
@@ -109,6 +109,8 @@ Premium adds the parts that understand the match:
 - **Full celebrations**, scaled to the moment, and **Occasions:** finals, title deciders and derbies,
   with Rival watch and scorer banners.
 - **The walk-out** at kick-off.
+- **Cricket celebrations and Test match pages:** wickets, hundreds and sixes over whatever's on, the day over by over, lunch, tea and
+  stumps, and the Ashes.
 - **Six Nations, Rugby World Cup, Women's World Cup and Euro 2028 modes**, and **golf extras:** majors, your players picked out and
   the Ryder Cup: the pairs, the board as it stands and the flag at the end.
 - **The Almanac**, your club's history on the board, and the season reel.

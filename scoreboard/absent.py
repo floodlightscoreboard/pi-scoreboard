@@ -189,6 +189,9 @@ class Recording:
     def watched(self, game_id: str) -> bool:
         return False
 
+    def has(self, game_id: str) -> bool:
+        return False
+
     def hides_league(self, key_or_lg) -> bool:
         return False
 

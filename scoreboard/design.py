@@ -237,6 +237,16 @@ IDENTITY = {
     "FLAG_GREEN": (0, 132, 72), "FLAG_SKY": (110, 190, 240), "FLAG_YELLOW": (255, 205, 0), "FLAG_ORANGE": (255, 130, 40),
     "FLAG_BLACK": (22, 22, 26), "FLAG_MAROON": (130, 20, 50), "FLAG_SALTIRE": (0, 94, 184), "REEL": (12, 12, 16),
     "MOON": (230, 220, 170),
+    # cricket (W27): fours, the ball, the outfield, the stumps, and the old scoreboard's tins
+    "CRICKET_FOUR": (92, 150, 255), "CRICKET_BALL": (214, 30, 38), "CRICKET_TURF_A": (0, 54, 22), "CRICKET_TURF_B": (0, 46, 18),
+    "CRICKET_WOOD": (224, 184, 116), "TIN_BOARD": (0, 38, 24), "TIN_PLATE": (7, 7, 9), "TIN_EDGE": (54, 54, 60), "TIN_NUMBER": (240, 240, 230),
+    "TIN_LABEL": (205, 216, 186), "TIN_GAP": (0, 14, 8), "BALL_TO_COME": (48, 48, 52),
+    # ...and the pack's: the umpire, the batter, the bails lit up, lunch and tea, the covers, and the light going at stumps
+    "CRICKET_HELMET": (24, 44, 110), "CRICKET_TROUSERS": (30, 34, 58), "CRICKET_BUTTON": (190, 190, 196), "BAIL": (255, 236, 190), "BAIL_LIT": (255, 120, 60),
+    "ROPE_RED": (230, 60, 60), "STAND_ROOF": (26, 28, 40), "TEA_BROWN": (150, 84, 36), "TEA_BAND": (60, 110, 220), "SAUCER": (170, 170, 166),
+    "BREAD": (226, 190, 130), "FILLING": (90, 170, 60), "SUNSET_TOP": (26, 16, 44), "SUNSET_LOW": (150, 62, 30), "SUN_LOW": (255, 150, 50), "SILHOUETTE": (22, 16, 14),
+    "RAIN_SKY_TOP": (8, 10, 18), "RAIN_SKY_LOW": (22, 28, 44), "COVERS": (60, 104, 190), "COVERS_SEAM": (120, 160, 230), "SERIES_PIP": (70, 70, 76),
+    "WICKET_GONE": (150, 40, 44), "WICKET_LEFT": (70, 130, 255), "HUNDRED_RAY": (26, 18, 0),
     # the lines in a football table (W87): up, the play-offs, down
     "LINE_UP": (40, 200, 90), "LINE_PLAYOFF": (255, 190, 40), "LINE_DOWN": (255, 60, 50), "LINE_EUROPE": (70, 130, 255),
     # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line

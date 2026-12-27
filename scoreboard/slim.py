@@ -300,6 +300,59 @@ def _scoreboard(data: dict) -> None:
             _competition(c)
 
 
+# cricket (cricket.py): a match page is 450 KB, most of it players' profiles, pictures and the news
+CRICKET_PAGE = ("header", "notes", "rosters", "gameInfo")
+CRICKET_STATS = {"runs", "ballsFaced", "battingPosition", "wickets", "conceded", "overs", "balls", "bpo", "ballLimit", "overLimit", "target"}
+CRICKET_EVENT = {"id", "date", "name", "title", "location", "status", "summary", "eventType", "class", "fullStatus", "competitors", "notes"}
+
+
+def _keep(d: Any, names) -> None:
+    if isinstance(d, dict):
+        for k in [k for k in d if k not in names]:
+            d.pop(k)
+
+
+def _cricket_stats(rows: Any) -> None:
+    for a in rows if isinstance(rows, list) else ():
+        if not isinstance(a, dict):
+            continue
+        _cricket_stats(a.get("linescores"))
+        _drop(a, ("source", "partnerships", "fow", "reviews"))
+        st = a.get("statistics")
+        for cat in (st.get("categories") or []) if isinstance(st, dict) else ():
+            if isinstance(cat, dict) and isinstance(cat.get("stats"), list):
+                cat["stats"] = [{"name": x.get("name"), "value": x.get("value")} for x in cat["stats"] if isinstance(x, dict) and x.get("name") in CRICKET_STATS]
+        for ov in (st.get("overs") or []) if isinstance(st, dict) else ():
+            for o in ov if isinstance(ov, list) else [ov]:
+                if isinstance(o, dict) and isinstance(o.get("wicket"), list):
+                    o["wicket"] = [1] * len(o["wicket"])
+
+
+def _cricket(path: str, data: dict) -> None:
+    """The list of matches, or one match's own page: the scores, who's in, the last few balls and the day's notes."""
+    if path.endswith("/header"):
+        for sp in data.get("sports") or []:
+            for lg in sp.get("leagues") or []:
+                for ev in lg.get("events") or []:
+                    _keep(ev, CRICKET_EVENT)
+                    for co in ev.get("competitors") or []:
+                        _drop(co, ("links", "logo", "logoDark"))
+    elif path.endswith("/summary"):
+        _keep(data, CRICKET_PAGE)
+        for r in data.get("rosters") or []:
+            r["roster"] = [p for p in r.get("roster") or [] if isinstance(p, dict) and p.get("active")]
+            for p in r["roster"]:
+                _cricket_stats(p.get("linescores"))
+                _drop(p.get("athlete"), ("headshot", "links", "style", "position"))
+        for comp in (data.get("header") or {}).get("competitions") or []:
+            com = comp.get("commentaries")
+            for x in (com.values() if isinstance(com, dict) else com or []):
+                _drop(x, ("text", "preText", "postText", "innings", "otherBowler", "media"))
+            for co in comp.get("competitors") or []:
+                _cricket_stats(co.get("linescores"))
+                _drop(co.get("team"), ("links", "logos", "logo"))
+
+
 def answer(key: str, data: Any) -> Any:
     """`data` (ESPN's answer for the address `key`) without what the board never reads. Changes
     it in place and returns it; anything that isn't one of ESPN's lists or match pages is left alone."""
@@ -307,7 +360,9 @@ def answer(key: str, data: Any) -> Any:
         return data
     path = key.split("?", 1)[0]
     try:
-        if path.endswith("/summary"):
+        if "cricket" in key:
+            _cricket(path, data)
+        elif path.endswith("/summary"):
             _summary(data)
         elif path.endswith("/scoreboard") and "/golf/" not in path and "/racing/" not in path:
             _scoreboard(data)

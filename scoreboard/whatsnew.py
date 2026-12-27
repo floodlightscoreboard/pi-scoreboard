@@ -13,7 +13,12 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.29.1", "The Women's World Cup and Euro 2028", [
+    ("2026.12.29.1", "Cricket, the Women's World Cup and Euro 2028", [
+        "**Cricket.** England, your county or both: the score, both batters, the bowler and this over ball by ball, what's needed in a chase, "
+        "and an old scoreboard whose numbers turn over. Add it in Setup, Boards.",
+        "**Wickets, hundreds and wins** (Premium) come up over whatever's on, and so do your team's fours and sixes in T20s and the Hundred.",
+        "**A Test match, properly** (Premium): the day over by over, lunch, tea, rain and stumps, the last day as runs against wickets, and how "
+        "the series stands. The Ashes starts on 18 June 2027. **T15** on the Colours page shows it now, with made-up players.",
         "**The Women's World Cup** (Premium): your team's games on a map of Brazil, the group moving as goals go in, everybody left on one "
         "screen in flags, and a morning round-up of the late games. It comes round from 16 March 2027.",
         "**Euro 2028** (Premium): qualifying from March 2027 with all five home nations on one screen, then the host cities on a map and the "

@@ -22,6 +22,7 @@ STATE_FILE = os.path.join(ROOT, "data", "health.json")
 
 FRIENDLY = {
     "site.api.espn.com": "ESPN scores, tables and news",
+    "site.web.api.espn.com": "ESPN cricket",
     "a.espncdn.com": "ESPN logos",
     "api.met.no": "Weather (MET Norway)",
     "nominatim.openstreetmap.org": "Place search (OpenStreetMap)",
@@ -40,7 +41,7 @@ FRIENDLY = {
 # the same, in a few words for the headline at the top of the page (only these: logos are kept on the
 # Pi and a missing one isn't a problem now, and a picture address pasted on the Logos page isn't a source)
 SHORT = {
-    "site.api.espn.com": "ESPN", "api.met.no": "Weather",
+    "site.api.espn.com": "ESPN", "site.web.api.espn.com": "ESPN cricket", "api.met.no": "Weather",
     "nominatim.openstreetmap.org": "Place search", "query1.finance.yahoo.com": "Stocks",
     "fantasy.premierleague.com": "FPL", "api.spotify.com": "Spotify", "accounts.spotify.com": "Spotify sign-in",
     "api.jolpi.ca": "F1 data", "weather.metoffice.gov.uk": "Weather warnings", "environment.data.gov.uk": "Flood warnings",

@@ -802,6 +802,17 @@ points within a game (15-30-40) and no serving dot. Hidden in [spoiler mode](#se
 Setup › Boards and rotation, **+ Add a board**, *Tennis*.
 """, [("tours", "`atp`, `wta` or both (the Grand Slams are on both)."),
       ("majorsOnly", "On: the Grand Slams only. Off: every tournament on the tours.")]),
+    "cricket": ("Cricket", """
+England, your county or both, from Tests to the Hundred, as far as ESPN has the scores. **On:** the total and the overs, both
+batters (the green arrow is on the one facing), the bowler's figures and this over ball by ball; what's needed and from how many when
+somebody's chasing; and the old scoreboard, its tins turning over as the overs go by. **Before:** today's match and its start in
+your time. **After:** the result, until the next evening. Nothing on: the board steps aside. With Premium it does a lot more: see
+[Cricket and the Ashes](#t-cricket). Hidden in [spoiler mode](#set-spoilerTime). Add it in Setup › Boards and rotation,
+**+ Add a board**, *Cricket*.
+""", [("england", "`false` leaves out England's men."),
+      ("englandWomen", "`false` leaves out England's women."),
+      ("county", "One of the eighteen counties, e.g. `Surrey`."),
+      ("teams", "Any other teams by name, e.g. `[Trent Rockets, Surrey Women]`.")]),
     "fights": ("Fight night (UFC)", """
 A UFC card from ESPN, shown only in fight week. **Before:** the main event, with the red and blue corners,
 each fighter's record, the weight class and the rounds, then the running order in your time (early prelims,
@@ -933,6 +944,19 @@ BOARD_HELP: Dict[str, str] = {
     "tennis:liveMatches": "How many live matches each time round (your players and the latest rounds first).",
     "tennis:results": "How many of the day's results after the live matches (0: none).",
     "tennis:pageDelay": "How long each match stays.",
+    "cricket:england": "England's men, in every form of the game. Not the Lions or the under-19s.",
+    "cricket:englandWomen": "England's women.",
+    "cricket:county": "Your county's men. For the women's side add its name under Other teams: *Surrey Women*.",
+    "cricket:teams": "Any other team ESPN covers, by its full name: *Trent Rockets, Sydney Thunder, Australia*.",
+    "cricket:oldScoreboard": "White numbers on black tins, after the live scores. It comes round when something's changed, and what's "
+                             "changed turns over. Not for the Hundred.",
+    "cricket:moments": "Premium: a wicket, a fifty, a hundred or a win comes up over whatever's on. The other side's hundreds count too, but not "
+                       "its fifties. Never during your own team's live game in another sport. Turning off *When the other side scores* in "
+                       "Celebrations leaves out the ones that go against you.",
+    "cricket:boundaries": "Premium: a short one for each of your team's fours and sixes, in T20s and the Hundred only.",
+    "cricket:matchPages": "Premium: how the series stands, the day over by over, lunch, tea, stumps and rain. See "
+                          "[Cricket and the Ashes](#t-cricket).",
+    "cricket:pageDelay": "How long the live scores stay up. What's needed in a chase stays for a bit less.",
     "fights:daysAhead": "How many days before fight night the card starts showing (5: from the Monday of fight "
                         "week for a Saturday card). Outside that the board isn't shown and asks ESPN only twice an "
                         "hour.",
@@ -1451,6 +1475,37 @@ than guess. As soon as ESPN lists a knockout match with its teams, the board use
 A game you're recording stays hidden here too (*RECORDED* in the morning recap, no score on the bracket), and
 Spoiler mode hides your favourite teams' results. Test card **T9** (Colours page) shows every card with a
 made-up tournament. Your team: Setup › Teams.
+"""),
+    ("cricket", "Cricket and the Ashes", """
+Add the board in **Setup › Boards**, *Cricket*, and choose England, your county or both. The live scores are free. These are the
+Premium parts.
+
+**Over whatever's on, when they happen:**
+
+- **A wicket:** the ball into the stumps, a pair of hands or the pad, then who's out, to whom, and for how many.
+- **A fifty or a hundred:** the bat goes up.
+- **A four or a six:** your team's, in T20s and the Hundred only.
+- **A win:** your country's flag, or your county's colours, over the whole panel.
+
+**In a Test or a county match:**
+
+- **The day, over by over:** a bar for each over, as tall as its runs, in the colour of the side batting. A red dot is a wicket, and the
+  gaps are lunch and tea.
+- **Lunch, tea and stumps:** the score, who's ahead, and when they're due back in your time.
+- **Rain:** the covers go on.
+- **The last innings:** the runs one side needs and the wickets the other does.
+- **The series** (Tests): how it stands, with a flag for each match won and a dash for a draw.
+
+**The Ashes** (England v Australia) has its own name on the series page, and *ASHES WON* or *ASHES RETAINED* over the flag on the day
+it's settled. The women's is played for points over three kinds of match: four for the Test and two for each of the others, and more
+than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
+
+- **When there's a gap in the scores.** The board works out the series from ESPN's results. If it can't find one of them, it shows
+  which match this is instead of a score that might be wrong.
+- **TV Sync** holds the scores and the celebrations back like any other sport's.
+- **How quick it is** depends on ESPN: the board reads a T20 every 15 seconds and a Test every 25.
+
+Test card **T15** (Colours page) shows it all with made-up players.
 """),
     ("cups", "The Women's World Cup and Euro 2028", """
 Follow your country through a tournament. Add a board for it in **Setup › Boards**, and pick your team in
@@ -2479,7 +2534,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

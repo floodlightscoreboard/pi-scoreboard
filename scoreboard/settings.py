@@ -19,6 +19,7 @@ import yaml
 
 from . import config as cfgmod
 from . import yamledit
+from .cricket import COUNTIES
 from .leagues import LEAGUES
 from .wxwarn import REGIONS as WX_REGIONS
 
@@ -674,6 +675,18 @@ BOARD_FIELDS: Dict[str, list] = {
         ("results", "Results", "int", {"min": 0, "max": 8, "default": 4, "help": "The day's results after the live ones"}),
         ("pageDelay", "Time on each match", "duration", {"default": "5s"}),
     ],
+    "cricket": [
+        ("england", "England men", "bool", {"default": True}),
+        ("englandWomen", "England women", "bool", {"default": True}),
+        ("county", "Your county", "select", {"options": [["", "None"]] + [[k, k] for k in COUNTIES], "default": "",
+                                             "help": "The men's side. Its women's side: add Surrey Women, say, under Other teams"}),
+        ("teams", "Other teams", "list", {"help": "Any team ESPN covers, by its full name, e.g. Trent Rockets, Australia"}),
+        ("oldScoreboard", "The old scoreboard", "bool", {"default": True, "help": "After the live scores: white numbers on black tins, turning over"}),
+        ("moments", "Wickets, fifties, hundreds and wins", "bool", {"default": True, "help": "Premium: over whatever's on, when they happen"}),
+        ("boundaries", "Fours and sixes", "bool", {"default": True, "help": "Premium: your team's, in T20s and the Hundred"}),
+        ("matchPages", "Test match pages", "bool", {"default": True, "help": "Premium: the series, the day over by over, lunch, tea, stumps and rain"}),
+        ("pageDelay", "Time on the live scores", "duration", {"default": "10s"}),
+    ],
     "calendar": [
         ("calendars", "Your calendars", "list",
          {"help": "Name = private iCal link, e.g. Family = https://calendar.google.com/...basic.ics. Google: "
@@ -776,6 +789,8 @@ def board_title(b: dict) -> str:
         return "Fight night (UFC)"
     if kind == "tennis":
         return "Tennis"
+    if kind == "cricket":
+        return "Cricket"
     if kind == "calendar":
         return "Your calendar"
     return {"fpl": "Fantasy Premier League", "gifs": "Your GIFs", "text": "Message", "spotify": "Spotify",

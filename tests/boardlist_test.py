@@ -52,8 +52,8 @@ n0 = len(boards())
 
 # ---------------------------------------------------------------- what the page offers
 cat = bl.catalogue(yaml.safe_load(text()))
-check("fourteen kinds of board to add", len(cat["types"]) == 14 and {t["kind"] for t in cat["types"]} ==
-      {"league", "countdown", "leaderboard", "fights", "tennis", "fixtures", "clock", "weather", "text", "stocks", "gifs", "fpl",
+check("fifteen kinds of board to add", len(cat["types"]) == 15 and {t["kind"] for t in cat["types"]} ==
+      {"league", "countdown", "leaderboard", "fights", "tennis", "cricket", "fixtures", "clock", "weather", "text", "stocks", "gifs", "fpl",
        "spotify", "calendar"})
 check("competitions in three groups, the ones on the board marked",
       [g["group"] for g in cat["leagues"]] == ["Rugby", "Football", "US sports"] and "prem" in cat["have"])

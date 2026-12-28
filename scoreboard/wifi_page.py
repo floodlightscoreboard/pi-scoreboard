@@ -40,6 +40,7 @@ h1{margin:0 0 8px;font-size:30px;font-weight:700;letter-spacing:-.02em;line-heig
 .lead{margin:0 0 18px;font-size:14px;color:var(--t2)}
 .net{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:60px;padding:6px 2px;border:0;border-top:1px solid var(--rule);border-radius:0;background:none;color:var(--ink);font-size:16px;text-align:left}
 .net b{font-weight:600;overflow-wrap:anywhere}.net small{display:block;font-size:13px;color:var(--t2)}.net .ar{color:var(--t3);font-size:20px}
+.net:disabled{opacity:1;cursor:default}.net:disabled b{color:var(--t2);font-weight:500}.net:disabled .ar{visibility:hidden}
 .other{width:100%;margin-top:14px;min-height:48px;font-size:14px;font-weight:600}
 .said{margin:0 0 18px;padding:12px 14px;border:1px solid #5a1a1e;border-radius:10px;background:#1c0b0d;font-size:15px}
 .said b{display:block}
@@ -74,7 +75,7 @@ function pick(n){P=n;note('');$('fn').hidden=!!n;$('nm').textContent=n?n.ssid:'A
  $('p').value='';on('s2');(n?(free?$('go'):$('p')):$('n')).focus()}
 function show(d){D=d;const w=WHY[d.why];$('said').hidden=!w;if(w){$('said').innerHTML='<b></b><span></span>';$('said').firstChild.textContent=w[0]+(d.target?': '+d.target:'');$('said').lastChild.textContent=w[1]}
  const l=$('list');l.textContent='';for(const n of d.networks){const b=document.createElement('button');b.type='button';b.className='net';b.innerHTML=sig(n.signal)+'<span><b></b><small></small></span><span class="ar" aria-hidden="true">›</span>';
-  b.querySelector('b').textContent=n.ssid;b.querySelector('small').textContent=n.cannot?'The board can’t. '+n.cannot:strong(n.signal)+'. '+(n.saved?'The board knows it':n.security==='open'?'No password':'Needs its password');
+  b.querySelector('b').textContent=n.ssid;b.querySelector('small').textContent=n.cannot?'Can’t join: '+n.cannot:strong(n.signal)+'. '+(n.saved?'The board knows it':n.security==='open'?'No password':'Needs its password');
   b.disabled=!!n.cannot;b.onclick=()=>pick(n);l.append(b)}
  if(!d.networks.length){const p=document.createElement('p');p.className='lead';p.textContent='None yet. Type its name instead.';l.append(p)}}
 async function load(){try{show(await (await fetch('/api/hot',{cache:'no-store'})).json())}catch(e){}}

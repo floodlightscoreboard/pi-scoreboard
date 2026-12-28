@@ -190,9 +190,9 @@ class Wifi:
     def _barred(self, security: str) -> str:
         """Why the board can't join a network that wants this, or ''."""
         if security == "other":
-            return "It wants a username too, or it's too old"
+            return "it wants a username, or it's too old"
         if security == "wpa3" and getattr(self.os, "kind", "") == "wpa":
-            return "It only speaks WPA3"
+            return "it only speaks WPA3"
         return ""
 
     def portal_info(self) -> dict:
@@ -205,7 +205,7 @@ class Wifi:
         n = next((n for n in self.near if n["ssid"] == ssid), None)
         kind = n["security"] if n else ("" if password else "open")
         if self._barred(kind):
-            raise ValueError("The board can't join that one. %s." % self._barred(kind))
+            raise ValueError("The board can't join that one: %s." % self._barred(kind))
         known = bool(n and n.get("saved") and not password)
         if kind in ("wpa", "both", "wpa3") and not password and not known:
             raise ValueError("That one needs its password.")

@@ -189,8 +189,9 @@ Still stuck? Ask in **#help** on the [Discord](https://discord.gg/sXbhstNmtv) an
 
 - Scores, fixtures, tables and news come from ESPN's public website feed. Weather data comes from
   MET Norway (CC BY 4.0), and place search from OpenStreetMap (© OpenStreetMap contributors, ODbL). Stock prices come from Yahoo Finance, and Fantasy Premier
-  League data from the FPL website. The F1 weekend card's session times, grid, results
-  and standings: Data provided by [jolpica-f1 API](https://github.com/jolpica/jolpica-f1), for non-commercial use.
+  League data from the FPL website. F1 session times, grids, results and standings: Data
+  provided by [jolpica-f1 API](https://github.com/jolpica/jolpica-f1). F1 tyre data from [OpenF1](https://openf1.org).
+  Both are for non-commercial use.
   The Premium rain radar uses the Met Office's radar pictures (British Crown copyright, the Met Office, CC BY-SA 4.0) on a map
   made from Natural Earth and GeoNames (CC BY 4.0). None of these are official services for this product. If one
   changes, that board shows less or skips until it's fixed.

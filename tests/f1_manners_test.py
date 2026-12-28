@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Pi Floodlight Scoreboard authors
-"""How the board treats Jolpica, the volunteers its F1 times and results come from (28 Dec 2026, from their terms): it
-says which program and version it is, keeps what it's been told, and stops asking once a result is final. It used to ask
-for the grid every ten minutes until the day after the race, and for everything again each morning and after a restart.
+"""How the board treats Jolpica, the volunteers its F1 times and results come from (28 Dec 2026, from their terms), and
+OpenF1, which has the tyres: it says which program and version it is, keeps what it's been told, and stops asking once a
+result is final. It used to ask for the grid every ten minutes until the day after the race, and for everything again
+each morning and after a restart.
 
-A whole race weekend, turn by turn, through the board's real fetching code with a made-up Jolpica at the other end.
+A whole race weekend, turn by turn, through the board's real fetching code with made-up sites at the other end.
 
     python3 tests/f1_manners_test.py
 """
@@ -43,6 +44,15 @@ wall = lambda: NOW[0].timestamp()                                    # noqa: E73
 net.time = NS(time=wall, monotonic=lambda: wall() - 1.7e9, sleep=lambda s: None)
 utime = os.utime
 os.utime = lambda path, times=None, **k: utime(path, times or (wall(), wall()), **k)
+into = os.replace
+
+
+def _into(a, b, **k):                                                # (a file written now is dated now, by this test's clock)
+    into(a, b, **k)
+    utime(b, (wall(), wall()))
+
+
+os.replace = _into
 
 QUALI, RACE = at(6, 18, 0), at(7, 17, 0)
 z = lambda t: {"date": t.astimezone(timezone.utc).strftime("%Y-%m-%d"), "time": t.astimezone(timezone.utc).strftime("%H:%M:%SZ")}      # noqa: E731
@@ -50,14 +60,25 @@ GP = dict(z(RACE), season="2027", round="19", raceName="Sao Paulo Grand Prix", F
 IN = {"quali": QUALI + timedelta(minutes=95), "results": RACE + timedelta(hours=3), "tables": RACE + timedelta(hours=5)}
 cars = [{"number": str(n), "position": str(n), "points": "1", "laps": "71", "status": "Finished", "Driver": {"code": "D%02d" % n, "familyName": "Driver%d" % n},
          "Constructor": {"name": "Ferrari"}, "Constructors": [{"name": "Ferrari"}]} for n in range(1, 23)]
-ASKED, DOWN = [], [False]
+ASKED, OPEN, DOWN = [], [], [False]
+STINTS_IN = RACE + timedelta(hours=3, minutes=20)
+earlier = {"session_key": 11300, "date_start": at(7, 17, 0).astimezone(timezone.utc).replace(month=10).isoformat()}
+this_one = {"session_key": 11400, "date_start": RACE.astimezone(timezone.utc).isoformat()}
 
 
 def answer(url, params=None, headers=None, timeout=None, **k):
     r = requests.Response()
     r.url, r.status_code = url, 200
     if "openf1" in url:
-        r._content = b"[]"
+        OPEN.append((NOW[0], url.rsplit("/", 1)[-1], dict(params or {}), (headers or {}).get("User-Agent")))
+        if DOWN[0]:
+            raise requests.ConnectionError("OpenF1's down")
+        if url.endswith("sessions"):
+            d = [earlier] + ([this_one] if NOW[0] >= RACE + timedelta(hours=3) else [])
+        else:
+            d = [{"driver_number": n, "stint_number": 1, "lap_start": 1, "lap_end": 71, "compound": "HARD"} for n in range(1, 23)
+                 ] if NOW[0] >= STINTS_IN else []
+        r._content = json.dumps(d).encode()
         return r
     ASKED.append((NOW[0], url.rsplit("/ergast/f1", 1)[1], (headers or {}).get("User-Agent")))
     if DOWN[0]:
@@ -92,7 +113,8 @@ while NOW[0] < at(10, 0, 0):
         wk.scenes()
         race = wk.weekend()
         if race:
-            for what, got in (("grid", len(wk.grid(race))), ("results", len(wk.results(race))), ("standings", len(wk.standings(race)[0]))):
+            for what, got in (("grid", len(wk.grid(race))), ("results", len(wk.results(race))), ("standings", len(wk.standings(race)[0])),
+                              ("tyres", len(wk.stints(race)))):
                 if got and what not in shown:
                     shown[what] = NOW[0]
     if NOW[0] == at(7, 12, 0):
@@ -117,11 +139,21 @@ check("a restart on Sunday asks for nothing it already had", not [1 for t, p, _ 
 check("every request says who's asking, and the version: %s" % ASKED[0][2],
       {u for _, _, u in ASKED} == {"FloodlightScoreboard/" + open(os.path.join(ROOT, "VERSION")).read().strip()})
 
+# ------------------------------------------------------------------ OpenF1, the same way
+lists, stints = [t for t, p, _, _ in OPEN if p == "sessions"], [t for t, p, _, _ in OPEN if p == "stints"]
+print("     OpenF1 asked %d times: %d for the list of races, %d for the tyres" % (len(OPEN), len(lists), len(stints)))
+check("OpenF1: %d requests a race" % len(OPEN), len(OPEN) <= 6)
+check("...its list of races until this one's on it, and never again", len(lists) <= 2 and lists[-1] <= shown["tyres"])
+check("...the tyres on the board within the hour", STINTS_IN <= shown["tyres"] <= STINTS_IN + timedelta(minutes=65))
+check("...and one last look a day after the race", len([t for t in stints if t > shown["tyres"] + timedelta(minutes=5) and t > RACE + timedelta(hours=24)]) == 1)
+check("...for this race, not the last one", {p.get("session_key") for _, x, p, _ in OPEN if x == "stints"} == {11400})
+check("...saying who's asking", {u for _, _, _, u in OPEN} == {ASKED[0][2]})
+
 # ------------------------------------------------------------------ when it can't answer
 NOW[0], DOWN[0] = at(8, 9, 0), True                                    # the morning after, a board that was off all weekend
 wk = board(folder)
 race = wk.weekend()
-check("Jolpica down: what's on the card is still shown", race is not None and len(wk.grid(race)) == 10)
+check("both down: what's on the card is still shown", race is not None and len(wk.grid(race)) == 10 and len(wk.stints(race)) == 22)
 NOW[0] = QUALI + timedelta(hours=2)
 wk = board(tempfile.mkdtemp())
 check("...and with nothing kept, no card and no fuss", wk.scenes() == [])
@@ -134,6 +166,8 @@ card = next(ln for ln in open(os.path.join(ROOT, "scoreboard", "settings.py"), e
 check("credited in their words on the F1 board's settings", CREDIT in card[:300])
 check("...and in the README, the notices and the guide", all(CREDIT in read(p) for p in ("README.md", "THIRD_PARTY_NOTICES.md"))
       and CREDIT in guide.BOARD_HELP["leaderboard:weekendCard"])
+check("OpenF1 too, in all four", "yre data from OpenF1" in guide.BOARD_HELP["leaderboard:tyreStints"]
+      and all("yre data from OpenF1" in read(p) for p in ("README.md", "THIRD_PARTY_NOTICES.md", "scoreboard/settings.py")))
 
 print("all good" if good else "PROBLEMS")
 sys.exit(0 if good else 1)

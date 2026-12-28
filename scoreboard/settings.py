@@ -689,7 +689,7 @@ BOARD_FIELDS: Dict[str, list] = {
     ("weekendCard", "F1: weekend card", "bool",
      {"default": True, "help": "Race weekends: session times, the grid and the standings before the tower. Data provided by jolpica-f1 API"}),
     ("tyreStints", "F1: tyres after the race", "bool",
-     {"default": True, "help": "On the weekend card: the winner's strategy and every driver's tyre stints"}),
+     {"default": True, "help": "On the weekend card: the winner's strategy and every driver's tyre stints. Tyre data from OpenF1"}),
     ],
     "tennis": [
         ("tours", "Tours", "list", {"help": "atp, wta (the Grand Slams are on both)"}),

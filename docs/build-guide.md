@@ -9,6 +9,8 @@ if you can.
 
 **Contents**
 
+- [Already have the panels?](#already-have-the-panels)
+
 1. [What you need](#1-what-you-need)
 2. [Prepare the memory card](#2-prepare-the-memory-card)
 3. [Put the hardware together](#3-put-the-hardware-together)
@@ -16,6 +18,31 @@ if you can.
 5. [Install the scoreboard](#5-install-the-scoreboard)
 6. [Set it up from your phone](#6-set-it-up-from-your-phone)
 7. [If something's not right](#7-if-somethings-not-right)
+
+---
+
+## Already have the panels?
+
+If you already run a scoreboard, ticker or sign on LED panels, you may not need to buy anything. This
+board works with the same parts many of those projects use:
+
+- a **Raspberry Pi 4** (the Pi 5 isn't supported yet);
+- an **Adafruit RGB Matrix Bonnet or HAT**;
+- **two 64x32 HUB75 panels**, side by side.
+
+You can try it without touching what you have now. All you need is a **second microSD card**:
+
+1. Shut the Pi down, unplug it and take out the card you use now. Your current setup lives on that
+   card, so put it somewhere safe.
+2. [Prepare the second card](#2-prepare-the-memory-card) and put it in the Pi.
+3. Leave the panels and cables as they are, skip step 3, and carry on from
+   [step 4](#4-switch-on-and-connect-to-the-pi).
+
+To go back, shut the Pi down, unplug it and swap the cards over.
+
+**Panels arranged another way?** Setup's *Your panel* step has other layouts, such as two stacked, four
+in a square, or 64x64 panels. Two 64x32 panels side by side is the one it's designed for and tested
+on. If you try another, tell us how it looks on the [Discord](https://discord.gg/sXbhstNmtv).
 
 ---
 

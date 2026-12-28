@@ -988,8 +988,8 @@ BOARD_HELP: Dict[str, str] = {
                               "tyres with the laps they pitted on, then every driver's stints as a strip, three a "
                               "page in finishing order: red soft, yellow medium, white hard, green intermediate, "
                               "blue wet, a gap at each stop. From OpenF1 (api.openf1.org), whose race data is free "
-                              "once the race is over, from two and a half hours after the start: three requests a "
-                              "race.",
+                              "once the race is over, from two and a half hours after the start: about six requests a "
+                              "race. Tyre data from OpenF1 (openf1.org).",
     "leaderboard:weekendCard": "F1 only. From the day before practice to the day after the race, the board "
                                "starts with the weekend: every session in your time (the next one bold), the grid "
                                "after qualifying and the standings after the race, then the timing tower. The race "

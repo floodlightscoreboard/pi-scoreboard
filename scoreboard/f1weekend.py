@@ -31,8 +31,9 @@ week, now 39 (tests/f1_manners_test.py, 28 Dec 2026). If Jolpica doesn't answer,
 the tower carries on from ESPN. `weekendCard: true` on the F1 board (on by default).
 
 The tyres come from OpenF1 (api.openf1.org), whose race data is free once the session is over:
-the season's races once (to find the race's session), then its stints, from two and a half
-hours after the start, hourly - three requests a race with Jolpica's finishing order, which
+the season's races (to find the race's session), then its stints, from two and a half hours
+after the start. It's asked as Jolpica is: hourly until the answer's in, once more a day after
+the race, and not again - six requests a race in the same test, where it was 19. Jolpica's finishing order
 gives each car's number and laps. `tyreStints: false` on the F1 board leaves them out.
 """
 from __future__ import annotations
@@ -104,17 +105,17 @@ def team_code(name: str) -> str:
 
 
 def agent() -> str:
-    """Who's asking: Jolpica wants an app's name and its version in every request."""
+    """Who's asking: Jolpica wants an app's name and its version in every request. OpenF1 gets the same."""
     from .version import version
     return "FloodlightScoreboard/%s" % version()
 
 
-def _races(d: dict) -> List[dict]:
-    return ((d.get("MRData") or {}).get("RaceTable") or {}).get("Races") or []
+def _races(d: Optional[dict]) -> List[dict]:
+    return (((d or {}).get("MRData") or {}).get("RaceTable") or {}).get("Races") or []
 
 
-def _tables(d: dict) -> List[dict]:
-    return ((d.get("MRData") or {}).get("StandingsTable") or {}).get("StandingsLists") or []
+def _tables(d: Optional[dict]) -> List[dict]:
+    return (((d or {}).get("MRData") or {}).get("StandingsTable") or {}).get("StandingsLists") or []
 
 
 def team_colour(name: str):
@@ -127,47 +128,38 @@ class F1Weekend:
         self.ctx = ctx
         self.tyres = tyres
 
-    def _get(self, path: str, ttl: float) -> dict:
-        """Jolpica's answer, kept out of the F1 board's age tag: a timetable fetched 12 hours ago
-        is still right, so a refresh that fails mustn't mark the tower out of date (live check,
-        8 Nov). Health still shows whether Jolpica is answering."""
+    def _ask(self, url: str, ttl: float, params: Optional[dict] = None):
+        """An answer, kept out of the F1 board's age tag: a timetable fetched 12 hours ago is still right, so a refresh
+        that fails mustn't mark the tower out of date (live check, 8 Nov). Health still shows whether the site is
+        answering."""
         http = self.ctx.http
         try:
             with (http.aside() if hasattr(http, "aside") else contextlib.nullcontext()):
-                self._kept(path)
-                return http.get_json(BASE + path, ttl=ttl, headers={"User-Agent": agent()}) or {}
+                self._kept(url, params)
+                return http.get_json(url, ttl=ttl, params=params, headers={"User-Agent": agent()})
         except Exception as e:
-            log.debug("jolpica %s: %s", path, e)
-            return {}
+            log.debug("%s: %s", url, e)
+            return None
 
-    def _kept(self, path: str) -> dict:
+    def _kept(self, url: str, params: Optional[dict] = None):
         """The answer the board already has, in memory or on the card. Never a request."""
         recall = getattr(self.ctx.http, "recall", None)
-        return (recall(BASE + path) if recall is not None else None) or {}
+        return recall(url, params) if recall is not None else None
 
-    def _after(self, path: str, start: datetime, soon: float, final: timedelta, whole) -> dict:
-        """Jolpica's answer about a session that's over. Until it's in (`whole` says), asked for every `soon` seconds, or
+    def _after(self, url: str, start: datetime, soon: float, final: timedelta, whole, params: Optional[dict] = None):
+        """The answer about a session that's over. Until it's in (`whole` says), asked for every `soon` seconds, or
         hourly once six hours have gone. Then once more after `final`, when the stewards are done with it, and not again:
         an answer is only out of date if it's older than that moment."""
         since = (self.ctx.clock.now() - start).total_seconds()
-        if not whole(self._kept(path)):
-            return self._get(path, soon if since < 6 * 3600 else max(soon, 3600.0))
+        kept = self._kept(url, params)
+        if not kept or not whole(kept):
+            return self._ask(url, soon if since < 6 * 3600 else max(soon, 3600.0), params)
         late = since - final.total_seconds()
-        return self._get(path, KEPT if late < 0 else max(600.0, late))
-
-    def _openf1(self, path: str, params: dict, ttl: float) -> List[dict]:
-        http = self.ctx.http
-        try:
-            with (http.aside() if hasattr(http, "aside") else contextlib.nullcontext()):
-                d = http.get_json(OPENF1 + path, ttl=ttl, params=params)
-            return d if isinstance(d, list) else []
-        except Exception as e:
-            log.debug("openf1 %s: %s", path, e)
-            return []
+        return self._ask(url, KEPT if late < 0 else max(600.0, late), params)
 
     # ------------------------------------------------------------- data
     def races(self) -> List[dict]:
-        return _races(self._get("/current/races.json", KEPT))
+        return _races(self._ask(BASE + "/current/races.json", KEPT))
 
     def weekend(self) -> Optional[dict]:
         """This weekend's race: from the day before its first session to the day after the race."""
@@ -190,7 +182,7 @@ class F1Weekend:
         if not rnd or q is None or self.ctx.clock.now() < q + timedelta(minutes=60):
             return []
         rows = lambda d: next((r.get("QualifyingResults") or [] for r in _races(d)), [])       # noqa: E731
-        return rows(self._after("/current/%s/qualifying.json" % rnd, q, 600.0, GRID_FINAL, lambda d: len(rows(d)) >= 10))
+        return rows(self._after(BASE + "/current/%s/qualifying.json" % rnd, q, 600.0, GRID_FINAL, lambda d: len(rows(d)) >= 10))
 
     def grid(self, race: dict) -> List[dict]:
         return self.qualifying(race)[:10]
@@ -201,7 +193,7 @@ class F1Weekend:
             return [], []
         # (in once it's this race's: the address is the same all season)
         mine = lambda d: any(str(x.get("round")) == str(race.get("round")) for x in _tables(d))       # noqa: E731
-        dl, cl = (_tables(self._after("/current/%sStandings.json" % who, t, 3600.0, RACE_FINAL, mine)) for who in ("driver", "constructor"))
+        dl, cl = (_tables(self._after(BASE + "/current/%sStandings.json" % who, t, 3600.0, RACE_FINAL, mine)) for who in ("driver", "constructor"))
         return ((dl[0].get("DriverStandings") or [])[:6] if dl else [],
                 (cl[0].get("ConstructorStandings") or [])[:4] if cl else [])
 
@@ -217,26 +209,36 @@ class F1Weekend:
         if not rnd or t is None:
             return []
         rows = lambda d: next((r.get("Results") or [] for r in _races(d)), [])       # noqa: E731
-        return rows(self._after("/current/%s/results.json" % rnd, t, 3600.0, RACE_FINAL, lambda d: len(rows(d)) >= 10))
+        return rows(self._after(BASE + "/current/%s/results.json" % rnd, t, 3600.0, RACE_FINAL, lambda d: len(rows(d)) >= 10))
+
+    @staticmethod
+    def _session(races, t: datetime):
+        """OpenF1's number for the race that started at `t`, or None."""
+        for s in races if isinstance(races, list) else []:
+            try:
+                start = datetime.fromisoformat(str(s.get("date_start")))
+            except ValueError:
+                continue
+            if abs((start - t).total_seconds()) < 3 * 3600:
+                return s.get("session_key")
+        return None
 
     def stints(self, race: dict) -> dict:
         """{car number: [(compound, first lap, last lap)...]} from OpenF1, after the race."""
         t = self._race_over(race)
         if t is None:
             return {}
-        races = self._openf1("/sessions", {"session_name": "Race", "year": t.year}, 12 * 3600.0)
-        key = None
-        for s in races:
-            try:
-                start = datetime.fromisoformat(str(s.get("date_start")))
-            except ValueError:
-                continue
-            if abs((start - t).total_seconds()) < 3 * 3600:
-                key = s.get("session_key")
+        which = OPENF1 + "/sessions", {"session_name": "Race", "year": t.year}
+        key = self._session(self._kept(*which), t)             # (once it's on the list there's nothing more to ask)
+        if key is None:
+            key = self._session(self._ask(which[0], 3600.0, which[1]), t)
         if key is None:
             return {}
+        rows = lambda d: d if isinstance(d, list) else []       # noqa: E731
+        got = self._after(OPENF1 + "/stints", t, 3600.0, RACE_FINAL, lambda d: len({s.get("driver_number") for s in rows(d)}) >= 10,
+                          {"session_key": key})
         out: dict = {}
-        for s in sorted(self._openf1("/stints", {"session_key": key}, 3600.0),
+        for s in sorted(rows(got),
                         key=lambda s: (s.get("driver_number") or 0, s.get("stint_number") or 0)):
             try:
                 n, a = int(s["driver_number"]), int(s["lap_start"])

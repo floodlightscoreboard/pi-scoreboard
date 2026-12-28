@@ -19,7 +19,7 @@ display:
   cols: 128              # two 64x32 panels side by side
   chainLength: 1         # (cols: 64 + chainLength: 2 if the halves come out swapped)
   hardwareMapping: adafruit-hat
-  gpioSlowdown: 4        # Pi 4 = 4. Try 3 or 5 if the picture is glitchy or blank
+  gpioSlowdown: 4        # Pi 4 = 4, Pi 5 = 2 (Setup sets it). Try one higher or lower if the picture is glitchy or blank
   brightness: 70         # 1-100
   nightBrightness: 35    # dimmer overnight...
   nightMode: sunset      # ...from 30 minutes after sunset until sunrise (uses your town from Setup)

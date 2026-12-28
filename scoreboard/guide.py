@@ -288,7 +288,14 @@ FIELD_HELP: Dict[str, str] = {
     "display.pwmDitherBits": "Only for *Custom*. Dithering recovers shades lost by fewer PWM bits. 0-1 is usual.",
     "display.limitRefreshRateHz": "Caps the refresh rate. A cap slightly below the normal rate (shown on the Health "
                                   "page) can make it steadier. 0 = no cap.",
-    "display.gpioSlowdown": "Timing for the Pi model. Pi 4: 4. If the picture is glitchy, garbled or blank, try 3 or 5.",
+    "display.gpioSlowdown": "Timing for the Pi model. Pi 4: 4 (if the picture is glitchy, garbled or blank, try 3 or 5). "
+                            "Pi 5: 2 (try 3, then 1).",
+    "display.pi5Driver": "How a **Raspberry Pi 5** drives the panel. Other Pis ignore it.\n\n"
+                         "- **PIO:** the Pi 5's own pin chip sends the picture out. Steady, and it leaves the "
+                         "processor free. The one to use.\n"
+                         "- **RIO:** the processor works the pins, as on a Pi 4. It can redraw the panel faster. Try it "
+                         "if PIO flickers.\n\n"
+                         "The board restarts to apply it (about 15 seconds).",
     "display.gamma": "Deepens mid-tones so dark colours (claret, navy, brown) don't look washed out. 1.0 = no change; "
                      "1.6-2.2 is typical for LEDs. Easiest in Setup › Panel look, with the grey steps on the panel and the preview beside it.",
     "display.redLevel": "White balance. Lower a colour if white looks tinted (e.g. lower blue if white looks blue).",
@@ -1916,8 +1923,8 @@ of panels is mounted the other way up - the LED library's notes on the U-mapper 
 panel test shows straight away whether it's right.
 
 **64x64 panels** use five address lines (A-E). On the Adafruit HAT or Bonnet, solder the E jumper to pin 8 or 16
-to match the panel (see Adafruit's guide). The **Raspberry Pi 5** isn't supported by the LED library yet; a Pi 4,
-Pi 3 or Pi Zero 2 W works (the Pi setting picks the timing).
+to match the panel (see Adafruit's guide). A Pi 5, Pi 4, Pi 3 or Pi Zero 2 W
+works (the Pi setting picks the timing).
 
 **Pitch** is the distance between LEDs: measure one 64x32 panel's width - 128 mm is P2, 160 mm P2.5, 192 mm P3,
 256 mm P4, 320 mm P5. The board uses it to judge what's readable from the sofa.
@@ -2265,7 +2272,7 @@ TROUBLE = """
 |---|---|
 | Panel blank, but Home's live view is fine | Check `screenOnTimes` / `screenOffTimes` and Home's *Screen on*. Then the Health page. |
 | Flicker, shimmer or rolling bands in photos | Health page → *Smooth & flicker-free*, then [Panel refresh](#set-display-panelMode). |
-| Garbled or glitchy picture | [GPIO slowdown](#set-display-gpioSlowdown): try 3 or 5. |
+| Garbled or glitchy picture | [GPIO slowdown](#set-display-gpioSlowdown): try one higher, then one lower. On a Pi 5, then try the other [panel driver](#set-display-pi5Driver). |
 | Halves of the panel swapped or mirrored | `display: cols: 64` and `chainLength: 2` (see [Settings only in config.yaml](#t-advanced)). |
 | Colours look wrong | Setup › Colours and tests: test card first, then each club's colours. |
 | A crest looks poor | Setup › Crests: try Sharp or Pixel art, touch it up, or replace it. |

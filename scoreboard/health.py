@@ -223,6 +223,7 @@ def report(app) -> dict:
         "problems": list(reversed(problems)),
         "state": _load_state(),
         "panel": not getattr(app.display, "preview_only", False) and app.display.matrix is not None,
+        "panel_problem": str(getattr(app.display, "problem", "") or ""),
         "panel_size": _panel_size(app),
         "smooth": panel_check(app),
         "livetables": _livetables(app),
@@ -288,6 +289,8 @@ def headline(r: dict) -> dict:
         items.append(("fail", "config.yaml has a problem",
                       "A change to config.yaml doesn't read properly, so the board is still using the last settings "
                       "that worked. What's wrong is shown below."))
+    if r.get("panel_problem"):
+        items.append(("fail", "The panel is off", r["panel_problem"]))
     th = r.get("throttled") or {}
     if th.get("now"):
         items.append(("fail", "Power: " + ", ".join(th["now"]),
@@ -575,8 +578,10 @@ def panel_check(app) -> dict:
     mods = _read("/proc/modules")
     on_pi = bool(cmd)
     boot = "/boot/firmware" if os.path.exists("/boot/firmware/cmdline.txt") else "/boot"
+    # a Pi 5's own pin chip keeps the panel's time (pimodel.py), so there's no core to set aside for it
+    own_clock = getattr(app.display, "driver", "") == "pio"
     return {"mode": getattr(app.display, "mode", "standard"),
-            "core": ("isolcpus=3" in cmd) if on_pi else None,
+            "core": ("isolcpus=3" in cmd) if on_pi and not own_clock else None,
             "sound_off": ("snd_bcm2835" not in mods) if on_pi else None,
             "boot": boot,
             "pacing": app.pacing.report() if hasattr(app, "pacing") else {},

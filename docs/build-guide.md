@@ -26,7 +26,7 @@ if you can.
 If you already run a scoreboard, ticker or sign on LED panels, you may not need to buy anything. This
 board works with the same parts many of those projects use:
 
-- a **Raspberry Pi 4** (the Pi 5 isn't supported yet);
+- a **Raspberry Pi 4 or 5**;
 - an **Adafruit RGB Matrix Bonnet or HAT**;
 - **two 64x32 HUB75 panels**, side by side.
 
@@ -50,8 +50,8 @@ on. If you try another, tell us how it looks on the [Discord](https://discord.gg
 
 | Part | Notes |
 |---|---|
-| Raspberry Pi 4 | 2 GB is plenty. The Pi 5 isn't supported yet. |
-| A USB-C power supply for the Pi (optional) | The bonnet can power the Pi from the panel supply instead. See step 3. |
+| Raspberry Pi 4 or 5 | The smallest memory is plenty: 2 GB for the Pi 4, 1 GB for the Pi 5. |
+| A USB-C power supply for the Pi (optional with a Pi 4) | The bonnet can power a Pi 4 from the panel supply instead. A Pi 5 uses more power, so give it its own. See step 3. |
 | Adafruit RGB Matrix Bonnet | Buy it **assembled**, so there's nothing to solder. The Adafruit RGB Matrix HAT works too. |
 | Two 64x32 RGB LED panels (HUB75) | They sit side by side to make 128x32. P3 or P4 pitch both work. Most come with a ribbon cable and a power cable each. |
 | A 5 V power supply, 4 A or more, with a 2.1 mm barrel plug | This powers the panels, through the bonnet. |
@@ -85,7 +85,7 @@ pitch work. Buy both panels from the same place, so they match.
    [raspberrypi.com/software](https://www.raspberrypi.com/software/).
 2. Put the microSD card in the computer and open Imager.
 3. Choose:
-   - **Device:** Raspberry Pi 4.
+   - **Device:** the Pi you have (Raspberry Pi 4 or 5).
    - **Operating system:** *Raspberry Pi OS (other)* › **Raspberry Pi OS Lite (64-bit)**. The Lite
      version has no desktop, which leaves more of the Pi for the panels.
    - **Storage:** your microSD card.
@@ -124,7 +124,7 @@ The panels stay dark for now. That's normal: nothing is driving them yet.
 > **One supply or two?** Either works. One 5 V supply into the bonnet runs the panels and the Pi. A
 > second supply for the Pi gives it its own power, which Adafruit suggests and which helps if the
 > board restarts during big, bright celebrations. If yours does, add the Pi's own supply or use a
-> bigger panel supply.
+> bigger panel supply. With a **Pi 5**, always use the Pi's own supply: it needs more than a Pi 4.
 
 ## 4. Switch on and connect to the Pi
 
@@ -187,7 +187,7 @@ the terminal.
 1. With your phone on the same Wi-Fi, **scan the QR code** on the panel. If your camera doesn't open
    it, type the address shown on the panel into your phone's browser.
 2. Setup walks you through five short steps:
-   1. **Your panel:** pick *Two side by side*, the Adafruit bonnet, the Pi 4 and your panels' pitch.
+   1. **Your panel:** pick *Two side by side*, the Adafruit bonnet, your Pi and your panels' pitch.
       The **panel test** numbers each panel and draws an arrow pointing up. If they read **2 1**,
       swap the panels over (or the ribbons). If the arrows point down, tick *upside down*.
    2. **Your teams**, and any rivals you love to see lose.
@@ -214,7 +214,7 @@ explains every setting.
 | The two halves are the wrong way round | Swap the two panels over, or see *Halves of the panel swapped* in the Guide's Troubleshooting section. |
 | The picture is upside down | Setup › Run setup again › *Your panel* › tick *upside down*. |
 | Flicker | Check the sound is off (step 5), then the Health page's *Smooth & flicker-free* check. |
-| A garbled or glitchy picture | Setup › Advanced › *GPIO slowdown*: try 3 or 5. |
+| A garbled or glitchy picture | Setup › Advanced › *GPIO slowdown*: try one higher, then one lower. On a Pi 5, then try the other *Pi 5 only: panel driver*. |
 | Random restarts, or panels that dim when bright | Power. Use a 5 V supply of 4 A or more for the panels, or give the Pi its own USB-C supply too. |
 | `ssh` says it can't find `<hostname>.local` | Check the hostname matches the one you set in Imager, or use the Pi's number address from your router, as in step 4. |
 | Setup won't open on the phone | Make sure the phone is on the same Wi-Fi as the Pi (not mobile data). |

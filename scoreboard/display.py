@@ -9,6 +9,8 @@ from typing import Optional
 
 from PIL import Image
 
+from . import pimodel
+
 log = logging.getLogger(__name__)
 
 # config key -> RGBMatrixOptions attribute
@@ -46,7 +48,7 @@ PANEL_MODES = {
     "photo": {"pwmBits": 7, "pwmLsbNanoseconds": 100, "pwmDitherBits": 1},
 }
 TIMING_KEYS = ("panelMode", "pwmBits", "pwmLsbNanoseconds", "pwmlsbNanoseconds", "pwmDitherBits",
-               "limitRefreshRateHz", "gpioSlowdown", "disableHardwarePulsing")
+               "limitRefreshRateHz", "gpioSlowdown", "disableHardwarePulsing", "pi5Driver")
 # the panel's shape and wiring: also only read when the board starts
 PANEL_KEYS = ("rows", "cols", "chainLength", "parallel", "pixelMapperConfig", "hardwareMapping", "scanMode",
               "multiplexing", "rowAddrType", "panelType", "ledRgbSequence")
@@ -108,7 +110,7 @@ HATS = [["adafruit-hat", "Adafruit RGB Matrix HAT or Bonnet"],
         ["adafruit-hat-pwm", "Adafruit HAT with the PWM jumper soldered (less flicker)"],
         ["regular", "Wired straight to the Pi, or a generic adapter board"],
         ["regular-pi1", "Very old Pi (Model 1) wired straight"]]
-PI_SLOWDOWN = {"pi3": 2, "pi4": 4, "zero2": 2}
+PI_SLOWDOWN = {"pi3": 2, "pi4": 4, "zero2": 2, "pi5": 2}
 
 
 def preset_of(hw: dict) -> str:
@@ -154,6 +156,9 @@ class Display:
         self.lock = threading.Lock()
         self.matrix = None
         self.canvas = None
+        self.problem = ""                # why there's no panel, in words for the owner (Health)
+        self.driver = ""                 # on a Pi 5, how the panel is driven (pimodel.py)
+        self._native = False             # the newer LED library, which takes any picture the quick way
         self._lut = None                 # colour calibration (gamma / white balance)
         self._over: Optional[Image.Image] = None    # on the panel in place of the frame (put_over)
         self.mode = str(hw.get("panelMode") or "standard").lower()
@@ -168,6 +173,14 @@ class Display:
                       "Run install.sh on the Pi to install it.")
             return
         opts = RGBMatrixOptions()
+        self._native = hasattr(opts, "rp1_pio")
+        if pimodel.is_pi5():
+            if not self._native:         # a card from an older Pi: this library can't reach a Pi 5's pins
+                self.problem = "The LED library on this card is for an older Pi. Run install.sh again on the Pi 5."
+                log.error("%s Running in preview-only mode until then.", self.problem)
+                return
+            self.driver = pimodel.driver(hw)
+            opts.rp1_pio = 1 if self.driver == "pio" else 0
         for key, attr in _OPTION_MAP.items():
             if key in hw and hw[key] is not None and hw[key] != "":
                 try:
@@ -211,7 +224,7 @@ class Display:
         except Exception:
             pass
         out = img.point(self._lut) if self._lut else img
-        self.canvas.SetImage(out, unsafe=hasattr(out.im, "getim"))
+        self.canvas.SetImage(out, unsafe=self._native or hasattr(out.im, "getim"))
         self.canvas = self.matrix.SwapOnVSync(self.canvas)
 
     def put_over(self, img: Optional[Image.Image]):

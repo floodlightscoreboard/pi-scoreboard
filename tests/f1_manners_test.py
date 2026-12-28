@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Pi Floodlight Scoreboard authors
+"""How the board treats Jolpica, the volunteers its F1 times and results come from (28 Dec 2026, from their terms): it
+says which program and version it is, keeps what it's been told, and stops asking once a result is final. It used to ask
+for the grid every ten minutes until the day after the race, and for everything again each morning and after a restart.
+
+A whole race weekend, turn by turn, through the board's real fetching code with a made-up Jolpica at the other end.
+
+    python3 tests/f1_manners_test.py
+"""
+import collections
+import json
+import logging
+import os
+import sys
+import tempfile
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace as NS
+from zoneinfo import ZoneInfo
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+
+import requests  # noqa: E402
+from scoreboard import f1weekend, guide, net  # noqa: E402
+
+logging.disable(logging.CRITICAL)
+good = True
+
+
+def check(label, ok):
+    global good
+    print(("ok   " if ok else "FAIL ") + label)
+    good &= bool(ok)
+
+
+LON = ZoneInfo("Europe/London")
+at = lambda *a: datetime(2027, 11, *a, tzinfo=LON)                    # noqa: E731
+NOW = [at(3, 7, 0)]
+wall = lambda: NOW[0].timestamp()                                    # noqa: E731
+net.time = NS(time=wall, monotonic=lambda: wall() - 1.7e9, sleep=lambda s: None)
+utime = os.utime
+os.utime = lambda path, times=None, **k: utime(path, times or (wall(), wall()), **k)
+
+QUALI, RACE = at(6, 18, 0), at(7, 17, 0)
+z = lambda t: {"date": t.astimezone(timezone.utc).strftime("%Y-%m-%d"), "time": t.astimezone(timezone.utc).strftime("%H:%M:%SZ")}      # noqa: E731
+GP = dict(z(RACE), season="2027", round="19", raceName="Sao Paulo Grand Prix", FirstPractice=z(at(5, 14, 30)), Qualifying=z(QUALI))
+IN = {"quali": QUALI + timedelta(minutes=95), "results": RACE + timedelta(hours=3), "tables": RACE + timedelta(hours=5)}
+cars = [{"number": str(n), "position": str(n), "points": "1", "laps": "71", "status": "Finished", "Driver": {"code": "D%02d" % n, "familyName": "Driver%d" % n},
+         "Constructor": {"name": "Ferrari"}, "Constructors": [{"name": "Ferrari"}]} for n in range(1, 23)]
+ASKED, DOWN = [], [False]
+
+
+def answer(url, params=None, headers=None, timeout=None, **k):
+    r = requests.Response()
+    r.url, r.status_code = url, 200
+    if "openf1" in url:
+        r._content = b"[]"
+        return r
+    ASKED.append((NOW[0], url.rsplit("/ergast/f1", 1)[1], (headers or {}).get("User-Agent")))
+    if DOWN[0]:
+        raise requests.ConnectionError("Jolpica's down")
+    t, round_ = NOW[0], "19" if NOW[0] >= IN["tables"] else "18"
+    if url.endswith("races.json"):
+        d = {"RaceTable": {"Races": [GP]}}
+    elif url.endswith("qualifying.json"):
+        d = {"RaceTable": {"Races": [dict(GP, QualifyingResults=cars)] if t >= IN["quali"] else []}}
+    elif url.endswith("results.json"):
+        d = {"RaceTable": {"Races": [dict(GP, Results=cars)] if t >= IN["results"] else []}}
+    else:
+        what = "DriverStandings" if "driver" in url else "ConstructorStandings"
+        d = {"StandingsTable": {"StandingsLists": [{"round": round_, what: cars if "driver" in url else [{"points": "1", "Constructor": {"name": "Ferrari"}}] * 5}]}}
+    r._content = json.dumps({"MRData": d}).encode()
+    return r
+
+
+def board(folder):
+    """The board starting: nothing in memory, whatever is on the card."""
+    http = net.Http()
+    http.set_disk(folder)
+    http.session = NS(get=answer, headers={})
+    return f1weekend.F1Weekend(NS(clock=NS(now=lambda: NOW[0], local=lambda d: d.astimezone(LON)), http=http))
+
+
+folder = tempfile.mkdtemp()
+wk = board(folder)
+shown = {}
+while NOW[0] < at(10, 0, 0):
+    if 7 <= NOW[0].hour < 23:                                        # on from 7 until 11, the F1 board round every five minutes
+        wk.scenes()
+        race = wk.weekend()
+        if race:
+            for what, got in (("grid", len(wk.grid(race))), ("results", len(wk.results(race))), ("standings", len(wk.standings(race)[0]))):
+                if got and what not in shown:
+                    shown[what] = NOW[0]
+    if NOW[0] == at(7, 12, 0):
+        wk = board(folder)                                          # restarted at Sunday lunchtime
+    NOW[0] += timedelta(minutes=5)
+
+by = collections.Counter(p for _, p, _ in ASKED)
+last = {p: max(t for t, q, _ in ASKED if q == p) for p in by}
+q, res, drv = "/current/19/qualifying.json", "/current/19/results.json", "/current/driverStandings.json"
+print("     asked %d times: %s" % (len(ASKED), dict(by)))
+check("a race weekend, a week of turns every five minutes: %d requests" % len(ASKED), len(ASKED) <= 40)
+check("the calendar twice a day at most (%d in 7 days)" % by["/current/races.json"], by["/current/races.json"] <= 14)
+check("the grid is on the board within ten minutes of being out", IN["quali"] <= shown["grid"] <= IN["quali"] + timedelta(minutes=15))
+check("the results within the hour", IN["results"] <= shown["results"] <= IN["results"] + timedelta(minutes=65))
+after = [t for t, p, _ in ASKED if p == q and t > shown["grid"]]
+check("once it's in: the grid is asked for once more, the next morning, and never again", len(after) == 1 and after[0] >= QUALI + timedelta(hours=12))
+for p in (res, drv, "/current/constructorStandings.json"):
+    late = [t for t, x, _ in ASKED if x == p and t > RACE + timedelta(hours=24)]
+    check("%s: one last look a day after the race" % p.rsplit("/", 1)[-1], len(late) == 1)
+check("a restart on Sunday asks for nothing it already had", not [1 for t, p, _ in ASKED if at(7, 12, 0) <= t < at(7, 13, 0)])
+
+check("every request says who's asking, and the version: %s" % ASKED[0][2],
+      {u for _, _, u in ASKED} == {"FloodlightScoreboard/" + open(os.path.join(ROOT, "VERSION")).read().strip()})
+
+# ------------------------------------------------------------------ when it can't answer
+NOW[0], DOWN[0] = at(8, 9, 0), True                                    # the morning after, a board that was off all weekend
+wk = board(folder)
+race = wk.weekend()
+check("Jolpica down: what's on the card is still shown", race is not None and len(wk.grid(race)) == 10)
+NOW[0] = QUALI + timedelta(hours=2)
+wk = board(tempfile.mkdtemp())
+check("...and with nothing kept, no card and no fuss", wk.scenes() == [])
+DOWN[0] = False
+
+# ------------------------------------------------------------------ the credit
+CREDIT = "Data provided by jolpica-f1 API"
+read = lambda p: " ".join(open(os.path.join(ROOT, p), encoding="utf-8").read().replace("[", "").split())       # noqa: E731
+card = next(ln for ln in open(os.path.join(ROOT, "scoreboard", "settings.py"), encoding="utf-8").read().split('("weekendCard"')[1:])
+check("credited in their words on the F1 board's settings", CREDIT in card[:300])
+check("...and in the README, the notices and the guide", all(CREDIT in read(p) for p in ("README.md", "THIRD_PARTY_NOTICES.md"))
+      and CREDIT in guide.BOARD_HELP["leaderboard:weekendCard"])
+
+print("all good" if good else "PROBLEMS")
+sys.exit(0 if good else 1)

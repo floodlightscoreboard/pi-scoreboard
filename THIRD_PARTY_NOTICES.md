@@ -36,8 +36,10 @@ The board fetches these on your own Pi, for your own display:
 - Yahoo Finance (stock prices);
 - the Fantasy Premier League website (your FPL team);
 - Spotify's Web API (now playing, with your own Spotify developer app);
-- the Jolpica F1 API (api.jolpi.ca: F1 session times, qualifying grids and standings for the F1
-  weekend card), a free community service that continues the Ergast API.
+- the Jolpica F1 API (api.jolpi.ca: F1 session times, qualifying grids, results and standings for the F1
+  weekend card and Lights Out), a free community service that continues the Ergast API. Data provided by
+  jolpica-f1 API (github.com/jolpica/jolpica-f1), under CC BY-NC-SA 4.0: non-commercial use only, which is
+  why nothing in Premium uses it.
 
 They are not official services for this product, and each has its own terms of use. Team and
 competition logos and names are trademarks of their owners.

@@ -33,6 +33,8 @@ NOTES: List[Tuple[str, str, List[str]]] = [
         "**Your team going through** (Premium) gets its flag over the whole panel, once each round, and so do the winners.",
         "**To have them,** add the boards in Setup, Boards: Women's World Cup, Euro Qualifying, UEFA Euro. They stay out of the way until "
         "they're needed. **T14** on the Colours page shows them now, with made-up results.",
+        "**F1's times, grid and results** are kept once they're in, even after a restart, so the board asks the volunteers who provide them "
+        "about 40 times in a race week, not nearly 300.",
     ]),
     ("2026.12.28.1", "One broken page no longer holds up the scores", [
         "**Smoother scrolling during your team's game.** The board was reading every competition's scores twice a second while you played. Now "

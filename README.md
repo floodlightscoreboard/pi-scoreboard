@@ -36,7 +36,7 @@ current setup stays as it is.
 
 | Part | Notes |
 |---|---|
-| Raspberry Pi 4 | 2 GB is plenty. Tested on Raspberry Pi OS Lite 64-bit (Trixie, the October 2026 release), and on Bullseye. The Pi 5 isn't supported yet. |
+| Raspberry Pi 4 or 5 | The smallest memory is plenty: 2 GB for the Pi 4, 1 GB for the Pi 5. Tested on a Pi 4 with Raspberry Pi OS Lite 64-bit (Trixie, the October 2026 release) and with Bullseye. |
 | Adafruit RGB Matrix HAT or Bonnet | Drives the panels from the Pi. |
 | Two 64x32 RGB LED panels | HUB75, side by side to make 128x32. P3 or P4 pitch both work. |
 | 5V power supply, 4A or more | For the panels; the HAT can feed the Pi too. |

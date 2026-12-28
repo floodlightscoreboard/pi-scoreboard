@@ -155,8 +155,10 @@ def text(app, log_lines: int = 150) -> str:
            "Load %s; memory free %s of %s MB; disk free %s GB" % (
                r.get("load"), r.get("mem_free_mb"), r.get("mem_total_mb"), r.get("disk_free_gb")),
            "Panel %s, %s; driving it: %s; brightness %s" % (
-               r.get("panel_size"), "adapter %s, slowdown %s, pitch %s mm" % (disp.get("hardwareMapping", "?"),
-                                                         disp.get("gpioSlowdown", "?"), disp.get("pitchMm", 4)),
+               r.get("panel_size"), "adapter %s, slowdown %s%s, pitch %s mm" % (
+                   disp.get("hardwareMapping", "?"), disp.get("gpioSlowdown", "?"),
+                   ", Pi 5 driver " + app.display.driver if getattr(app.display, "driver", "") else "",
+                   disp.get("pitchMm", 4)),
                "yes" if r.get("panel") else "no (preview only)", r.get("brightness")),
            "Showing %s; %d boards on; screen %s" % (r.get("current"), r.get("boards") or 0,
                                                     "on" if r.get("screen") else "off"),

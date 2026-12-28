@@ -88,7 +88,7 @@ Now: <b id="psize"></b>.</p>
 <div class="two">
 <div><label class="l" for="hat">What the panel plugs into</label><select id="hat"></select></div>
 <div><label class="l" for="pi">Raspberry Pi</label><select id="pi">
-<option value="pi4">Pi 4 or Pi 400</option><option value="pi3">Pi 3</option><option value="zero2">Pi Zero 2 W</option></select></div>
+<option value="pi5">Pi 5 or Pi 500</option><option value="pi4">Pi 4 or Pi 400</option><option value="pi3">Pi 3</option><option value="zero2">Pi Zero 2 W</option></select></div>
 <div><label class="l" for="pitch">LED pitch (how far apart the LEDs are)</label><select id="pitch"></select></div>
 </div>
 <p class="hint" style="margin-top:4px">To find the pitch, measure one 64x32 panel's width: 128 mm = P2, 160 mm = P2.5,
@@ -98,7 +98,6 @@ mounted the other way up)</span></label>
 <div class="row" style="margin-top:10px"><button id="ptest">Show the panel test</button>
 <span class="hint" style="margin:0">Numbers each panel with an arrow pointing up. Shows how the board is set up now;
 after you save a new layout the board restarts, then try it again.</span></div>
-<p class="hint" style="margin:8px 0 0">The Raspberry Pi 5 isn't supported by the LED library yet.</p>
 </section>
 
 <section class="step" aria-labelledby="h1s"><h2 id="h1s"><span class="n">2</span>Your teams and rivals</h2>

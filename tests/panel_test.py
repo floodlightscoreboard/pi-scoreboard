@@ -69,7 +69,7 @@ check("a layout of your own is kept; upside down just adds Rotate:180",
       setup.panel_state(custom)["preset"] == "" and
       setup.panel_changes(custom, {"preset": "", "upside": True}) == [(("display", "pixelMapperConfig"),
                                                                        "Mirror:H;Rotate:180")])
-for bad in ({"preset": "9x9"}, {"preset": "", "hat": "toaster"}, {"preset": "", "pi": "pi5"},
+for bad in ({"preset": "9x9"}, {"preset": "", "hat": "toaster"}, {"preset": "", "pi": "pi6"},
             {"preset": "", "pitch": 7}):
     try:
         setup.panel_changes(mine, bad)

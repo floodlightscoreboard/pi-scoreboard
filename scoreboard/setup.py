@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List
 
-from . import datefmt, metno, settings, teamfinder, yamledit, yourteams
+from . import datefmt, metno, pimodel, settings, teamfinder, yamledit, yourteams
 from .leagues import LEAGUES
 
 
@@ -109,7 +109,8 @@ def panel_state(cfg: dict) -> dict:
     hw = dict(cfg.get("display") or {})
     maps = [m.strip().lower() for m in str(hw.get("pixelMapperConfig") or "").split(";")]
     slow = int(hw.get("gpioSlowdown", 4) or 0)
-    pi = next((k for k, v in PI_SLOWDOWN.items() if v == slow), "pi4" if slow >= 3 else "pi3")
+    pi = "pi5" if pimodel.is_pi5() else \
+        next((k for k, v in PI_SLOWDOWN.items() if v == slow), "pi4" if slow >= 3 else "pi3")
     presets = []
     for key, p in PRESETS.items():
         w, h = logical_size({"rows": p["rows"], "cols": p["cols"], "chainLength": p["chainLength"],

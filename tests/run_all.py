@@ -81,6 +81,7 @@ def stack_name(py):
     return "Python %s, Pillow %s" % (v[0], v[1]) if len(v) == 2 else py
 
 
+NOWHERE = "http://127.0.0.1:9"      # a way out that never answers
 # Tests that feed the code nonsense on purpose, so its mistakes are the data's: nothing hidden is looked for.
 LOOSE = {"chaos_test.py": "damaged answers are the point", "review_test.py": "so are damaged files and answers here"}
 
@@ -100,8 +101,12 @@ def run(py, script, tag, timeout=1200, env=None):
     slip = log[:-4] + ".hidden"
     if os.path.exists(slip):
         os.unlink(slip)
+    # nobody outside: a test that forgets to make its answers up gets none, here and on GitHub alike. (One asked the real
+    # ESPN as it started. It passed until the day its made-up match was on, then held up a release: 27 Dec 2026)
+    env = dict(env or os.environ, **{k: v for name, v in (("http_proxy", NOWHERE), ("https_proxy", NOWHERE), ("no_proxy", "127.0.0.1,localhost,::1"))
+                                     for k in (name, name.upper())})
     if os.path.basename(script) not in LOOSE and script != "golden.py":
-        env = dict(env or os.environ, STRICT_LOG=slip)
+        env = dict(env, STRICT_LOG=slip)
         env["PYTHONPATH"] = os.pathsep.join([os.path.join(HERE, "strict")] + [p for p in (env.get("PYTHONPATH"),) if p])
     t0 = time.time()
     try:

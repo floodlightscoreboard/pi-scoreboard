@@ -31,6 +31,9 @@ Questions, ideas or a board to show off? Join the **[Floodlight Scoreboard Disco
 New to LED panels? The **[build and install guide](docs/build-guide.md)** takes you from a box of
 parts to live scores, step by step, with a wiring diagram.
 
+Already have the panels? [Try it on a spare microSD card](docs/build-guide.md#already-have-the-panels): your
+current setup stays as it is.
+
 | Part | Notes |
 |---|---|
 | Raspberry Pi 4 | 2 GB is plenty. Tested on Raspberry Pi OS Lite 64-bit (Trixie, the October 2026 release), and on Bullseye. The Pi 5 isn't supported yet. |

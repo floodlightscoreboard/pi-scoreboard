@@ -27,6 +27,7 @@ h2.lab{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 h2.lab a{font-size:13px;font-weight:600;color:var(--t2);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 /* bin night (W59): a strip under the headline while BINS TONIGHT or BIN DAY is up */
 .binbar{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:8px 10px;border:1px solid #2f7a4f;border-radius:10px;background:#10261a;font-size:15px}
+.binbar.callbar{border-color:#5a1a1e;background:#1c0b0d}
 .binbar[hidden]{display:none}.binbar span{flex:1}.binbar button{min-height:40px}
 /* the headline */
 .hl{margin:0;font-size:27px;font-weight:700;line-height:1.1;letter-spacing:-.028em;text-wrap:balance}
@@ -233,6 +234,7 @@ HOME_PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8">
 <h1 class="hl" id="hl"><span id="hlp"></span><span class="you" id="hly"></span><span id="hlr">Loading…</span></h1>
 <p class="hsub" id="hsub"></p>
 <div class="binbar" id="binbar" hidden><span id="bintext"></span><button type="button" id="binout">Bins out</button></div>
+<div class="binbar callbar" id="callbar" hidden><span id="calltext"></span><button type="button" id="callstop">Stop</button></div>
 </section>
 
 <section class="o1 showc prem" id="showc" aria-labelledby="showct" hidden><img id="showci" alt="A goal replay on the panel" width="768" height="192">
@@ -496,6 +498,7 @@ function paint(){if(!S)return;
  /* masthead lamp */
  const hh=(S&&S.health)||{level:'ok',text:'All good'};
  if(down)statLamp('down','No answer','the Pi is not answering');else statLamp(hh.level,hh.level==='ok'?'Pi':'Check',hh.text);
+ const cl=S.oncall||{};$('callbar').hidden=!cl.on;if(cl.on)$('calltext').textContent=(cl.until?'On a call until '+cl.until:'On a call since '+cl.since)+(cl.waiting===1?'. One game to catch up on':cl.waiting>1?'. '+cl.waiting+' games to catch up on':'');
  /* headline: the Pi's own words, but the page knows at once about screen off, spoilers and no answer */
  let hd=H&&H.headline||{pre:'',you:'',rest:'',sub:''};
  if(down)hd={pre:'',you:'',rest:"The board isn't answering",sub:'Last frame '+Math.round((Date.now()-LAST_OK)/1000)+' s ago · <a href="/health">Health</a>',raw:true};
@@ -666,5 +669,6 @@ async function binLoad(){try{const j=await (await fetch('/api/bins',{cache:'no-s
  $('binbar').hidden=!d;if(d)$('bintext').textContent=(d.when==='tonight'?'Bins tonight: ':'Bin day: ')+d.bins.join(', ')}catch(e){}}
 $('binout').onclick=async()=>{try{await fetch('/api/bins/out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});$('binbar').hidden=true}catch(e){}};
 binLoad();setInterval(()=>{if(!document.hidden)binLoad()},60000);
+$('callstop').onclick=()=>act('call','/api/oncall?off=1',s=>!(s.oncall&&s.oncall.on),()=>toast('Off the call'));
 getStatus().catch(()=>{});loadHome().then(showLoad);frameLoop();almLoad();setInterval(almLoad,60000);newLoad();partyLoad();setInterval(partyLoad,15000);
 </script></body></html>"""

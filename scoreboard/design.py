@@ -231,6 +231,31 @@ IDENTITY = {
     "POS_4": (235, 70, 80), "POS_5": (190, 110, 220), "POS_6": (60, 200, 200), "POS_EMPTY": (26, 26, 31),
     # the sweepstake's flags (flags.py), the drum they turn on, and guest mode's moon
     # the tournaments' maps (the pack's cupscreens.py): the land, its coast, a town, and a town with a game
+    # On a call (W61): the studio light, its frame and its words lit and unlit
+    "CALL_RED": (236, 14, 18), "CALL_AMBER": (255, 128, 0), "CALL_GREEN": (0, 170, 62), "CALL_FRAME": (66, 66, 74),
+    "CALL_LIT": (255, 250, 242), "CALL_DARK": (92, 84, 84), "CALL_EDGE": (30, 6, 6),
+    # the quiet scenes (W50): the time in the corner, rain, spray and snow
+    "SCENE_FIRE": (255, 214, 160), "SCENE_TIME": (244, 236, 220), "SCENE_RAIN": (206, 220, 250), "SCENE_SPRAY": (170, 200, 220),
+    "SCENE_SNOW": (250, 252, 255), "SCENE_TANK": (230, 250, 255), "SCENE_AURORA": (230, 244, 240),
+    # ...the aquarium's fish
+    "SCENE_EYE": (10, 10, 16), "SCENE_BAND": (40, 110, 240), "SCENE_BUBBLE": (200, 250, 255), "SCENE_ANGEL_1": (255, 206, 50),
+    "SCENE_ANGEL_2": (60, 50, 30), "SCENE_ANGEL_3": (255, 230, 120), "SCENE_GOLDFISH_1": (255, 120, 40), "SCENE_GOLDFISH_2": (255, 170, 80),
+    "SCENE_GOLDFISH_3": (255, 200, 140), "SCENE_TETRA_1": (40, 225, 255), "SCENE_TETRA_2": (255, 46, 70), "SCENE_TETRA_3": (210, 220, 230),
+    "SCENE_TETRA_4": (16, 30, 50),
+    # ...the window: the sky at the top (T) and low down (L) with the sun 18 degrees below the horizon up to 30 above
+    "SKY_T1": (2, 3, 14), "SKY_L1": (6, 9, 28), "SKY_T2": (8, 12, 46), "SKY_L2": (40, 34, 72), "SKY_T3": (34, 34, 96), "SKY_L3": (222, 84, 54),
+    "SKY_T4": (66, 62, 140), "SKY_L4": (255, 140, 60), "SKY_T5": (70, 104, 186), "SKY_L5": (255, 196, 120), "SKY_T6": (62, 128, 214),
+    "SKY_L6": (176, 206, 226), "SKY_T7": (52, 130, 232), "SKY_L7": (150, 204, 246), "SKY_GREY": (112, 124, 142),
+    "SCENE_SUN": (255, 226, 130), "SCENE_SUNSET": (255, 176, 84), "SCENE_SUN_GLOW": (255, 230, 170), "SCENE_SET_GLOW": (255, 150, 60),
+    "SCENE_MOON": (236, 232, 206), "SCENE_MOON_SEA": (206, 202, 180), "SCENE_MOON_GLOW": (80, 86, 110), "SCENE_STAR": (210, 216, 255),
+    "SCENE_CLOUD_DAY": (250, 248, 244), "SCENE_CLOUD_SET": (255, 140, 90), "SCENE_CLOUD_NIGHT": (30, 34, 54), "SCENE_SMOKE": (170, 176, 186),
+    "SCENE_FLASH": (120, 130, 160), "SCENE_PANE": (206, 222, 246), "SCENE_SHOWER": (150, 176, 214), "SCENE_FRAME": (150, 136, 118),
+    "SCENE_FRAME_LOW": (84, 76, 66),
+    # the rain radar (W119), light to very heavy, and the rain at the ground
+    "RAIN_1": (18, 60, 190), "RAIN_2": (24, 92, 235), "RAIN_3": (40, 170, 255), "RAIN_4": (60, 235, 190),
+    "RAIN_5": (120, 240, 60), "RAIN_6": (255, 214, 30), "RAIN_7": (255, 110, 20), "RAIN_8": (255, 30, 70),
+    "RAIN_DRY": (34, 40, 54), "RAIN_DROP": (90, 160, 255), "RAIN_DROP_LIT": (214, 234, 255), "RAIN_AT": (110, 180, 255),
+    "RAIN_PITCH": (10, 38, 18), "RAIN_BREAK": (20, 22, 28), "RAIN_PLACE": (120, 170, 255),
     "MAP_GREEN": (0, 44, 22), "MAP_GREEN_COAST": (0, 104, 52), "MAP_BLUE": (18, 34, 60), "MAP_BLUE_COAST": (52, 92, 150),
     "MAP_TOWN": (150, 150, 120), "MAP_LIT": (255, 214, 90),
     "FLAG_WHITE": (240, 240, 240), "FLAG_RED": (206, 24, 44), "FLAG_BLUE": (0, 62, 160), "FLAG_NAVY": (0, 32, 104),

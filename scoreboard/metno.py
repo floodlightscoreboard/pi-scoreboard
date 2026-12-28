@@ -214,6 +214,7 @@ def convert(raw: dict, lat: float, lon: float, days: int = 3, metric: bool = Tru
         "time": [r["local"].strftime("%Y-%m-%dT%H:00") for r in hrs],
         "temperature_2m": [temp(r["temp"]) for r in hrs],
         "precipitation_probability": [None if r["pp"] is None else round(r["pp"]) for r in hrs],
+        "precipitation": [r["rain1"] for r in hrs],                    # mm in the hour
         "weather_code": [wmo(r["sym"]) if wmo(r["sym"]) is not None else 3 for r in hrs],
         "wind_speed_10m": [None if r["wind"] is None else round(r["wind"] * MPH, 1) for r in hrs],
         "is_day": [int(is_day(r["t"], lat, lon) if _night(r["sym"]) is None else not _night(r["sym"]))

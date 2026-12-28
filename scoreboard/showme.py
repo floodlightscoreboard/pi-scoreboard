@@ -198,7 +198,39 @@ def _lights(app):
         t += secs
 
 
+def _call(app):
+    """A call to half past eleven, a goal during it, and the news afterwards."""
+    from . import oncall
+    words = oncall.clean_words((app.cfg.get("onCall") or {}).get("words")) or oncall.WORDS
+    for lit, d in oncall.FLICKER[:-1]:
+        yield oncall.sign(words, "CALL_RED", lit, "FREE AT 11:30", "30 MIN"), d
+    for m in (30, 24, 12, 3):
+        yield oncall.sign(words, "CALL_RED", 1.0, "FREE AT 11:30", "%d MIN" % m), 0.9
+    yield oncall.sign("NEARLY", "CALL_AMBER", 1.0, "FREE IN", "2 MIN"), 1.6
+    for lit, d in oncall.FLICKER[2:-1]:
+        yield oncall.sign("COME IN", "CALL_GREEN", lit), d
+    yield oncall.sign("COME IN", "CALL_GREEN"), 2.0
+    from .showcase import _game, _play
+    w, har, iro, _, _ = _world()
+    plays = [_play("goal", har, "Tom Hart", 58), _play("goal", iro, "Ben Cole", 71)]
+    g = _game("sc1", har, iro, "2", "1", app.ctx.clock.now(), clock="74'", plays=plays)
+    yield oncall.missed_card("", w["foot"], g, True), 5.0
+
+
+def _scenes(app):
+    """A few seconds of each scene this board has."""
+    from . import quiet
+    q = getattr(app, "quiet", None)
+    clock = q.clock() if q is not None else "21:47"
+    for key, make in quiet.makers().items():
+        sky = quiet.Sky(0.9, 0.8) if key == "ground" else quiet.Sky(0.35, place=(52.0, -1.0))
+        draw = make(app)
+        for i in range(40):
+            yield draw(20 + i * 0.1, clock, sky), 0.1
+
+
 FREE: Dict[str, Callable] = {
+    "onCall.words": _call, "quietScenes.show": _scenes,
     "matchDay.lightsOut": _lights,
     "matchDay.cornerScore": _corner, "matchDay.typedResults": _typed,
     "matchDay.enabled": _kick_off, "matchDay.liveCard": _live_card, "glance.enabled": _edges, "matchDay.subsBoard": _subs,

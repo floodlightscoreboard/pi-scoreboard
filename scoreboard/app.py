@@ -451,10 +451,26 @@ class App:
             from .bins import Bins
             self.ctx.bins = Bins(self.ctx, os.path.join(self.ctx.data_dir, "bins.json"))   # bin night (W59)
         self.ctx.bins.configure(self.cfg.get("bins"))
+        if getattr(self.ctx, "oncall", None) is None:
+            from .oncall import OnCall
+            self.ctx.oncall = OnCall(self.ctx, os.path.join(self.ctx.data_dir, "oncall.json"),
+                                     lambda: [b for b in self.boards if getattr(b, "kind", "") == "calendar"])   # W61
+            self.ctx.events.subscribe(self.ctx.oncall.on_event, ("score", "final", "reading"))
+        self.ctx.oncall.configure(self.cfg.get("onCall"))
         if getattr(self.ctx, "wxwarn", None) is None:
             from .wxwarn import Warnings
             self.ctx.wxwarn = Warnings(self.ctx, os.path.join(self.ctx.data_dir, "warnings.json"))   # W57
         self.ctx.wxwarn.configure(self.cfg.get("weatherWarnings"), self.cfg)
+        if getattr(self.ctx, "radar", None) is None:
+            mod = premium.module("radar")
+            self.ctx.radar = mod.Radar(self.ctx) if mod is not None else None                 # the rain radar (W119)
+        if self.ctx.radar is not None:
+            self.ctx.radar.configure(self.cfg.get("rainRadar"), self.cfg)
+        if getattr(self, "quiet", None) is None:
+            from .quiet import QuietScenes
+            self.quiet = QuietScenes(self, os.path.join(self.ctx.data_dir, "quiet.json"))    # quiet scenes (W50)
+            self.ctx.events.subscribe(self.quiet.on_event, ("kickoff", "score"))
+        self.quiet.configure(self.cfg.get("quietScenes"), self.cfg)
         if getattr(self.ctx, "onthisday", None) is None:
             from .onthisday import OnThisDay
             self.ctx.onthisday = OnThisDay(self.ctx, os.path.join(self.ctx.data_dir, "onthisday.json"))   # W65
@@ -651,6 +667,8 @@ class App:
 
     def next_board(self):
         self.hold = None                     # Next also lets go of a held board
+        if getattr(self.ctx, "oncall", None) is not None:
+            self.ctx.oncall.next()           # ...and of COME IN
         self.skip = True
         self.wake.set()
 
@@ -784,8 +802,76 @@ class App:
         return {"label": h["label"], "until": h.get("until_text", "")}
 
     def _interrupt(self) -> bool:
-        """Leave the current loop for a Show now / Hold."""
-        return self._show_req is not None or self.hold is not None
+        """Leave the current loop for a Show now / Hold, for On a call or a scene that's been picked."""
+        return self._show_req is not None or self.hold is not None or self._call_on() or self._quiet_waiting()
+
+    # ---- on a call (W61, oncall.py)
+    def _call_on(self) -> bool:
+        call = getattr(self.ctx, "oncall", None)
+        return call is not None and call.active()
+
+    def call_start(self, **how) -> dict:
+        """From a phone, a Shortcut or a Focus: the sign's up within a quarter of a second."""
+        r = self.ctx.oncall.start(**how)
+        self.wake.set()
+        return r
+
+    def _call_tick(self):
+        """From the poller: a meeting in your calendar has started, or finished early."""
+        call = self.ctx.oncall
+        before = call.active()
+        call.tick()
+        if call.active() and not before and self.screen_on():
+            self.wake.set()
+
+    def _call_round(self) -> bool:
+        """The sign, over everything, for as long as it's on; then what your teams did meanwhile, once."""
+        call = getattr(self.ctx, "oncall", None)
+        if call is None or not call.active():
+            return False
+        from .bins import Frames
+        from .oncall import Sign
+        self.current = "on a call"
+        self._now = ("oncall", None)
+        self.skip = False
+        self.wake.clear()
+        if self._message and not self._room_quiet():
+            self._show_message()
+            self.current = "on a call"
+        held = call.hold
+
+        def state():
+            if held:
+                self._goals_wait()
+            s = call.state()
+            if s is not None and s["phase"] == "in" and self._own_live():
+                call.hurry()
+                s = call.state()
+            return s
+        self._clean = held                              # no banner, corner or celebration gives the goal away
+        try:
+            self.play([Sign(state, self.ctx.clock.local)], why=("oncall", "on a call", "oncall", "from a phone or the calendar"))
+        finally:
+            self._clean = False
+        if call.active() or self.stopping:
+            self.wake.clear()
+            return True
+        if not self.wake.is_set():
+            seq = call.take(list(getattr(self, "_mine", None) or self.ctx.tvsync.favs), self.display.width, self.display.height)
+            if seq:
+                self.current = "while on your call"
+                self.play([Frames(seq)], transition=True, why=("oncall", "while on your call", "oncall", "your teams scored"))
+        return True
+
+    def _goals_wait(self):
+        """While you're on a call: celebrations are ticked off without being played, and banners dropped."""
+        try:
+            self.ctx.alerts.clear()
+            if self.ctx.celebrations.pending():
+                self.ctx.celebrations.pop_scenes()
+                self._celebrated(list(self.ctx.celebrations.played))
+        except Exception as e:
+            fault(log, "on a call", e)
 
     def _play_requested(self):
         idx, self._show_req = self._show_req, None
@@ -847,10 +933,15 @@ class App:
 
     def set_screen(self, on: bool):
         self.screen_override = on
+        if not on and getattr(self.ctx, "oncall", None) is not None:
+            self.ctx.oncall.screen_off()
         self._override_base = self.screen_schedule.active(self.ctx.clock.now())
         self.wake.set()
 
     def screen_on(self) -> bool:
+        call = getattr(self.ctx, "oncall", None)
+        if call is not None and call.lights():          # On a call, from your phone: lit whatever the time
+            return True
         sched = self.screen_schedule.active(self.ctx.clock.now())
         if self.screen_override is not None:
             if sched != self._override_base:  # schedule moved on: drop the manual override
@@ -912,7 +1003,7 @@ class App:
         if not looks.on() or getattr(self, "_celebrating", False) or self._clean:
             return img
         now = getattr(self, "_now", None)
-        if now and now[0] in ("halftime", "room"):
+        if now and now[0] in ("halftime", "room", "oncall", "quiet"):      # (red means red; a fire isn't one colour)
             return img
         return looks.frame(img, self._look_kind())
 
@@ -1421,7 +1512,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("champions", "breaking", "deadline", "warnings", "through", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "sweep", "guests", "programme", "almanac", "paused", "halftime")
+    BETWEEN = ("champions", "breaking", "deadline", "warnings", "radar", "through", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "sweep", "guests", "programme", "almanac", "paused", "halftime", "quiet")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -1571,7 +1662,13 @@ class App:
         return ((room is not None and room.on()) or (quiz is not None and quiz.on)) and not self.room_waits()
 
     def _room_quiet(self) -> bool:
-        """A game of reactions is on: nothing goes over it, and news waits."""
+        """A game of reactions is on: nothing goes over it, and news waits. On a call: only what you send yourself."""
+        if self._now and self._now[0] == "oncall" and self.ctx.oncall.busy() and self.ctx.oncall.hold:
+            msg = self._message
+            if msg is None or len(msg) < 3 or (msg[3] if len(msg) > 3 else "message") in self.CLEAN + ("message",):
+                return False
+            self._message = None                        # (the board's own news: it isn't kept for afterwards)
+            return True
         room = getattr(self.ctx, "room", None)
         return bool(self._now and self._now[0] == "room" and room is not None and room.game is not None and room.game.quiet)
 
@@ -2359,6 +2456,128 @@ class App:
         self.play([Frames(seq)], transition=True, why=("bigevents", "big events ahead", "bigevents", ""))
         return True
 
+    # ---- the rain radar (W119, the pack's radar.py)
+    def _radar_due(self) -> bool:
+        r = getattr(self.ctx, "radar", None)
+        return r is not None and self.display.width >= 128 and self.screen_on() and self._period() != "ember" \
+            and not (self.ctx.profiles.current() == "night") and r.due(time.monotonic()) and not self._own_live()
+
+    def _radar_spot(self) -> bool:
+        if self.wake.is_set() or not self._radar_due():
+            return False
+        r = self.ctx.radar
+        try:
+            scenes = r.scenes()
+        except Exception as e:
+            fault(log, "rain radar", e)
+            scenes = []
+        r.shown(time.monotonic())
+        if not scenes:
+            return False
+        self.current = "rain radar"
+        self.play(scenes, transition=True, why=("radar", "rain radar", "radar", r.info().get("say", "")))
+        return True
+
+    # ---- quiet scenes (W50, quiet.py)
+    def _quiet_fits(self) -> bool:
+        return self.display.width >= 128 and self.screen_on() and self._period() != "ember" and self.ctx.profiles.current() != "night"
+
+    def _quiet_due(self) -> bool:
+        return self._quiet_fits() and self.quiet.due()
+
+    def _quiet_spot(self) -> bool:
+        """Now and then: one scene between two boards."""
+        if self.wake.is_set() or not self._quiet_due():
+            return False
+        from .quiet import SHORT
+        self._quiet_play(self.quiet.next(), SHORT, lambda: self.quiet.calm)
+        return True
+
+    def _quiet_play(self, key: str, seconds, still):
+        from .quiet import NAMES
+        try:
+            scene = self.quiet.scene(key, seconds, still)
+        except Exception as e:
+            fault(log, "quiet scene %s" % key, e)
+            return
+        self.current = "quiet scene: " + NAMES[key]
+        self._now = ("quiet", None)                       # (no snow, mascot or corner over it)
+        self.play([scene], transition=True, why=("quiet", NAMES[key], "quiet:" + key, "nothing on" if seconds else "picked on the phone"))
+
+    def _quiet_picked(self) -> bool:
+        """One that's been left on for the evening: until ten minutes before your team kicks off, and again afterwards."""
+        q = self.quiet
+        if not self._quiet_waiting():
+            return False
+        if q.now() >= q.picked["until"]:
+            q.stop()
+            return False
+        key, asked = q.picked["scene"], [time.monotonic()]
+
+        def still() -> bool:
+            if q.picked is None or q.picked["scene"] != key:
+                return False
+            if time.monotonic() - asked[0] < 5.0:
+                return True
+            asked[0] = time.monotonic()                   # (your games are looked up every five seconds, not twice a second)
+            return not self._yours_on()
+        self.skip = False
+        self.wake.clear()
+        self._celebrate()
+        if self._message:
+            self._show_message()
+        self._quiet_play(key, 600.0, still)
+        for k in ("warnings", "bins", "radar"):           # what the house still needs to know
+            try:
+                if not self.wake.is_set() and getattr(self, "_%s_due" % k)():
+                    getattr(self, "_%s_spot" % k)()
+            except Exception as e:
+                fault(log, "%s spot" % k, e)
+        return True
+
+    def _quiet_waiting(self) -> bool:
+        q = getattr(self, "quiet", None)
+        return q is not None and q.picked is not None and self.display.width >= 128 and self.screen_on() and not self._yours_on()
+
+    def _yours_on(self) -> bool:
+        """Your team's on, or about to be (ten minutes), or its full-time show is due."""
+        if self._fav_playing():
+            return True
+        try:
+            hit = self.ctx.matchday.current()
+        except Exception:
+            return False
+        if not hit:
+            return False
+        start = getattr(hit[1].game, "start", None)
+        return hit[0] != "pre" or (start is not None and (start - self.ctx.clock.now()).total_seconds() <= 600)
+
+    def _quiet_late(self) -> bool:
+        """Late on, with nothing left to play: a couple of minutes of a scene, then the clock and Coming up, and round again."""
+        q = self.quiet
+        if not self._quiet_fits() or not q.settled():
+            return False
+        from .quiet import LONG
+        self.skip = False
+        self.wake.clear()
+        self._celebrate()
+        if self._message:
+            self._show_message()
+        self._quiet_play(q.next(), LONG, q.settled)
+        for b in [b for b in self.boards if getattr(b, "kind", "") in ("clock", "countdown", "fixtures") and b.enabled]:
+            if self.wake.is_set() or self.stopping or self._interrupt() or not q.settled():
+                break
+            if not b.active() or not self.ctx.profiles.allows(b):
+                continue
+            scenes = b.safe_scenes()
+            if scenes:
+                self.current = b.name
+                self._now = ("board", b)
+                self.play(scenes, transition=True, why=("rotation", b.name, b.name, "between quiet scenes", getattr(b, "data_age", None)))
+        if not self.wake.is_set():
+            self._between("")
+        return True
+
     # ---- on this day in sport (W65, onthisday.py)
     def _onthisday_due(self) -> bool:
         o = getattr(self.ctx, "onthisday", None)
@@ -2979,12 +3198,22 @@ class App:
                     getattr(self.ctx, name).tick()
                 except Exception as e:
                     fault(log, name, e)
+            for name, what in (("rain radar", getattr(self.ctx, "radar", None)), ("quiet scenes", getattr(self, "quiet", None))):
+                if what is not None:
+                    try:
+                        what.tick()                          # (W119 and W50)
+                    except Exception as e:
+                        fault(log, name, e)
             for b in list(self.boards):                      # your calendar: fetch and remind (W59)
                 if getattr(b, "kind", "") == "calendar" and b.enabled:
                     try:
                         b.tick()
                     except Exception as e:
                         fault(log, "calendar", e)
+            try:
+                self._call_tick()                            # your meetings (W61): after the calendars have been read
+            except Exception as e:
+                fault(log, "on a call", e)
             if time.monotonic() - last_fpl >= 60:            # FPL points as they come in
                 last_fpl = time.monotonic()
                 for b in list(self.boards):
@@ -3432,13 +3661,15 @@ class App:
             self._sleep(15)
             self.ctx.flight.end(tok)
             return
-        if self._slept:                          # good morning: this morning's data, not last night's
+        if self._slept and not self._call_on():  # good morning: this morning's data, not last night's
             self._slept = False
             t = self._prefetch(*self._coming([b for b in self.boards if not b.show_between], -1))
             if t is not None:
                 t.join(2.0)
         if self._show_req is not None:
             self._play_requested()
+            return
+        if self._call_round():                   # On a call: over everything, your live game included
             return
         if self._setup_card():
             return
@@ -3468,6 +3699,11 @@ class App:
             self._problem("your live game", mark=True)
             self._break_all = True                           # one pass of the rotation (its score cards), then try again
         try:
+            if self._quiet_picked():                         # a scene left on for the evening (W50)
+                return
+        except Exception:
+            self._problem("the quiet scene", mark=True)
+        try:
             if self._match_day():
                 return
         except Exception:
@@ -3476,6 +3712,11 @@ class App:
         if self._period() == "ember":
             self._ember()
             return
+        try:
+            if self._quiet_late():                           # late on, with nothing left to play (W50)
+                return
+        except Exception:
+            self._problem("the quiet scenes", mark=True)
         rotation = [b for b in self.boards if not b.show_between]
         between = [b for b in self.boards if b.show_between]
         shown_anything = False

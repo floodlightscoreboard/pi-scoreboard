@@ -881,6 +881,8 @@ def serve(app, port: int):
                                    "brightness": app.display.brightness,
                                    "boards": app.board_list(), "hold": app.hold_info(),
                                    "spoiler": app.spoiler_info(),
+                                   "scene": app.quiet.info()["picked"] if getattr(app, "quiet", None) is not None else "",
+                                   "oncall": app.ctx.oncall.info() if getattr(app.ctx, "oncall", None) is not None else None,
                                    "tvsync": app.ctx.tvsync.info(),
                                    "profiles": app.ctx.profiles.info(),
                                    "recording": app.ctx.recording.info(),
@@ -916,6 +918,20 @@ def serve(app, port: int):
                     self._send(404, b"no picture", "text/plain")
                 else:
                     self._send(200, showme.level_picture(app, lv), "image/png", "private, max-age=3600")
+            elif path == "/oncall":                         # Home › On a call (W61)
+                from .oncall_page import ONCALL_PAGE
+                self._send(200, ONCALL_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/oncall":
+                self._json(200, dict(app.ctx.oncall.info(), ok=True))
+            elif path == "/scenes":                         # Home › Scenes (W50)
+                from .scenes_page import SCENES_PAGE
+                self._send(200, SCENES_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/api/scenes":
+                self._json(200, dict(app.quiet.info(), ok=True))
+            elif path.startswith("/api/scenes/") and path.endswith(".png"):
+                from .quiet import still_picture
+                pic = still_picture(app, path[len("/api/scenes/"):-4])
+                self._send(200, pic, "image/png", "private, max-age=3600") if pic else self._send(404, b"no picture", "text/plain")
             elif path == "/bins":                           # Home › Bins (W59)
                 from .bins_page import BINS_PAGE
                 self._send(200, BINS_PAGE.encode(), "text/html; charset=utf-8")
@@ -1211,6 +1227,10 @@ def serve(app, port: int):
                 from .testcards import transition_test_scene
                 app.show_scene(transition_test_scene(app), "transition test")
                 return self._send(200, b"ok", "text/plain")
+            if u.path in ("/api/oncall", "/api/oncall/settings"):
+                return oncall_post(self, u.path, q)
+            if u.path in ("/api/scenes", "/api/scenes/settings"):
+                return scenes_post(self, u.path, q)
             if u.path in ("/api/bins", "/api/bins/out"):
                 return bins_post(self, u.path)
             if u.path == "/api/quiz":
@@ -1725,6 +1745,78 @@ def serve(app, port: int):
             if was and not q.on:
                 app.wake.set()                           # back to the rotation
             return handler._json(200, {"ok": True, "quiz": state})
+        except Exception as e:
+            return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
+
+    def scenes_post(handler, path, q):
+        """Quiet scenes (W50): {"scene": "fire"} leaves one on for the evening, {"off": 1} stops it; or the settings."""
+        from . import settings
+        try:
+            body = handler._body(4096) or {}
+            if path == "/api/scenes/settings":
+                new = {}
+                if "show" in body:
+                    new["show"] = str(body["show"])
+                for k in ("from", "late"):
+                    if k in body:
+                        h, _, m = str(body[k]).partition(":")
+                        if not (h.isdigit() and m.isdigit() and int(h) < 24 and int(m) < 60):
+                            raise ValueError("a time looks like 19:00")
+                        new[k] = "%02d:%02d" % (int(h), int(m))
+                if "scenes" in body:
+                    have = [s["key"] for s in app.quiet.info()["scenes"] if s["have"]]
+                    want = [k for k in have if k in body["scenes"]]
+                    if not want:
+                        raise ValueError("pick at least one scene, or turn them off")
+                    new["scenes"] = [] if want == have else want
+                for k, v in new.items():
+                    settings.save(app.config_path, ["quietScenes", k], v)
+                app.quiet.configure(dict(app.cfg.get("quietScenes") or {}, **new), app.cfg)       # at once: the reload does it again
+                return handler._json(200, dict(app.quiet.info(), ok=True))
+            get = lambda k: q.get(k, [None])[0] if q.get(k) else body.get(k)      # noqa: E731
+            if str(get("off") or "0") in ("1", "true", "True"):
+                app.quiet.stop()
+            else:
+                app.quiet.pick(str(get("scene") or ""))
+                app.release_hold()
+            app.wake.set()
+            return handler._json(200, dict(app.quiet.info(), ok=True))
+        except Exception as e:
+            return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
+
+    def oncall_post(handler, path, q):
+        """On a call (W61): ?minutes=30, ?until=11:30 or neither, with ?words=; ?off=1. JSON does as well."""
+        from . import settings
+        from .oncall import clean_words, parse_until
+        call = app.ctx.oncall
+        try:
+            body = handler._body(4096) or {}
+            if path == "/api/oncall/settings":
+                new = {}
+                for k in ("meetings", "comeIn", "holdGoals"):
+                    if k in body:
+                        new[k] = body[k] is True
+                if "words" in body:
+                    new["words"] = clean_words(body["words"]) or None
+                if "calendars" in body:
+                    names = call.info()["calendars"]
+                    new["calendars"] = [n for n in body["calendars"] if n in names]
+                for k, v in new.items():
+                    settings.save(app.config_path, ["onCall", k], v)
+                call.configure(dict(app.cfg.get("onCall") or {}, **new))          # at once: the reload does it again
+                app._call_tick()
+                return handler._json(200, dict(call.info(), ok=True))
+            get = lambda k: q.get(k, [None])[0] if q.get(k) else body.get(k)      # noqa: E731
+            if str(get("off") or "0") in ("1", "true", "True"):
+                call.stop()
+            else:
+                try:
+                    until = parse_until(get("until"), app.ctx.clock.local(app.ctx.clock.now())) if get("until") else None
+                    minutes = float(get("minutes")) if get("minutes") else None
+                except (TypeError, ValueError):
+                    raise ValueError("minutes should be a number, and until a time such as 11:30")
+                app.call_start(minutes=None if until else minutes, until=until, words=get("words") or "", by="phone")
+            return handler._json(200, dict(call.info(), ok=True))
         except Exception as e:
             return handler._json(400, {"ok": False, "error": str(e) or "didn't work"})
 

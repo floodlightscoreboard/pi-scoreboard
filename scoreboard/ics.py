@@ -45,6 +45,7 @@ class Event:
     exdates: List[datetime] = field(default_factory=list)
     recurrence_id: Optional[datetime] = None
     cancelled: bool = False
+    free: bool = False                  # shown as free: it doesn't light On a call (oncall.py)
     tz: Optional[tzinfo] = None          # the zone its wall-clock repeats are worked in
 
 
@@ -56,6 +57,7 @@ class Occurrence:
     all_day: bool
     busy: bool
     uid: str
+    free: bool = False
 
 
 def _unescape(s: str) -> str:
@@ -167,7 +169,7 @@ def parse(text: str, local: tzinfo, keep_after: Optional[datetime] = None) -> Li
                 except ValueError:
                     pass
         elif name in ("SUMMARY", "DTSTART", "DTEND", "DURATION", "RRULE", "UID", "STATUS", "CLASS",
-                      "RECURRENCE-ID"):
+                      "RECURRENCE-ID", "TRANSP", "X-MICROSOFT-CDO-BUSYSTATUS"):
             cur[name] = (val, params)
     return out
 
@@ -192,10 +194,12 @@ def _build(c: dict, local: tzinfo) -> Optional[Event]:
             k, _, v = part.partition("=")
             rule[k.upper()] = v.upper()
     cls = c.get("CLASS", ("", {}))[0].upper()
+    free = c.get("TRANSP", ("", {}))[0].upper() == "TRANSPARENT" \
+        or c.get("X-MICROSOFT-CDO-BUSYSTATUS", ("", {}))[0].upper() == "FREE"
     return Event(uid=c.get("UID", ("", {}))[0], title=_unescape(c.get("SUMMARY", ("", {}))[0]).strip(),
                  start=start, end=max(end, start), all_day=all_day, busy=cls in ("PRIVATE", "CONFIDENTIAL"),
                  rrule=rule, exdates=c["ex"], recurrence_id=rid,
-                 cancelled=c.get("STATUS", ("", {}))[0].upper() == "CANCELLED", tz=tz)
+                 cancelled=c.get("STATUS", ("", {}))[0].upper() == "CANCELLED", free=free, tz=tz)
 
 
 # ---------------------------------------------------------------- repeats
@@ -313,7 +317,7 @@ def occurrences(events: List[Event], lo: datetime, hi: datetime) -> List[Occurre
     def add(e: Event, s: datetime):
         e_end = s + (e.end - e.start)
         if s < hi and e_end > lo and not e.cancelled:
-            out.append(Occurrence(e.title, s, e_end, e.all_day, e.busy, e.uid))
+            out.append(Occurrence(e.title, s, e_end, e.all_day, e.busy, e.uid, e.free))
     for ev in events:
         if ev.recurrence_id is not None:
             continue

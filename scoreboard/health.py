@@ -36,6 +36,7 @@ FRIENDLY = {
     "weather.metoffice.gov.uk": "Weather warnings (Met Office)",
     "environment.data.gov.uk": "Flood warnings (Environment Agency)",
     "api.wikimedia.org": "On this day (Wikipedia)",
+    "met-office-radar-obs-data.s3.eu-west-2.amazonaws.com": "Rain radar (Met Office)",
     "Your calendars": "Your calendars",
 }
 # the same, in a few words for the headline at the top of the page (only these: logos are kept on the
@@ -45,6 +46,7 @@ SHORT = {
     "nominatim.openstreetmap.org": "Place search", "query1.finance.yahoo.com": "Stocks",
     "fantasy.premierleague.com": "FPL", "api.spotify.com": "Spotify", "accounts.spotify.com": "Spotify sign-in",
     "api.jolpi.ca": "F1 data", "weather.metoffice.gov.uk": "Weather warnings", "environment.data.gov.uk": "Flood warnings",
+    "met-office-radar-obs-data.s3.eu-west-2.amazonaws.com": "Rain radar",
     "Your calendars": "Your calendars",
 }
 LOW_DISK, FULL_DISK = 0.5, 0.1      # GB left on the card: said on Health, amber then red
@@ -340,6 +342,7 @@ def headline(r: dict) -> dict:
                 "FPL": "Fantasy Premier League comes from the FPL site", "Stocks": "The stocks come from Yahoo",
                 "Spotify": "What's playing comes from Spotify",
                 "Weather warnings": "Weather warnings come from the Met Office",
+                "Rain radar": "The rain radar comes from the Met Office",
                 "Flood warnings": "Flood warnings come from the Environment Agency",
                 "Your calendars": "The diary comes from your calendars' own addresses",
                 "F1 data": "The F1 weekend card's times, grid and standings come from Jolpica"}.get(name, "%s's data comes from the internet" % name)

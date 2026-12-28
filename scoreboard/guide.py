@@ -48,7 +48,7 @@ other settings open in Setup, and the guide's answers open to read. On a compute
 
 | Place | What it's for |
 |---|---|
-| **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. **Games** has the [darts scorer](#t-play), quiz night and the rest of the games room. |
+| **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. **[On a call](#t-oncall)** is a light for the study door, **[Scenes](#t-scenes)** are for quiet evenings, and **Games** has the [darts scorer](#t-play), quiz night and the rest of the games room. |
 | **Setup** | The rules the board keeps, in eight groups: **Teams**, **Boards and rotation** (your boards first, each competition with its crest: **+ Add a board**, ▲ ▼ to reorder, open one for its options, **Duplicate** or **Remove** it; a removal can be undone for ten minutes), **Modes** (what each does, and the schedule), **TV Sync**, **Panel look** (the style, calibration with a preview, test cards, and links to **Crests**, **Colours and tests** and the **Gallery**), **Match day and alerts**, **Night and power** and **Advanced** (the PIN, the panel's size, wiring and refresh). Each group says what it's set to, saves as you change it, and has a **?**; tap a section's heading to fold it away (the board remembers which are open on that phone or computer). **Run setup again** walks through your panel, teams, town and boards in five steps. See [Setup](#t-setup). |
 | **Health** | Three tabs. **Status**: the board's status as the title (*All good*, or what's wrong now, with a line saying why and what the board does meanwhile), temperature and power, the data sources (one line when they're all answering; one that isn't gets its own row), recent problems and the log, what the board showed, the Pi, the backup, and the restart buttons at the bottom. **Updates**: install a new version (from GitHub or a zip), go back one, What's new and Premium. **Checks**: results and tables, smoothness and its panel tests, the 72-hour run, the Director, match recordings and the phone shortcuts, each one line with its result; tap it for the detail. The tab gets a dot when a check needs a look. The small light beside search at the top of every page shows the same status: green, amber or red; tap it to open Health. |
 
@@ -169,8 +169,8 @@ SECTION_HELP: Dict[str, str] = {
     "Celebrations and alerts": "Animations when one of your favourite teams scores or wins; a slim banner over "
                                "whatever is showing when someone scores in other games; and Rival watch.",
     "Match day": "The match-day show around your teams' games: the teams that have a **countdown** board.",
-    "Around the house": "Weather warnings and floods, On this day in sport and Big events ahead. Bin night and Quiz night are "
-                        "on Home, and Your calendar is a board.",
+    "Around the house": "Weather warnings and floods, the rain radar, On a call, quiet scenes, On this day in sport and Big events "
+                        "ahead. Bin night and Quiz night are on Home, and Your calendar is a board.",
     "Smart features": "The Director (airtime follows stakes), big days (finals, derbies, deciders) and the Almanac "
                       "(the board's memory - memories are added on the Almanac page, under Board).",
     "Ticker, line-ups and TV": "The match's events during your teams' games, line-ups, and UK TV channels "
@@ -652,6 +652,28 @@ FIELD_HELP: Dict[str, str] = {
                               "*Northamptonshire*). Blank: every warning for the region.",
     "weatherWarnings.floods": "Environment Agency flood warnings and alerts (England only).",
     "weatherWarnings.floodRadius": "How far from the weather board's place to look for flood warnings.",
+    "rainRadar.enabled": "**The rain radar** (UK): the last hour of rain crossing a map of where you live, then how long "
+                         "you've got and the next two hours as bars. Between boards every 20 minutes while it's raining or on "
+                         "its way; nothing when it's dry. The place is the weather board's. See [The rain radar](#t-radar).",
+    "rainRadar.headsUp": "The radar comes up once, straight after the board that's on, when rain is first seen half an hour "
+                         "away. Off: it only comes round every 20 minutes.",
+    "rainRadar.ground": "In the two hours before your team's game: the rain across the match at the ground, from kick-off to "
+                        "full time, if any's likely. Football, rugby and cricket in the UK.",
+    "onCall.words": "What [On a call](#t-oncall) says: ON A CALL, or your own words, such as *Recording*, *Revising* or *Baby asleep*.",
+    "onCall.meetings": "[On a call](#t-oncall) comes on by itself for the meetings in your Calendar board's calendars: timed "
+                       "events that aren't marked as free. The meeting's name is never shown.",
+    "onCall.calendars": "The names of the calendars that count, as you gave them on the Calendar board. Easier to tick on **Home › On a call**.",
+    "onCall.comeIn": "The sign turns green and says COME IN for a minute when you finish. If your team's playing it's ten seconds, then the game.",
+    "onCall.holdGoals": "Your teams' goals, and everybody else's banners, wait while you're on a call. When you finish, each game "
+                        "you missed something in is shown once: the score as it stands, and who scored. Off: they come up over the sign as usual.",
+    "quietScenes.show": "**[Quiet scenes](#t-scenes)**: an empty floodlit ground, a log fire and, with Premium, a window on your own "
+                        "sky, an aquarium and the northern lights. *Now and then*: one for 45 seconds between boards, on evenings "
+                        "with nothing on. *Then more later on*: from 21:30 they have two minutes each, with the clock and Coming up "
+                        "in between, until Night mode.",
+    "quietScenes.from": "When they start coming round, on evenings with nothing live and none of your teams about to play.",
+    "quietScenes.late": "When they get most of the evening, once an hour has gone by without a game.",
+    "quietScenes.every": "The gap between scenes earlier in the evening.",
+    "quietScenes.scenes": "The scenes that take turns. Easier to tick on **Home › Scenes**.",
     "onThisDay.enabled": "**On this day in sport**: once a day the board picks a sporting moment and a sportsperson "
                          "born today from Wikipedia, preferring your sports and British and Irish names. See "
                          "[On this day](#t-onthisday).",
@@ -1036,6 +1058,53 @@ Contains Met Office Weather Warnings: © Crown copyright 2026, Met Office, used 
 Warning Service Open Licence. Warnings on the board can be a few minutes behind: always check the latest at
 https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings. This uses Environment Agency flood and river level
 data from the real-time data API (Beta).
+"""),
+    ("oncall", "On a call", """
+A light for the study door. **Home › On a call**: tap 15 minutes, 30 minutes, 1 hour or **Until I stop**. The panel says **ON A
+CALL**, when you're free and how long that is, over everything, your team's game included. It turns amber, **NEARLY**, for the
+last two minutes, and green, **COME IN**, for a minute afterwards (Next skips that).
+
+- **Your own words**: type them under *What it says*: *Recording*, *Revising*, *Baby asleep*.
+- **For meetings**: tick *Come on for meetings*. It reads the calendars on your [Calendar board](#t-calendar): timed events that aren't
+  marked as free. Meetings that run straight on count as one. **Stop** switches it off for that meeting only.
+- **Goals wait.** Your teams' games are shown once when you finish: the score, and who scored.
+- **At night**: one that you start lights the panel even when it's off for the night, and it goes off again afterwards. A
+  meeting doesn't. *Until I stop* gives up after eight hours, in case you forget.
+- **A Shortcut or an iPhone Focus**: POST to `/api/oncall` when it turns on (add `?minutes=30` or `?until=11:30` if you know how
+  long, `&words=Recording` for your own words) and to `/api/oncall?off=1` when it turns off. **Home › On a call** has the exact addresses.
+"""),
+    ("scenes", "Quiet scenes", """
+For evenings with nothing on: a floodlit ground after everyone's gone home, where it rains when it's raining outside, and a
+log fire. With Premium, the view from a window with your own sky (the sun and the moon where they really are, and this hour's
+weather), an aquarium whose striped fish wear your team's colours, and the northern lights. The time stays in the corner.
+
+- **By themselves**: from 19:00, one for 45 seconds every ten minutes, between your boards. From 21:30 they have two minutes
+  each, with the clock and Coming up in between, until Night mode, the Ember clock or the screen going off.
+- **Only when it's quiet**: nothing live on your league boards, and none of your teams playing in the next two hours. A kick-off
+  or a goal ends the scene there and then.
+- **All evening**: **Home › Scenes**, then **Put it on**. It stays until 5am or you stop it. Your team's game takes over ten
+  minutes before kick-off, and the scene comes back after full time. Bins and weather warnings still come round.
+- **Off, or your own times**: at the bottom of the same page. Untick a scene to leave it out. The fire takes its turn from
+  October to April.
+
+The window and the rain need the weather board to have a place.
+"""),
+    ("radar", "The rain radar", """
+Switch on **Rain radar** in Setup › Boards and rotation › Around the house. It uses the weather board's place, and covers the UK.
+
+- **The map**: the last hour of rain around you, a dot to a kilometre (two when it's coming from the north or south), light blue
+  for drizzle up to red for a downpour. The white dot is you. Then it carries on, dimmer, until the rain reaches you.
+- **How long you've got**: *RAIN IN 20 MIN*, or *DRY IN 35 MIN* once it's raining, and the next two hours as bars.
+- **When**: between boards every 20 minutes while it's raining or due within an hour and a half, and once straight away when rain
+  is first seen half an hour off. Nothing when it's dry, and never during your team's game.
+- **At the ground**: in the two hours before your game, the rain from kick-off to full time, if any's likely.
+
+**How it works it out:** a picture comes every quarter of an hour, and is about six minutes old when it does. The board slides the
+last few over each other to find which way the rain's moving, and carries it on from there. It's good to a few minutes for a band
+of rain. Showers that grow and fade on the spot can't be timed, so it only shows the map.
+
+The radar is the Met Office's: British Crown copyright, the Met Office, used under CC BY-SA 4.0. The rain further ahead at the
+ground is MET Norway's forecast (CC BY 4.0). The map: coast and roads from Natural Earth (public domain), towns from GeoNames (CC BY 4.0).
 """),
     ("onthisday", "On this day in sport", """
 Switch on **On this day in sport** in Setup › Boards and rotation › Around the house. Once a day the board reads
@@ -2242,6 +2311,8 @@ Method **POST**. They only work on your home Wi-Fi (or over Tailscale). If you'v
 | Hold / release | `/api/hold`, `/api/hold?minutes=30`, `/api/hold?off=1` |
 | Spoiler mode | `/api/spoiler`, `/api/spoiler?hours=6`, `/api/spoiler?off=1` |
 | Screen off / on | `/api/screen?on=0`, `/api/screen?on=1` |
+| On a call | `/api/oncall?minutes=30`, `/api/oncall?until=11:30`, `/api/oncall`, `/api/oncall?off=1` |
+| A scene | `/api/scenes?scene=fire` (or `ground`, `window`, `aquarium`, `aurora`), `/api/scenes?off=1` |
 | Brightness | `/api/brightness?value=40` |
 
 The Health page lists the exact addresses for your Pi, plus a Home Assistant example.
@@ -2536,7 +2607,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"radar", "playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

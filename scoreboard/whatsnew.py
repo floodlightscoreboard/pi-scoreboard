@@ -13,7 +13,14 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2026.12.29.1", "Cricket, the Women's World Cup and Euro 2028", [
+    ("2026.12.29.1", "Cricket, the rain radar, On a call and quiet evenings", [
+        "**On a call.** A light for the study door: Home, On a call, and tap how long you'll be. It counts down, turns amber, then says COME IN. "
+        "It can come on by itself for the meetings in your calendar. Goals wait, and show once when you've finished.",
+        "**Quiet scenes.** On evenings with nothing on, an empty floodlit ground or a log fire comes round between your boards, and has "
+        "most of the evening from 21:30. Leave one on from Home, Scenes. You can change the times or switch them off there.",
+        "**Premium has three more scenes:** a window with your own sky, moon and weather, an aquarium in your team's colours, and the northern lights.",
+        "**The rain radar** (Premium, UK): the last hour of rain crossing a map of where you live, how long until it reaches you, and the rain at "
+        "the ground on match day. Switch it on in Setup, Boards and rotation, Around the house.",
         "**Cricket.** England, your county or both: the score, both batters, the bowler and this over ball by ball, what's needed in a chase, "
         "and an old scoreboard whose numbers turn over. Add it in Setup, Boards.",
         "**Wickets, hundreds and wins** (Premium) come up over whatever's on, and so do your team's fours and sixes in T20s and the Hundred.",

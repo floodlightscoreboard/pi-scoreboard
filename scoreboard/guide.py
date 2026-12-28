@@ -972,8 +972,8 @@ BOARD_HELP: Dict[str, str] = {
                                "starts with the weekend: every session in your time (the next one bold), the grid "
                                "after qualifying and the standings after the race, then the timing tower. The race "
                                "also gets a line on Friday evening's THIS WEEKEND card. The times, grid and standings "
-                               "come from Jolpica (api.jolpi.ca), a free F1 data service, asked a few dozen times a "
-                               "weekend; if it doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
+                               "come from Jolpica, a free F1 data service run by volunteers, asked about 40 times in a "
+                               "race week. Data provided by jolpica-f1 API (github.com/jolpica/jolpica-f1). If it doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
     "clock:style": "Big clock, or clock with your next fixtures ticking underneath.",
     "clock:boardDelay": "Time on screen.",
     "clock:enable24Hour": "Off = 12-hour clock.",

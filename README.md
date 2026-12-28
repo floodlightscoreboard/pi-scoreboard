@@ -186,8 +186,8 @@ Still stuck? Ask in **#help** on the [Discord](https://discord.gg/sXbhstNmtv) an
 
 - Scores, fixtures, tables and news come from ESPN's public website feed. Weather data comes from
   MET Norway (CC BY 4.0), and place search from OpenStreetMap (© OpenStreetMap contributors, ODbL). Stock prices come from Yahoo Finance, and Fantasy Premier
-  League data from the FPL website. The F1 weekend card's session times, grid and standings
-  come from the Jolpica F1 API (api.jolpi.ca). None of these are official services for this product. If one
+  League data from the FPL website. The F1 weekend card's session times, grid, results
+  and standings: Data provided by [jolpica-f1 API](https://github.com/jolpica/jolpica-f1), for non-commercial use. None of these are official services for this product. If one
   changes, that board shows less or skips until it's fixed.
 - Team and competition logos are downloaded from ESPN onto your own Pi when they're first shown.
   They belong to their clubs and competitions and are not part of this package.

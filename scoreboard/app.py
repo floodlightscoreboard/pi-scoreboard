@@ -2274,11 +2274,8 @@ class App:
         if not race:
             return []
         grid = {}
-        rnd = race.get("round")
-        d = wk._get("/current/%s/qualifying.json" % rnd, 600.0) if rnd else {}
-        races = ((d.get("MRData") or {}).get("RaceTable") or {}).get("Races") or []
         by_name = {}
-        for r in (races[0].get("QualifyingResults") or []) if races else []:
+        for r in wk.qualifying(race):
             dv = r.get("Driver") or {}
             code = str(dv.get("code") or "").upper()
             try:

@@ -40,7 +40,8 @@ FREE_DEMOS = ["redesign_demo", "demo", "matchday_demo", "sixnations_demo", "golf
 PACK_DEMOS = ["programme_demo", "whileout_demo", "group_a_demo", "group_b_demo", "group_c_demo"]
 ARC = ["arc_demo", "cups_demo", "cricketshow_demo", "evening_pack_demo"]   # the match-day arc (release 2), the World Cup and Euros, cricket, the
 # rain radar and quiet scenes: 128x32 only, so not in SIZED below
-DEMOS = (FREE_DEMOS[:9] + PACK_DEMOS + ARC + FREE_DEMOS[9:]) if PACK else FREE_DEMOS
+OURS = ["wifi_demo"]               # nothing in them the pack could change: only checked in the board's own set
+DEMOS = (FREE_DEMOS[:9] + PACK_DEMOS + ARC + FREE_DEMOS[9:]) if PACK else FREE_DEMOS + OURS
 SKIP = {"sheet.png"}
 # renders that depend on the real clock: allowed this many changed pixels. None any more: the Spotify
 # demo's progress line used to follow the real clock (about 700 pixels a run); it runs on the demo's

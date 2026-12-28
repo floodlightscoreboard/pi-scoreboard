@@ -36,6 +36,8 @@ from scoreboard import quiz_page  # noqa: E402
 PAGES["quiz"] = quiz_page.QUIZ_PAGE
 from scoreboard import play_page  # noqa: E402
 PAGES["play"], PAGES["guest's play"] = play_page.PLAY_PAGE, play_page.GUEST_PAGE
+from scoreboard import wifi_page  # noqa: E402
+PAGES["wifi"], PAGES["the hotspot's"], PAGES["away from home"] = wifi_page.WIFI_PAGE, wifi_page.JOIN_PAGE, wifi_page.AWAY_PAGE
 
 
 def check_guide():

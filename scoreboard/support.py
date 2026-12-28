@@ -169,6 +169,9 @@ def text(app, log_lines: int = 150) -> str:
     if st:
         out.append("Restarts: %s" % ", ".join("%s %s" % (k, v) for k, v in sorted(st.items())
                                              if not isinstance(v, (dict, list)))[:300])
+    w = getattr(app.ctx, "wifi", None)
+    if w is not None:
+        out.append(w.support())
     out += ["", "== Data sources"]
     for s in r.get("sources") or []:
         out.append("%-24s %-5s ok %s, failed %s, %s in the last hour (last good %s)%s" % (

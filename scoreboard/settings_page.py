@@ -824,6 +824,7 @@ BUILD.adv=(B,g)=>{const s=el('p',{class:'note',id:'pins'},'…');
  set.onclick=async()=>{if(!/^\d{4,8}$/.test(neu.value)){msg.textContent='Use 4 to 8 digits';return}if(await atBoard()&&await pin('set',{pin:neu.value,current:cur.value}))toast('PIN set. Other devices will ask for it')};
  offb.onclick=async()=>{if(await pin('remove',{current:cur.value}))toast('PIN removed')};
  lock.onclick=async()=>{await fetch('/api/pin/lock',{method:'POST'});location.href='/login?next=/settings'};load();
+ B.append(el('div',{class:'gsec',id:'wifi'},el('h2',{},'Wi-Fi'),el('div',{class:'rows'},lk('/wifi','Taking the board somewhere else','What it’s on now, the networks it knows, adding one before you go, and its own hotspot'))));
  generic(B,g);
  B.append(el('div',{class:'gsec'},el('h2',{},'Remote access'),el('div',{class:'rows'},el('div',{class:'sr'},el('div',{class:'l'},el('b',{},'From outside your home'),el('small',{},'Through Tailscale only, never port-forwarding. The Guide explains how')),el('span',{class:'note'},'Tailscale')))))};
 /* ---------------- start ---------------- */

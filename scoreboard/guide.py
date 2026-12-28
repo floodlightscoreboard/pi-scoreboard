@@ -1312,6 +1312,41 @@ disk, so a restart mid-match doesn't show the latest score early; a game first s
 being held back. The setting is kept through restarts and updates. Siri Shortcuts / Home Assistant: POST
 `/api/tvsync/saw` taps the button; POST `/api/tvsync?source=stream&seconds=40` sets it.
 """),
+    ("wifi", "Wi-Fi: taking the board somewhere else", """
+Plug the board in at a friend's house and you can put it on their Wi-Fi from your phone. There's nothing to do before you go.
+
+1. **Wait half a minute.** The panel says **LOOKING FOR WI-FI**. When there's nothing it knows, the board makes its own small
+   hotspot and shows a code.
+2. **Scan the code** with your phone's camera and join. A page opens by itself. On Android you may have to tap *Sign in to
+   network* first. If your phone says there's no internet, stay on it: there isn't meant to be any.
+3. **Pick the Wi-Fi**, type its password and tap **Join**.
+4. **Look at the board.** It says **CONNECTED**, then shows the control page's new address with a code to scan. Put your phone
+   back on the same Wi-Fi first.
+
+If it doesn't work the panel says why (**WRONG PASSWORD**, **CAN'T SEE IT**, **NO ANSWER**) and the hotspot comes back, with the same
+code. If your phone won't scan, the panel shows the hotspot's name and password every few seconds instead.
+
+**The same thing works at home** when you change your router, or its password.
+
+- **Before you go:** if you know their Wi-Fi's name and password, add them in **Setup › Advanced › Wi-Fi**. The board then joins by
+  itself when it gets there. **Forget** is on the same page for afterwards. (A router that only speaks WPA3 has to be picked from the
+  hotspot instead.)
+- **To see how it goes first:** *Try the hotspot now*, on that page.
+- **On somebody else's Wi-Fi the control page asks each new phone for the code on the panel**, once, unless you've set a
+  [PIN](#t-pin). The phone that scans the new address is let in without it. Home is the first Wi-Fi the board was on. If you've
+  moved or changed your router, tap *This is home*.
+- **The hotspot** has a new password every time, shown on the panel and nowhere else, and no internet. None of the control page is on
+  it but the page that picks a Wi-Fi. It goes off after 15 minutes with nobody on it. Unplug the board and plug it in to have it back.
+- **After a power cut** your router may take longer to start than the board. The hotspot comes up meanwhile, and the board goes back to your
+  Wi-Fi by itself within a few minutes. In the hours the screen is off, the panel stays dark for the first four minutes of that.
+- **While it's running,** the board waits until it's been without Wi-Fi for 20 minutes.
+- **Your Wi-Fi's password** goes into the Pi's own settings, in a file only the Pi itself can read: where the router allows it, as a key
+  worked out from the password and not as you typed it. It's never in the log, a backup or the support info.
+
+**It can't join** Wi-Fi that wants a username, or that opens a sign-in page, as hotels have. On some guest networks your phone can't
+reach the board: [Tailscale](#t-away) gets round that. On Raspberry Pi OS Bullseye it can't join a network that only speaks WPA3. A board
+set to run without root (`sudo scoreboard run-as`) can't change its Wi-Fi at all.
+"""),
     ("away", "Away from home: the control page on 4G", """
 The control page normally only works on your home WiFi. To use it anywhere - on 4G, at a mate's house -
 use **Tailscale** (free for personal use). It makes a private link between your phone and the Pi; only
@@ -1392,6 +1427,9 @@ Premium, running Setup again, changing how the panel is driven, deleting a recor
 links, and setting the first PIN. The phone that first set the board up is remembered already. Six digits light up on the panel for two minutes; type them once and that phone or computer is
 remembered for 180 days. It shows you're in the room. *Check for updates* never asks, because it only installs our own
 releases. If the panel can't be read, use `sudo scoreboard update` on the Pi (SSH) instead.
+
+**Away from home, without a PIN,** the whole page asks a phone it doesn't know for that code: see
+[Wi-Fi](#t-wifi).
 
 The PIN is stored only as a salted hash. It keeps visitors on your WiFi out; it doesn't make it safe to put
 the page on the internet - use Tailscale (above) for that.
@@ -2436,6 +2474,7 @@ TROUBLE = """
 | The board restarted by itself | Health page: the reason and recent problems are listed. |
 | An update was undone by itself | The new version fell over or froze three times, so the previous one is back (Health says which). Send the Health page's recent problems. |
 | Control page won't open | Check the Pi is on and on Wi-Fi; try its number address instead of raspberrypi.local. |
+| The panel says SET UP WI-FI | The board can't find a Wi-Fi it knows. Scan the code and pick one: see [Wi-Fi](#t-wifi). After a power cut, give your router a few minutes first. |
 | A setting won't save | The red **!** says why, e.g. a duration without a unit. |
 
 The scores come from ESPN's free (unofficial) feed. If ESPN changes something, a board shows less or skips

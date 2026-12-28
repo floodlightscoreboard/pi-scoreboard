@@ -26,7 +26,7 @@ NAV_GROUPS = [
     ("Home", "/", [("/", "Home"), ("/oncall", "On a call"), ("/scenes", "Scenes"), ("/play", "Games"), ("/bins", "Bins"),
                     ("/almanac", "Almanac"), ("/collection", "Collection")]),
     # Setup is one page of eight groups (step 3); these open from its groups, one level down, and show "‹ Setup"
-    ("Setup", "/settings", [("/settings", "Setup"), ("/show", "Your show"), ("/setup", "Run setup"), ("/colours", "Colours and tests"),
+    ("Setup", "/settings", [("/settings", "Setup"), ("/show", "Your show"), ("/setup", "Run setup"), ("/wifi", "Wi-Fi"), ("/colours", "Colours and tests"),
                             ("/crests", "Crests"), ("/gallery", "Gallery")]),
     ("Health", "/health", [("/health", "Health")]),
 ]

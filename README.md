@@ -87,6 +87,9 @@ sudo bash install.sh
    - **Add to Home Screen:** iPhone: Share → *Add to Home Screen*; Android: ⋮ → *Add to Home
      screen*.
 
+**Taking it to a friend's?** Plug it in there and scan the code on the panel: you pick their Wi-Fi and type
+its password on your phone. The same goes for a new router at home.
+
 The **Guide** tab explains every setting and feature. It has a search box, and **Download** saves a
 copy.
 

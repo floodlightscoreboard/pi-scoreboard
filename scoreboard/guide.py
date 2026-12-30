@@ -979,7 +979,7 @@ BOARD_HELP: Dict[str, str] = {
     "cricket:matchPages": "Premium: how the series stands, the day over by over, lunch, tea, stumps and rain. See "
                           "[Cricket and the Ashes](#t-cricket).",
     "cricket:history": "Premium: the day before a Test, and each morning until play starts, what's happened at the ground: the last time these two "
-                       "met there, your side's last four results, the best innings anybody's played for you, and a player close to a landmark. All of "
+                       "met there, your side's last four results, a big innings somebody's played for you, and a player close to a landmark. All of "
                        "it once an hour, a page at a time in between. While they're playing, a landmark comes round once it's nearly there.",
     "cricket:pageDelay": "How long the live scores stay up. What's needed in a chase stays for a bit less.",
     "fights:daysAhead": "How many days before fight night the card starts showing (5: from the Monday of fight "
@@ -1621,7 +1621,7 @@ Premium parts.
 
 - **Last time here:** the last time these two met at the ground, or your side's last Test there against anybody.
 - **On the old tin plates:** your side's last four results there.
-- **The best innings** anybody's played for your side there since 2001, ball by ball. Gold is a six, green a four.
+- **A big innings** somebody's played for your side there, ball by ball. Gold is a six, green a four.
 - **A landmark in reach:** a thousand runs, fifty wickets, or the most anybody's ever made. While they're playing, it comes round again
   once it's nearly there.
 

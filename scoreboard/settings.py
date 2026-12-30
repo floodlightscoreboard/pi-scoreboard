@@ -721,7 +721,7 @@ BOARD_FIELDS: Dict[str, list] = {
         ("moments", "Wickets, fifties, hundreds and wins", "bool", {"default": True, "help": "Premium: over whatever's on, when they happen"}),
         ("boundaries", "Fours and sixes", "bool", {"default": True, "help": "Premium: your team's, in T20s and the Hundred"}),
         ("matchPages", "Test match pages", "bool", {"default": True, "help": "Premium: the series, the day over by over, lunch, tea, stumps and rain"}),
-        ("history", "What happened last time", "bool", {"default": True, "help": "Premium: before a Test, how your side's done at the ground, the best innings there, and records in reach"}),
+        ("history", "What happened last time", "bool", {"default": True, "help": "Premium: before a Test, how your side's done at the ground, a big innings there, and records in reach"}),
         ("pageDelay", "Time on the live scores", "duration", {"default": "10s"}),
     ],
     "calendar": [

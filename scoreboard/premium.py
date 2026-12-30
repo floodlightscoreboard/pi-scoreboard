@@ -56,6 +56,8 @@ FEATURES = [
      "settings": ["sixNations", "worldCup"], "about": "the title race, the permutations, the groups, your team on the map and the bracket"},
     {"key": "cricket", "label": "Cricket celebrations and the Ashes", "modules": ["cricketart", "cricketpeople", "cricketshow"], "settings": [],
      "about": "wickets, hundreds and sixes over whatever's on, a Test's day over by over, lunch, tea and stumps, and the series"},
+    {"key": "raceweek", "label": "F1 race week", "modules": ["raceweek"], "settings": [],
+     "about": "from the Monday: a lap of the circuit, past winners, where they started, and your driver's record there"},
     {"key": "golf", "label": "Golf extras", "modules": ["golf", "rydercup"], "settings": ["golfPlayers"],
      "about": "majors, your players picked out, and the Ryder Cup: the pairs, the board as it stands, the winning flag"},
     {"key": "almanac", "label": "The Almanac", "modules": ["almanac", "almanac_page", "season", "reel"],

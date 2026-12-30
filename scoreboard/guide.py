@@ -990,12 +990,22 @@ BOARD_HELP: Dict[str, str] = {
                               "blue wet, a gap at each stop. From OpenF1 (api.openf1.org), whose race data is free "
                               "once the race is over, from two and a half hours after the start: about six requests a "
                               "race. Tyre data from OpenF1 (openf1.org).",
-    "leaderboard:weekendCard": "F1 only. From the day before practice to the day after the race, the board "
-                               "starts with the weekend: every session in your time (the next one bold), the grid "
-                               "after qualifying and the standings after the race, then the timing tower. The race "
+    "leaderboard:weekendCard": "F1 only. The board opens with its title page. Then, from the day before practice, the weekend: a page "
+                               "a day with every session in your time (the next one bold), and the grid after qualifying. Once the race is in, "
+                               "how it was won and the standings take their place, until the day after. Then the timing tower. The race "
                                "also gets a line on Friday evening's THIS WEEKEND card. The times, grid and standings "
-                               "come from Jolpica, a free F1 data service run by volunteers, asked about 40 times in a "
-                               "race week. Data provided by jolpica-f1 API (github.com/jolpica/jolpica-f1). If it doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
+                               "come from Jolpica, a free F1 data service run by volunteers, asked about 55 times in a "
+                               "race week. Data provided by jolpica-f1 API (github.com/jolpica/jolpica-f1). It doesn't have practice results. If it "
+                               "doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
+    "leaderboard:raceStory": "F1 only, once the race is in and until the day after: the top eight lap by lap with the winner's line kept bright, who "
+                             "led and for how long, the pass that won it, who gained the most places, and the fastest lap round the circuit. About 45 "
+                             "seconds, in full the first time and then once an hour. While scores are hidden it waits. See "
+                             "[F1: race week and how it was won](#t-f1week).",
+    "leaderboard:raceWeek": "Premium, F1 only. From the Monday of a race week until the race: a lap of the circuit from above, the last three winners "
+                            "there, where on the grid its winners started, and whoever won from furthest back. All of it once an hour, a page at a time "
+                            "in between.",
+    "leaderboard:driver": "Premium, F1 only: in race week, a page on how this driver has done at the circuit, a bar for each race. Gold is a win, "
+                          "silver second, bronze third.",
     "clock:style": "Big clock, or clock with your next fixtures ticking underneath.",
     "clock:boardDelay": "Time on screen.",
     "clock:enable24Hour": "Off = 12-hour clock.",
@@ -1759,6 +1769,42 @@ Four Premium extras for your games, each switched on under **Setup › Match day
   CARD, GOAL STANDS - when ESPN's commentary reports it, a minute or two after it's made. ESPN only
   reports decisions that changed something (and goals that stood after a check), so checks that
   changed nothing aren't shown, and there's no live "VAR CHECK" while it happens.
+"""),
+    ("f1week", "F1: race week and how it was won", """
+Add the F1 board in **Setup › Boards** and it follows the season by itself. It always opens with the title page.
+
+**From the Monday of a race week** (Premium)
+
+- **A lap of the circuit** from above, then the whole of it, with the day and the time.
+- **Past winners:** the last three to win on this circuit.
+- **Where winners started:** the grid place is under each car, and how many have won from there is under that.
+- **The one from furthest back,** when somebody's won from sixth or lower.
+- **Your driver** there, a bar for each race. Pick one in the board's settings, *F1: your driver*.
+
+It goes by the circuit, not the name of the race: the 2026 Bahrain Grand Prix was run in Malaysia, so it isn't one of Bahrain's.
+
+**From the day before practice:** the session times in your time, a page a day, and the grid once qualifying's over.
+
+**Once the race is in, until the day after:** how it was won, in about 45 seconds.
+
+- **The top eight, lap by lap,** with the winner's line kept bright and the leader's name as the laps go by.
+- **Who led,** and for how long.
+- **The pass that won it,** when it was on the track. A lead won in the pits doesn't get one.
+- **The biggest climb** from the grid, when somebody gained three places or more.
+- **The fastest lap,** round the real circuit.
+
+You get all of it the first time round, then once an hour. If you've hidden scores, it waits until they're back. The standings and the
+tyres follow it.
+
+- **When it comes.** The board looks for the result two and a half hours after the start, then every hour. The laps arrive over the
+  next half hour, a few pages at a time, so the service isn't rushed.
+- **Not there?** *F1: weekend card* and *F1: how it was won* both need to be on. If some laps are missing, the board waits rather than
+  tell half the race.
+
+The past comes from F1DB (github.com/f1db/f1db, CC BY 4.0), and so do the circuits' outlines, resampled. The race itself: Data provided by
+jolpica-f1 API.
+
+Test card **T16** (Colours page) plays it with a made-up race.
 """),
     ("drawdiamond", "The cup draw, the MLB diamond and F1 lights out", """
 Two Premium extras and, with F1 lights out, a free one. Each is switched on under **Setup › Match day and alerts**:

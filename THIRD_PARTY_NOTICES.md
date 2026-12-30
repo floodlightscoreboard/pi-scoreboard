@@ -43,5 +43,8 @@ The board fetches these on your own Pi, for your own display:
 - the OpenF1 API (api.openf1.org: the tyre stints after a race), an unofficial, open-source project. Tyre data from
   OpenF1 (openf1.org), under CC BY-NC-SA 4.0: non-commercial use only, so nothing in Premium uses it either.
 
+The outlines of the F1 circuits (scoreboard/art/circuits.json) are made from F1DB, github.com/f1db/f1db, under CC BY 4.0
+(creativecommons.org/licenses/by/4.0): resampled, scaled and turned the way the cars go by tools/make_f1_circuits.py.
+
 They are not official services for this product, and each has its own terms of use. Team and
 competition logos and names are trademarks of their owners.

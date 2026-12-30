@@ -197,6 +197,11 @@ IDENTITY = {
     "LIGHT_GLINT": (255, 200, 190), "CAR_TYRE": (14, 14, 16), "CAR_HUB": (110, 110, 118), "CAR_COCKPIT": (5, 5, 8),
     "CAR_BLUE": (47, 127, 224), "CAR_ORANGE": (232, 160, 32), "CAR_RED": (208, 48, 58), "CAR_GREEN": (32, 160, 112),
     "CAR_WHITE": (240, 240, 240), "CAR_BLACK": (20, 20, 20),
+    # ...the race told afterwards, and race week (f1draw.py): the track from above, its kerbs, the grid, a circuit on its own
+    "TRACK_TAR": (26, 27, 31), "TRACK_ROAD": (58, 60, 68), "TRACK_EDGE": (120, 122, 130), "TRACK_LINE": (120, 124, 136), "TRACK_DIM": (48, 50, 58),
+    "TRACK_SAND": (34, 24, 14), "TRACK_GRASS": (8, 34, 14), "TRACK_STREET": (18, 19, 26), "KERB_RED": (210, 30, 30), "KERB_WHITE": (222, 222, 224), "GRID_BOX": (200, 200, 204), "TRACK_DASH": (80, 82, 90),
+    "CAR_WHEEL": (34, 34, 40), "CAR_SEAT": (14, 14, 18), "CAR_HELMET": (250, 250, 240), "PLACE_1": (255, 160, 16), "PLACE_2": (200, 206, 216),
+    "PLACE_3": (206, 124, 60), "PLACE_REST": (120, 150, 220), "FASTEST_LAP": (200, 90, 255), "STEP_TOP": (170, 174, 186), "STEP_SIDE": (44, 46, 54),
     # the road to the final (W82-W84): the bus, the road, its signs, and the cup; extra time's lit step
     "BUS_GLASS": (120, 175, 215), "ROAD_HILL": (8, 26, 16), "ROAD_VERGE": (20, 70, 34), "ROAD_TAR": (20, 20, 24),
     "ROAD_LINE": (150, 150, 140), "SIGN_GREEN": (0, 88, 50), "SIGN_BROWN": (92, 50, 12), "CUP_BASE": (62, 42, 26),

@@ -5,17 +5,18 @@
 From the day before a race weekend's first session until the day after the race, the
 F1 board leads with the weekend:
 
-1. the race and every session in your time - FP1 FRI 12:30, QUALI SAT 16:00, RACE SUN
-   14:00 (sprint weekends: SPRINT QUALI and SPRINT) - the next one bold, finished ones grey;
+1. every session in your time, a page a day - FRI: FP1 12:30, FP2 16:00... (sprint weekends: PRACTICE,
+   SPRINT Q and SPRINT) - the next one bold, finished ones grey;
 2. the grid after qualifying: the top 10, four a frame, with team colours;
-3. the standings after the race: drivers' top 6 and constructors' top 4, the leader's
-   points and everyone else's gap;
+3. once the race is in, instead of those: how it was won (f1story.py, 30 Dec 2026), in full the first time round and
+   then once an hour. Everybody's place on every lap is Jolpica's too: about a dozen requests, asked once;
+   ...and the standings: drivers' top 6 and constructors' top 4, the leader's points and everyone else's gap;
 
 4. the tyres after the race (Dec 2026, wishlist W32): the winner's strategy with the laps they
    pitted on, then every driver's stints as a strip, three a frame in finishing order - red
    soft, yellow medium, white hard, green intermediate, blue wet, a gap at each stop;
 
-then the live timing tower as before.
+The board opens with its title page, then these, then the live timing tower.
 
 Free, and it stays free: Jolpica's and OpenF1's terms are for non-commercial use, so nothing in the Premium pack
 may use this file (tests/free_data_test.py).
@@ -62,8 +63,10 @@ SESSIONS = [("FirstPractice", "FP1"), ("SecondPractice", "FP2"), ("ThirdPractice
 TEAM_CODE = [("mclaren", "MCL"), ("ferrari", "FER"), ("red bull", "RBR"), ("mercedes", "MER"),
              ("aston", "AMR"), ("alpine", "ALP"), ("williams", "WIL"), ("haas", "HAA"),
              ("racing bulls", "RB"), ("rb f1", "RB"), ("sauber", "AUD"), ("audi", "AUD"), ("cadillac", "CAD")]
-FRAME = 4.0
+FRAME, DAY = 4.0, 3.0
+PAGE, PAGES_A_TURN = 100, 3             # Jolpica's rows an answer; and how many of a race's laps are asked for each time round
 SHORT = {"SPRINT QUALI": "SPRINT Q"}
+STORY_EVERY = 3600.0                    # the race's story is told in full once an hour
 F1_RED = design.ident("F1_RED")
 
 
@@ -124,9 +127,11 @@ def team_colour(name: str):
 
 
 class F1Weekend:
-    def __init__(self, ctx, tyres: bool = True):
+    def __init__(self, ctx, tyres: bool = True, story: bool = True, memo: Optional[dict] = None):
         self.ctx = ctx
         self.tyres = tyres
+        self.story_on = story
+        self.memo = {} if memo is None else memo        # the race that's been worked out, and when it was last told (the board's)
 
     def _ask(self, url: str, ttl: float, params: Optional[dict] = None):
         """An answer, kept out of the F1 board's age tag: a timetable fetched 12 hours ago is still right, so a refresh
@@ -211,6 +216,55 @@ class F1Weekend:
         rows = lambda d: next((r.get("Results") or [] for r in _races(d)), [])       # noqa: E731
         return rows(self._after(BASE + "/current/%s/results.json" % rnd, t, 3600.0, RACE_FINAL, lambda d: len(rows(d)) >= 10))
 
+    def laps(self, race: dict, whole: int = 0) -> List[dict]:
+        """Every car's place on every lap, [{number, Timings: [{driverId, position, time}]}], once the whole race is in. Jolpica
+        gives a hundred rows at a time, about a dozen pages a race: three at most each time the board comes round, each kept
+        and not asked for again. `whole` is how many laps there were: a race that's only part way in is looked at hourly."""
+        rnd, t, part = race.get("round"), self._race_over(race), self.memo.setdefault("part", {})
+        if not rnd or t is None:
+            return []
+        url, out, asked, off, total = BASE + "/current/%s/laps.json" % rnd, {}, 0, 0, 0
+        while True:
+            params = {"limit": PAGE, "offset": off}
+            got = self._kept(url, params)
+            n = self._rows(got)
+            if n < PAGE and (got is None or part.get(rnd) or not n):          # (a full page never changes)
+                if asked >= PAGES_A_TURN:
+                    return []
+                asked += 1
+                got = self._ask(url, 3600.0, params)
+                n = self._rows(got)
+            if got is None:
+                return []
+            total = max(total, self._total(got))
+            for lap in next((r.get("Laps") or [] for r in _races(got)), []):
+                out.setdefault(str(lap.get("number")), []).extend(lap.get("Timings") or [])
+            off += PAGE
+            if n < PAGE or (off >= total and not part.get(rnd)):
+                break
+        rows = [{"number": k, "Timings": v} for k, v in sorted(out.items(), key=lambda kv: int(kv[0]))]
+        part[rnd] = not rows or len(rows) < whole
+        return [] if part[rnd] else rows
+
+    @staticmethod
+    def _rows(d) -> int:
+        return sum(len(lap.get("Timings") or []) for r in _races(d) for lap in r.get("Laps") or [])
+
+    @staticmethod
+    def _total(d) -> int:
+        try:
+            return int(((d or {}).get("MRData") or {}).get("total") or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    def pits(self, race: dict) -> List[dict]:
+        """Who stopped on which lap (Jolpica)."""
+        rnd, t = race.get("round"), self._race_over(race)
+        if not rnd or t is None:
+            return []
+        rows = lambda d: next((r.get("PitStops") or [] for r in _races(d)), [])       # noqa: E731
+        return rows(self._after(BASE + "/current/%s/pitstops.json" % rnd, t, 3600.0, timedelta(days=30), lambda d: len(rows(d)) > 0, {"limit": PAGE}))
+
     @staticmethod
     def _session(races, t: datetime):
         """OpenF1's number for the race that started at `t`, or None."""
@@ -258,28 +312,33 @@ class F1Weekend:
             text_right(img, W - 2, 0, right, "label", c("QUIET"))
 
     def session_frames(self, race: dict, W: int = 128, H: int = 32) -> List:
-        ss = sessions(race)
+        """A page a day, in your time: the day big, what's on beside it, the next one bold and finished ones grey."""
         clock = self.ctx.clock
-        now = clock.now()
-        nxt = next((i for i, (_, t) in enumerate(ss) if t + timedelta(hours=2) > now), None)
-        per = 3
-        pages = [ss[i:i + per] for i in range(0, len(ss), per)]
+        now, days = clock.now(), []
+        ss = sessions(race)
+        nxt = next((label for label, t in ss if t + timedelta(hours=2) > now), None)
+        one = not any(label == "FP2" for label, _ in ss)         # a sprint weekend has one practice
+        for label, t in ss:
+            local = clock.local(t)
+            if not days or days[-1][0] != local.date():
+                days.append((local.date(), []))
+            days[-1][1].append((label, local, t + timedelta(hours=2) <= now))
         out = []
-        for k, page in enumerate(pages):
+        for k, (day, rows) in enumerate(days):
             img = render.canvas(W, H)
-            self._head(img, short_name(race), "%d/%d" % (k + 1, len(pages)) if len(pages) > 1 else "")
-            for j, (label, t) in enumerate(page):
-                i = ss.index((label, t))
-                local = clock.local(t)
-                when = "%s %s" % (local.strftime("%a").upper(), local.strftime("%H:%M"))
-                done = t + timedelta(hours=2) <= now
-                role = "data_bold" if i == nxt else "data"
-                col = c("QUIET") if done else c("INK")
-                y = design.row(j)
-                room = W - 2 - design.font(role).width(when) - 5
-                name = label if design.font(role).width(label) <= room else SHORT.get(label, label)
-                text(img, 1, y, design.fit(name, role, room), role, col)
-                text_right(img, W - 2, y, when, role, col)
+            over = all(done for _, _, done in rows)
+            text(img, 2, 7, day.strftime("%a").upper(), "display_xl", c("QUIET") if over else c("YOU") if any(r[0] == "RACE" for r in rows) else c("INK"))
+            rows = rows[:3]
+            top = {1: 11, 2: 5, 3: 1}[len(rows)]
+            for j, (label, local, done) in enumerate(rows):
+                y = top + j * (14 if len(rows) < 3 else 11)
+                when, role = local.strftime("%H:%M"), "data_bold" if label == nxt else "data"
+                name = "PRACTICE" if label == "FP1" and one else SHORT.get(label, label)
+                text(img, 44, y, design.fit(name, role if design.font(role).width(name) <= 50 else "data", 50), role if design.font(role).width(name) <= 50 else "data",
+                     c("QUIET") if done else c("INK"))
+                text_right(img, W - 2, y, when, role, c("QUIET") if done else c("YOU"))
+            for j in range(len(days)):
+                box(img, 2 + j * 5, H - 4, 5 + j * 5, H - 3, c("YOU") if j == k else c("RULE"))
             out.append(img)
         return out
 
@@ -419,15 +478,57 @@ class F1Weekend:
         race = self.weekend()
         if race is None:
             return []
-        frames = self.session_frames(race, W, H)
+        told, frames = [], []
+        tables: Tuple[List[dict], List[dict]] = ([], [])
         try:
-            frames += self.grid_frames(race, self.grid(race), W, H)
-            frames += self.standings_frames(*self.standings(race), W=W, H=H)
+            told = self.story_scenes(race, W, H)
+            tables = self.standings(race)
+        except Exception as e:
+            log.warning("f1 story: %s: %s", type(e).__name__, e)
+        if not tables[0]:                               # (once the race is in, when it all was is old news)
+            frames += [(f, DAY) for f in self.session_frames(race, W, H)]
+        try:
+            if not tables[0]:
+                frames += [(f, FRAME) for f in self.grid_frames(race, self.grid(race), W, H)]
+            frames += [(f, FRAME) for f in self.standings_frames(*tables, W=W, H=H)]
         except Exception as e:
             log.debug("f1 weekend: %s", e)
         if self.tyres:
             try:
-                frames += self.tyre_frames(race, self.results(race), self.stints(race), W, H)
+                frames += [(f, FRAME) for f in self.tyre_frames(race, self.results(race), self.stints(race), W, H)]
             except Exception as e:
                 log.debug("f1 tyres: %s", e)
-        return [Static(f, FRAME) for f in frames]
+        return told + [Static(f, secs) for f, secs in frames]
+
+    # ------------------------------------------------------------- how it was won
+    def story(self, race: dict):
+        """The race told afterwards (f1story.py), or None: before it's in, or when it doesn't add up. Worked out once."""
+        from . import f1story
+        from .boards.leaderboard import _plain
+        from .f1draw import circuit
+        key = (race.get("season"), race.get("round"))
+        if self.memo.get("race") == key:
+            return self.memo.get("story")
+        results = self.results(race)
+        if len(results) < 10 or not results[0].get("laps"):
+            return None
+        laps = self.laps(race, f1story._int(results[0].get("laps")))
+        if not laps:
+            return None
+        at = (race.get("Circuit") or {}).get("Location") or {}
+        s = f1story.tell(results, laps, self.pits(race), team_colour, _plain, circuit(at.get("lat"), at.get("long")))
+        self.memo.update(race=key, story=s, told=None)
+        return s
+
+    def story_scenes(self, race: dict, W: int = 128, H: int = 32) -> List:
+        """All of it the first time round and then once an hour. Not while scores are hidden: it waits until they aren't."""
+        hidden = getattr(self.ctx, "spoiler", None)
+        if not self.story_on or (callable(hidden) and hidden()):
+            return []
+        s = self.story(race)
+        now, last = self.ctx.clock.now(), self.memo.get("told")
+        if s is None or (last is not None and (now - last).total_seconds() < STORY_EVERY):
+            return []
+        from . import f1story
+        self.memo["told"] = now
+        return f1story.scenes(s, W, H)

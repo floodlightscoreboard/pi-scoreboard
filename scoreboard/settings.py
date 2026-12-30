@@ -650,6 +650,10 @@ def board_effect(kind: str, path: Sequence, extra: dict) -> str:
     first = re.split(r"(?<=[.!?])\s", re.sub(r"[*`]", "", h).strip(), 1)[0].rstrip(".")
     return first if first and not first.startswith("-") and len(first) <= 110 else ""
 
+# who's driving in 2027 (F1DB, 30 Dec 2026); the pack's art/f1history.json has the same names
+F1_DRIVERS = ("Albon", "Alonso", "Antonelli", "Bearman", "Bortoleto", "Bottas", "Camara", "Colapinto", "Gasly", "Hadjar", "Hamilton", "Hulkenberg", "Lawson",
+              "Leclerc", "Lindblad", "Norris", "Perez", "Piastri", "Russell", "Sainz", "Stroll", "Verstappen")
+
 BOARD_FIELDS: Dict[str, list] = {
     "league": [
         ("scrollDelay", "Scroll speed", "duration", {"help": SPEED}),
@@ -691,6 +695,12 @@ BOARD_FIELDS: Dict[str, list] = {
      {"default": True, "help": "Race weekends: session times, the grid and the standings before the tower. Data provided by jolpica-f1 API"}),
     ("tyreStints", "F1: tyres after the race", "bool",
      {"default": True, "help": "On the weekend card: the winner's strategy and every driver's tyre stints. Tyre data from OpenF1"}),
+    ("raceStory", "F1: how it was won", "bool",
+     {"default": True, "help": "After the race, until the day after: the top eight lap by lap, who led, the winning pass, the fastest lap"}),
+    ("raceWeek", "F1: race week", "bool",
+     {"default": True, "help": "Premium: from the Monday, a lap of the circuit, past winners and where they started"}),
+    ("driver", "F1: your driver", "select",
+     {"options": [["", "None"]] + [[k.lower(), k] for k in F1_DRIVERS], "default": "", "help": "Premium: in race week, how they've done at the circuit"}),
     ],
     "tennis": [
         ("tours", "Tours", "list", {"help": "atp, wta (the Grand Slams are on both)"}),

@@ -113,7 +113,7 @@ Premium adds the parts that understand the match:
   with Rival watch and scorer banners.
 - **The walk-out** at kick-off.
 - **Cricket celebrations and Test match pages:** wickets, hundreds and sixes over whatever's on, the day over by over, lunch, tea and
-  stumps, and the Ashes.
+  stumps, and the Ashes. Before a Test, a picture of the ground and what happened there last time.
 - **The rain radar** (UK): the last hour of rain crossing a map of where you live, when it reaches you, and the rain at the ground.
 - **More quiet scenes** for evenings with nothing on: a window with your own sky and weather, an aquarium in your team's colours, and
   the northern lights. (The empty ground and the log fire are free, and so is On a call, the light for your study door.)

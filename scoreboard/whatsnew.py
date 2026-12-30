@@ -23,10 +23,12 @@ NOTES: List[Tuple[str, str, List[str]]] = [
         "**Your driver** (Premium): pick one in the F1 board's settings, and race week shows how they've done at each circuit.",
         "**Cricket with a memory** (Premium): the day before a Test and each morning until play, the last time the two sides met at the ground, "
         "your side's last four results there on tin plates, and a big innings there ball by ball.",
+        "**Eleven grounds have their own picture** (Premium): all the Ashes grounds, Headingley, Old Trafford, the MCG, Mirpur, Sylhet and Cape Town. "
+        "Look out for Old Father Time at Lord's and the beer snake at Edgbaston.",
         "**Landmarks in reach** (Premium): a player close to a thousand runs, fifty wickets or the most anybody's made. It comes round again while "
         "they're batting or bowling and nearly there.",
         "**A Test of yours that starts tomorrow** is on the cricket board the day before.",
-        "**See them now** with made-up races and players: **T16** (F1) and **T15** (cricket) on the Colours page. The first race is on 14 March.",
+        "**See them now** with made-up races and players: **T16** (F1) and **T15** (cricket) on the Colours page. **T17** is the grounds. The first race is on 14 March.",
     ]),
     ("2026.12.30.1", "Take the board anywhere", [
         "**Put the board on a friend's Wi-Fi from your phone.** Plug it in: when there's no Wi-Fi it knows, it makes its own small hotspot "

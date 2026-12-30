@@ -978,7 +978,7 @@ BOARD_HELP: Dict[str, str] = {
     "cricket:boundaries": "Premium: a short one for each of your team's fours and sixes, in T20s and the Hundred only.",
     "cricket:matchPages": "Premium: how the series stands, the day over by over, lunch, tea, stumps and rain. See "
                           "[Cricket and the Ashes](#t-cricket).",
-    "cricket:history": "Premium: the day before a Test, and each morning until play starts, what's happened at the ground: the last time these two "
+    "cricket:history": "Premium: the day before a Test, and each morning until play starts, a picture of the ground and what's happened there: the last time these two "
                        "met there, your side's last four results, a big innings somebody's played for you, and a player close to a landmark. All of "
                        "it once an hour, a page at a time in between. While they're playing, a landmark comes round once it's nearly there.",
     "cricket:pageDelay": "How long the live scores stay up. What's needed in a chase stays for a bit less.",
@@ -1619,7 +1619,12 @@ Premium parts.
 
 **Before a Test,** from the day before and each morning until play starts:
 
-- **Last time here:** the last time these two met at the ground, or your side's last Test there against anybody.
+- **Last time here:** the last time these two met at the ground, or your side's last Test there against anybody. Eleven grounds have their own
+  picture, with something in it that moves: Trent Bridge, Lord's, Edgbaston, Southampton, the Oval, Headingley, Old Trafford, the MCG,
+  Mirpur, Sylhet and Cape Town. Anywhere else is an old pavilion with trees.
+- **First time here:** when the two sides have never played a Test there. It only says so at newer grounds, where the records are complete.
+- **When there's nothing to say about it,** just the ground and its name.
+- **150 years of Tests:** a page of its own for the Test at the MCG in March 2027.
 - **On the old tin plates:** your side's last four results there.
 - **A big innings** somebody's played for your side there, ball by ball. Gold is a six, green a four.
 - **A landmark in reach:** a thousand runs, fifty wickets, or the most anybody's ever made. While they're playing, it comes round again
@@ -1641,7 +1646,7 @@ than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
 
 The past comes from Cricsheet (cricsheet.org), under the Open Data Commons Attribution License.
 
-Test card **T15** (Colours page) shows it all with made-up players.
+Test card **T15** (Colours page) shows it all with made-up players, and **T17** the grounds.
 """),
     ("cups", "The Women's World Cup and Euro 2028", """
 Follow your country through a tournament. Add a board for it in **Setup › Boards**, and pick your team in

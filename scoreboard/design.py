@@ -289,6 +289,17 @@ IDENTITY = {
     "PAVILION_GLASS": (255, 206, 120), "TREE": (24, 46, 38), "TREE_LIT": (44, 70, 46),
     "PLATE_BOARD": (14, 40, 26), "PLATE": (20, 20, 22), "PLATE_EDGE": (92, 94, 98), "PLATE_HOOK": (150, 150, 150), "PLATE_WON": (40, 200, 96), "PLATE_LOST": (235, 58, 54),
     "PLATE_DREW": (150, 180, 240), "KNOCK_FOUR": (60, 200, 110), "KNOCK_LOW": (84, 90, 110), "BAR_EMPTY": (44, 46, 54), "RECORD_RAY": (20, 14, 4),
+    # ...and the grounds themselves (the pack's cricketgrounds.py): the evening sky and its three ends, a sunset, stands, roofs, posts, lamps
+    "EVENING_TOP": (10, 14, 52), "EVENING_MID": (62, 50, 100), "EVENING_LOW": (206, 104, 70), "EVENING_ROSE": (186, 94, 94), "EVENING_GOLD": (230, 126, 90),
+    "EVENING_HAZE": (112, 62, 100), "SUNSET_SKY_TOP": (36, 28, 94), "SUNSET_SKY_MID": (214, 85, 84), "SUNSET_SKY_LOW": (255, 163, 66), "FLOODLIT_SKY": (12, 20, 54),
+    "STAND": (36, 40, 60), "CANOPY": (244, 242, 238), "CANOPY_SOFT": (190, 194, 208), "CANOPY_SHADE": (144, 146, 166), "POST": (150, 156, 172), "POST_LIT": (214, 219, 229),
+    "POST_DARK": (88, 94, 114), "LAMP": (255, 255, 238), "LAMP_OFF": (62, 66, 84), "LAMP_GLOW": (114, 120, 130), "LAMP_WARM": (255, 240, 176), "LED_STRIP": (120, 150, 220),
+    "GLASS_DARK": (38, 60, 104), "GLASS_SKY": (160, 190, 220), "LEAF": (16, 52, 28), "LEAF_LIT": (30, 80, 38), "BRICK": (154, 66, 48), "BRICK_DARK": (116, 46, 36),
+    "ROOF_TILE": (186, 70, 44), "ROOF_TILE_DARK": (138, 48, 34), "ROOF_SLATE": (92, 96, 120), "LIMEWASH": (238, 234, 222), "DOORWAY": (40, 28, 32), "TIMBER": (150, 112, 70),
+    "FANCY_PURPLE": (110, 60, 190), "FANCY_PINK": (255, 110, 180), "FACE_DARK": (138, 88, 58), "CUP_SHADE": (150, 164, 196), "DOWNS": (22, 50, 54),
+    "DUSK_FLATS": (104, 66, 90), "GASHOLDER": (18, 8, 24), "GASHOLDER_FAR": (96, 42, 60), "RED_BOX": (224, 32, 40),
+    "GREEN_PANEL_1": (34, 100, 56), "GREEN_PANEL_2": (48, 126, 62), "GREEN_PANEL_3": (66, 150, 74), "GREEN_PANEL_4": (96, 180, 74), "GREEN_PANEL_5": (136, 204, 92),
+    "GREEN_PANEL_6": (222, 238, 214), "TEA_HILL": (24, 92, 42), "TEA_ROWS": (92, 188, 78), "HILLS_FAR": (58, 66, 96),
     # the lines in a football table (W87): up, the play-offs, down
     "LINE_UP": (40, 200, 90), "LINE_PLAYOFF": (255, 190, 40), "LINE_DOWN": (255, 60, 50), "LINE_EUROPE": (70, 130, 255),
     # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line

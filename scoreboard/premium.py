@@ -54,7 +54,7 @@ FEATURES = [
      "about": "finals, title deciders and derbies feel like big days"},
     {"key": "sixnations", "label": "Six Nations, World Cup and Euros modes", "modules": ["sixnations", "rwc", "cups", "cupscreens", "tournament"],
      "settings": ["sixNations", "worldCup"], "about": "the title race, the permutations, the groups, your team on the map and the bracket"},
-    {"key": "cricket", "label": "Cricket celebrations and the Ashes", "modules": ["cricketart", "cricketpeople", "cricketpast", "cricketshow"], "settings": [],
+    {"key": "cricket", "label": "Cricket celebrations and the Ashes", "modules": ["cricketart", "cricketpeople", "cricketgrounds", "cricketpast", "cricketshow"], "settings": [],
      "about": "wickets, hundreds and sixes over whatever's on, a Test's day over by over, lunch, tea and stumps, the series, and what happened last time"},
     {"key": "raceweek", "label": "F1 race week", "modules": ["raceweek"], "settings": [],
      "about": "from the Monday: a lap of the circuit, past winners, where they started, and your driver's record there"},

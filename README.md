@@ -114,6 +114,8 @@ Premium adds the parts that understand the match:
 - **The walk-out** at kick-off.
 - **Cricket celebrations and Test match pages:** wickets, hundreds and sixes over whatever's on, the day over by over, lunch, tea and
   stumps, and the Ashes. Before a Test, a picture of the ground and what happened there last time.
+- **Last night's darts:** the PDC's results the morning after, with flags, set by set, and the world rankings. It uses your own free key from
+  [Darts API](https://dartsapi.com).
 - **The rain radar** (UK): the last hour of rain crossing a map of where you live, when it reaches you, and the rain at the ground.
 - **More quiet scenes** for evenings with nothing on: a window with your own sky and weather, an aquarium in your team's colours, and
   the northern lights. (The empty ground and the log fire are free, and so is On a call, the light for your study door.)
@@ -199,7 +201,8 @@ Still stuck? Ask in **#help** on the [Discord](https://discord.gg/sXbhstNmtv) an
   [Cricsheet](https://cricsheet.org), made available under the
   [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).
   The Premium rain radar uses the Met Office's radar pictures (British Crown copyright, the Met Office, CC BY-SA 4.0) on a map
-  made from Natural Earth and GeoNames (CC BY 4.0). None of these are official services for this product. If one
+  made from Natural Earth and GeoNames (CC BY 4.0). Premium's darts results come from [Darts API](https://dartsapi.com) with each owner's own
+  key, under its terms. None of these are official services for this product. If one
   changes, that board shows less or skips until it's fixed.
 - Team and competition logos are downloaded from ESPN onto your own Pi when they're first shown.
   They belong to their clubs and competitions and are not part of this package.

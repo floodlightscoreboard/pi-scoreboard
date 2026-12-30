@@ -37,7 +37,7 @@ FIELDS = {".".join(map(str, p)): (kind, extra) for _, fs in settings.SECTIONS fo
 
 # ------------------------------------------------------------------ the levels
 off = {k for k, (kind, e) in FIELDS.items() if kind == "bool" and not e.get("default") and settings.premium_of(k.split("."))
-       and settings.premium_of(k.split(".")) not in ("party", "radar")}          # (the rain radar is for the house, not the match)
+       and settings.premium_of(k.split(".")) not in ("party", "radar", "prodarts")}          # (the rain radar and the darts aren't about your match)
 check("the 41 extras are every Premium match-day switch that starts switched off %s" % (sorted(off ^ set(showlevel.EXTRAS)) or ""),
       off == set(showlevel.EXTRAS) and len(showlevel.EXTRAS) == 41)
 n = {lv: sum(showlevel.wants(lv)[k] for k in showlevel.EXTRAS) for lv in showlevel.NAMES}

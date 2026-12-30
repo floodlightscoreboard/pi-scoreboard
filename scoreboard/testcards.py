@@ -34,8 +34,8 @@ from .design import box, c, text, text_centre, text_right
 from .scenes import Live, Scene, Static
 
 # cards that show a premium feature (the module they need)
-PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs", "t12": "roadto", "t13": "stickers", "t14": "tournament", "t17": "cricketgrounds"}
-CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "t11": "The run-in", "t12": "The Prem final", "t13": "The collection", "t14": "World Cup and Euros", "t15": "Cricket", "t16": "F1", "t17": "Cricket grounds", "panel": "Panel test",
+PREMIUM_CARDS = {"t5": "matchshow", "t6": "livetable", "t7": "occasion", "t8": "almanac", "t9": "rwc", "t10": "playoffs", "t12": "roadto", "t13": "stickers", "t14": "tournament", "t17": "cricketgrounds", "t18": "prodarts"}
+CARDS = {"t1": "Sofa legibility", "t2": "Night colours", "t3": "Bloom", "t4": "Old v new", "t5": "Match day", "t6": "As It Stands", "t7": "Big day", "t8": "Almanac", "t9": "World Cup", "t10": "Playoffs", "t11": "The run-in", "t12": "The Prem final", "t13": "The collection", "t14": "World Cup and Euros", "t15": "Cricket", "t16": "F1", "t17": "Cricket grounds", "t18": "Darts", "panel": "Panel test",
          "qr": "QR code", "n": "Night pairs",
          "na": "Sin-bin timer options", "g": "Glance colours", "v": "Visitor glance test",
          "p": "Photo card (made-up clubs)"}
@@ -861,6 +861,16 @@ def scene(app, card: str, night: bool = False, seconds: float = 60.0) -> Scene:
         design.set_style("floodlight")
         try:
             out = [Static(_title(W, H, "CRICKET GROUNDS", "SAMPLE"), 1.2)] + [Live(lambda t, d=draw: fit(d(t), W, H), secs, step) for draw, secs, step in cricketpast.tour_of_the_grounds()]
+        finally:
+            design.set_style(keep)
+        return _Seq(out)
+    if card == "t18":
+        from . import prodarts
+        from .room import fit
+        keep = design.style()
+        design.set_style("floodlight")
+        try:
+            out = [Static(_title(W, H, "DARTS", "SAMPLE"), 1.2)] + [Live(lambda t, d=draw: fit(d(t), W, H), secs, step) for draw, secs, step in prodarts.sample()]
         finally:
             design.set_style(keep)
         return _Seq(out)

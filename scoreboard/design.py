@@ -306,6 +306,9 @@ IDENTITY = {
     "RINK_ICE": (16, 24, 36), "RINK_RED": (200, 30, 40), "RINK_BLUE": (40, 90, 210), "GOAL_LIGHT": (255, 30, 20),
     "GOAL_LIGHT_OFF": (60, 6, 6), "BROOM_STICK": (170, 110, 50), "BROOM_HEAD": (240, 200, 90),
     "BROOM_TIE": (200, 40, 40), "HOCKEY_FACE": (230, 180, 145), "HOCKEY_PANTS": (36, 36, 44), "SKATE": (190, 200, 215),
+    # last night's darts (W29, the pack's dartnight.py): Alexandra Palace lit up, and the boxes the sets go in
+    "PALACE": (176, 112, 62), "PALACE_TRIM": (222, 154, 92), "PALACE_SHADE": (126, 76, 48), "PALACE_LEAD": (92, 54, 40), "PALACE_LIT": (255, 214, 130),
+    "PALACE_MAST": (196, 120, 110), "PALACE_LIGHT": (255, 40, 40), "DART_SCORE": (54, 56, 72), "DART_SCORE_LOST": (34, 36, 46),
 }
 
 

@@ -69,6 +69,8 @@ FEATURES = [
      "settings": ["profiles", "profileSchedule"], "about": "Match day, Work, Night...; and \"I'm recording the 3pm\""},
     {"key": "radar", "label": "The rain radar", "modules": ["h5lite", "radar", "radarcards"], "settings": ["rainRadar"],
      "about": "the last hour's rain crossing a map of where you live, how long you've got, and the rain at the ground"},
+    {"key": "prodarts", "label": "Last night's darts", "modules": ["prodarts", "dartnight"], "settings": ["proDarts"],
+     "about": "the PDC's results the morning after: flags, set by set, and the world rankings, with your own free key"},
     {"key": "scenes", "label": "More quiet scenes", "modules": ["quietscenes"], "settings": [],
      "about": "a window with your own sky and weather, an aquarium in your team's colours, and the northern lights"},
     {"key": "programme", "label": "The Programme and While You Were Out", "modules": ["programme", "whileout", "walkout"],

@@ -65,6 +65,7 @@ a.ghost,button.ghost{position:relative;min-height:48px;border-radius:10px;border
 .sr .l{flex:1;min-width:0}
 .sr .l b{display:block;font-weight:600;font-size:15px;line-height:1.3}
 .sr .l small{display:block;font-size:13px;color:var(--t3);margin-top:1px}
+.sr .l small.said{color:var(--t1)}.sr .l small.said:empty{display:none}.sr .l a.more{display:inline-block;padding:6px 0;font-size:13px}
 .sr .l .err{display:block;font-size:13px;color:var(--against);margin-top:2px}
 .sr .l .err:empty{display:none}
 .sr.stack{flex-wrap:wrap}.sr.stack .ctl{flex-basis:100%}
@@ -342,13 +343,19 @@ let RP=null;function repaint(){if(RP)RP()}
 /* ---------------- settings ---------------- */
 const DUR=/^\s*\d+(\.\d+)?\s*(ms|s|m|h|d)?\s*$/;
 async function saveField(gid,f,value){mark(gid,'sending');
- try{const j=await post('/api/settings',{path:f.path,value:value});f.value=value;mark(gid,'ok',{restart:!!j.restart});
+ try{const j=await post('/api/settings',{path:f.path,value:value});f.value=value;mark(gid,'ok',{restart:!!j.restart});if(saidFor(f.path))heardSaid();
   if(j.restart)toast('Saved. The board restarts to apply it (about 15 seconds)');sumsSoon();return true}
  catch(e){mark(gid,'failed',{msg:e.message});toast(e.message===FAIL?FAIL:'Not saved: '+e.message,true);return false}}
 function noPack(k){return !!k&&!(D&&D.premium&&D.premium.installed)}
 function ptag(){return el('span',{class:'ptag'},'Premium')}
+/* how a setting that can be right or wrong is getting on: read again for a while after it's changed */
+let SAID=[];const saidFor=p=>SAID.some(x=>x.path.split(',')[0]===p[0]);
+function heardSaid(){for(const s of [2,5,12,30])setTimeout(async()=>{try{const d=await(await fetch('/api/settings')).json();
+ for(const g of d.sections)for(const f of g.fields)if(f.said!==undefined)for(const x of SAID)if(x.path===String(f.path))x.n.textContent=f.said}catch(e){}},s*1000)}
 function field(gid,f){
- const err=el('span',{class:'err'});const lab=el('div',{class:'l'},el('b',{},f.label,noPack(f.premium)?ptag():null),f.help?el('small',{},f.help):null,err);
+ const err=el('span',{class:'err'});const lab=el('div',{class:'l'},el('b',{},f.label,noPack(f.premium)?ptag():null),f.help?el('small',{},f.help):null,
+  f.link?el('a',{class:'more',href:f.link[1],target:'_blank',rel:'noopener noreferrer'},f.link[0]):null,err);
+ if(f.said!==undefined){const n=el('small',{class:'said',role:'status'},f.said);SAID=SAID.filter(x=>x.path!==String(f.path));SAID.push({path:String(f.path),n});lab.append(n)}
  const row=el('div',{class:'sr',id:f.path[0]==='boards'?null:(f.guide||null)});let ctl;
  if(f.kind==='bool'){ctl=el('button',{class:'sw'+(f.value?' on':''),role:'switch','aria-checked':String(!!f.value),'aria-label':f.label,type:'button'});
   ctl.onclick=async()=>{if(ctl.classList.contains('sending'))return;ctl.classList.add('sending');const v=!f.value;const ok=await saveField(gid,f,v);ctl.classList.remove('sending');
@@ -361,7 +368,7 @@ function field(gid,f){
  else if(f.kind==='select'){ctl=el('select',{'aria-label':f.label});for(const [v,t] of f.options){const o=el('option',{value:v},t);if(v===f.value)o.selected=true;ctl.append(o)}
   if(f.options.some(o=>o[1].length>22))row.classList.add('stack');
   ctl.onchange=async()=>{const was=f.value;ctl.classList.add('sending');const ok=await saveField(gid,f,ctl.value);ctl.classList.remove('sending');if(!ok)ctl.value=was;else if(f.onSaved)f.onSaved(ctl.value)}}
- else if(f.hidden){ctl=el('button',{type:'button','aria-label':'Show '+f.label},'Show them');row.classList.add('stack');lab.append(el('small',{},'Hidden, because the links are private. This asks for the code on the board, once.'));
+ else if(f.hidden){ctl=el('button',{type:'button','aria-label':'Show '+f.label},f.kind==='list'?'Show them':'Show it');row.classList.add('stack');lab.append(el('small',{},(f.kind==='list'?'Hidden, because the links are private.':'Hidden, because it\'s private.')+' This asks for the code on the board, once.'));
   ctl.onclick=async()=>{if(await atBoard())location.reload()}}
  else{const num=f.kind==='int'||f.kind==='float';ctl=el('input',{type:num?'number':'text','aria-label':f.label,inputmode:num?'decimal':null,
    step:f.kind==='float'?'0.1':null,min:f.min,max:f.max,placeholder:f.kind==='duration'?'e.g. 50ms, 10s, 2m':(f.kind==='list'?'Separate with commas':null)});

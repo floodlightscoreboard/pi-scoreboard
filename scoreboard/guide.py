@@ -169,6 +169,7 @@ SECTION_HELP: Dict[str, str] = {
     "Celebrations and alerts": "Animations when one of your favourite teams scores or wins; a slim banner over "
                                "whatever is showing when someone scores in other games; and Rival watch.",
     "Match day": "The match-day show around your teams' games: the teams that have a **countdown** board.",
+    "Darts": "The PDC's results the morning after, with your own free key. For a game at home, see Darts on Home, Games.",
     "Around the house": "Weather warnings and floods, the rain radar, On a call, quiet scenes, On this day in sport and Big events "
                         "ahead. Bin night and Quiz night are on Home, and Your calendar is a board.",
     "Smart features": "The Director (airtime follows stakes), big days (finals, derbies, deciders) and the Almanac "
@@ -652,6 +653,13 @@ FIELD_HELP: Dict[str, str] = {
                               "*Northamptonshire*). Blank: every warning for the region.",
     "weatherWarnings.floods": "Environment Agency flood warnings and alerts (England only).",
     "weatherWarnings.floodRadius": "How far from the weather board's place to look for flood warnings.",
+    "proDarts.enabled": "**Last night's darts**: the PDC's results in the morning, between boards. All of it the first time round, then a couple of "
+                        "matches an hour until 18:00. Nothing when there was no darts, during your team's game, or while scores are hidden. It "
+                        "needs a key. See [Last night's darts](#t-prodarts).",
+    "proDarts.key": "Your own key from dartsapi.com, which is free. It's sent to them and nobody else, and it's never in the log or the support info. "
+                    "The line underneath says whether it's working. See [Last night's darts](#t-prodarts).",
+    "proDarts.player": "A surname, or the full name if there are two of them (*Ada Hart*). Their match comes first, set by set, and they're in "
+                       "yellow in the rankings, wherever they are in them.",
     "rainRadar.enabled": "**The rain radar** (UK): the last hour of rain crossing a map of where you live, then how long "
                          "you've got and the next two hours as bars. Between boards every 20 minutes while it's raining or on "
                          "its way; nothing when it's dry. The place is the weather board's. See [The rain radar](#t-radar).",
@@ -1119,6 +1127,39 @@ of rain. Showers that grow and fade on the spot can't be timed, so it only shows
 The radar is the Met Office's: British Crown copyright, the Met Office, used under CC BY-SA 4.0. The rain further ahead at the
 ground is MET Norway's forecast (CC BY 4.0). The map: coast and roads from Natural Earth (public domain), towns from GeoNames (CC BY 4.0).
 """),
+    ("prodarts", "Last night's darts", """
+The PDC's results, the morning after. Setup › Boards and rotation › Darts.
+
+**Setting it up** takes about two minutes. The results come from Darts API (dartsapi.com), and each owner has their own free key:
+
+1. Tap **Get your free key** there (it opens dartsapi.com/free-api-key) and sign in with Google. There's no card to give.
+2. Copy the key from your dashboard there.
+3. Paste it into **Your Darts API key** and switch on **Last night's darts**.
+
+The line under the key says how it's getting on. When it works, the board plays the darts once straight away.
+
+**In the morning,** the first time round:
+
+- **Where it was:** Alexandra Palace and a hill full of fancy dress for the World Championship, or three darts in the treble twenty and which
+  tournament it was.
+- **Up to five matches,** the final first and back from there, each with the players' flags. The sets count up as they were won, with the
+  legs in the corner. The Premier League and others are played in legs, so those count up instead.
+- **One of them set by set:** the legs in every set, whoever won it in orange. A long final goes over two screens.
+- **The world rankings:** the top six and their prize money.
+
+After that it's a couple of matches at a time, once an hour until 18:00.
+
+- **Your player:** put a surname in and their match comes first, set by set. They're in yellow in the rankings, even outside the top six.
+- **What's covered:** the World Championship and the other majors, the Premier League, the World Series, the European Tour and the Players
+  Championships. If there are two in a day, it's the bigger one, and your player's matches from either.
+- **What isn't:** live scores, fixtures, averages and 180s. The free key doesn't have them.
+- **Something missing?** If they don't have the order the sets were won in, you get the final score. The set-by-set page only shows when every
+  set adds up.
+- **Your key:** the board uses a few of its 50 calls a day. It's kept in your settings, so it's in a backup you download. If somebody else gets
+  hold of it, make a new one on your dashboard and the old one stops working.
+
+Darts API is independent, and isn't connected with the PDC. Test card **T18** (Colours page) plays it with made-up players.
+"""),
     ("onthisday", "On this day in sport", """
 Switch on **On this day in sport** in Setup › Boards and rotation › Around the house. Once a day the board reads
 Wikipedia's lists for today's date and picks a sporting moment (*2021 · Verstappen wins in Abu Dhabi to take his first
@@ -1437,7 +1478,7 @@ changing the PIN makes every other device ask again.
 **Without a PIN** anyone on your WiFi can still use the page, but some things ask for **the code on the board**:
 installing a file, going back a version, restoring or downloading a backup, restarting the board or the Pi, unlinking
 Premium, running Setup again, changing how the panel is driven, deleting a recording, seeing your calendars' private
-links, and setting the first PIN. The phone that first set the board up is remembered already. Six digits light up on the panel for two minutes; type them once and that phone or computer is
+links or your darts key, and setting the first PIN. The phone that first set the board up is remembered already. Six digits light up on the panel for two minutes; type them once and that phone or computer is
 remembered for 180 days. It shows you're in the room. *Check for updates* never asks, because it only installs our own
 releases. If the panel can't be read, use `sudo scoreboard update` on the Pi (SSH) instead.
 
@@ -2714,7 +2755,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"radar", "playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"prodarts", "radar", "playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

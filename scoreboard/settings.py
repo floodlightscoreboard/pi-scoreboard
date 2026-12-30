@@ -313,6 +313,15 @@ SECTIONS = [
         (('almanac', 'catchUpDays'), 'Catch up on the last', 'int',
          {'default': 120, 'min': 0, 'max': 400, 'help': "Days of your teams' results to fetch from ESPN, slowly; 0 = only what the board sees"}),
     ]),
+    ('Darts', [
+        (('proDarts', 'enabled'), "Last night's darts", 'bool',
+         {'default': False, 'help': "The PDC's results the morning after: flags, set by set, and the world rankings"}),
+        (('proDarts', 'key'), 'Your Darts API key', 'text',
+         {'help': 'Free, with no card. Sign in there with Google, copy your key and paste it here',
+          'link': ['Get your free key', 'https://dartsapi.com/free-api-key']}),
+        (('proDarts', 'player'), 'Your player', 'text',
+         {'help': 'A surname, e.g. Hart. Their match comes first, and they\'re in yellow in the rankings'}),
+    ]),
     ('Around the house', [
         (('weatherWarnings', 'enabled'), 'Weather warnings and floods', 'bool',
          {'default': False, 'help': 'UK: Met Office warnings and Environment Agency flood warnings near the board'}),
@@ -499,6 +508,7 @@ SECTION_NOTES = {
     "Celebrations and alerts": "Your teams' scores, other games' scores, your rivals' bad news",
     "Match day": "The show around your teams' games",
     "Smart features": "The Director, big days and the Almanac",
+    "Darts": "The PDC's results, the morning after",
     "Ticker, line-ups and TV": "During and before your teams' games",
     "Look": "The style of every board, its lettering and the crests",
     "Calibration": "Colour correction for this panel",
@@ -587,7 +597,7 @@ GROUPS = [
               "with celebrations, the match-day show and the Director's extra time. Switch a feature off for one "
               "team only.", "Rivals get Rival watch and derby days; golfers are picked out on the golf boards."]},
     {"id": "boards", "name": "Boards and rotation", "sections": ["What's shown and how often", "Scores and tables",
-                                                                  "Smart features", "Around the house"], "guide": "sec-what-s-shown-and-how-often",
+                                                                  "Smart features", "Darts", "Around the house"], "guide": "sec-what-s-shown-and-how-often",
      "help": ["Smart rotation skips leagues with nothing on. The weather board comes in only when it matters: the "
               "clock shows the weather, the full board for rain, wind, frost or heat.",
               "Your boards are listed in the order they come round. Open one for its own options; add, copy, move "
@@ -864,6 +874,7 @@ PREMIUM_PATHS = {
     "matchDay.whileYouSlept": "slept", "matchDay.deadlineDay": "deadline",
     "matchDay.whenYouWatch": "yourgames", "matchDay.iWasThere": "yourgames", "matchDay.seasonChart": "seasonchart",
     "matchDay.roadToFinal": "premfinal", "matchDay.championsReel": "almanac", "rainRadar": "radar",
+    "proDarts": "prodarts",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 
@@ -889,7 +900,7 @@ def _field(path: Sequence, label: str, kind: str, extra: dict, value: Any, guide
         out["premium"] = premium_of(path)
     if eff and not extra.get("help"):
         out["help"] = eff
-    for k in ("options", "help", "min", "max", "seg"):
+    for k in ("options", "help", "min", "max", "seg", "link"):
         if k in extra:
             out[k] = extra[k]
     return out
@@ -917,6 +928,10 @@ def describe(cfg: dict, live: Optional[dict] = None) -> dict:
                          "note": SECTION_NOTES.get(title, ""), "fields": [
             _field(p, label, kind, extra, yamledit.get_value(cfg, p), guide.setting_anchor(p), effect(p, extra))
             for p, label, kind, extra in fields]})
+        for f in sections[-1]["fields"]:                     # how it's going, for a setting that can be right or wrong
+            said = ((live or {}).get("said") or {}).get(".".join(str(p) for p in f["path"]))
+            if said is not None:
+                f["said"] = said
     defaults = cfg.get("sportsDefaults") or {}
     boards = []
     for i, b in enumerate(cfg.get("boards") or []):
@@ -949,16 +964,16 @@ def describe(cfg: dict, live: Optional[dict] = None) -> dict:
 
 # Settings whose values are secrets: a device the board doesn't know sees that they're there, not what they are,
 # and can't change them (panelcode.py).
-NEEDS_CODE = ("calendars",)
+NEEDS_CODE = ("calendars", "key")
 
 
 def hide_private(d: dict) -> dict:
-    """describe()'s answer for a device that hasn't typed the code or the PIN: no private calendar links."""
-    for b in d["boards"]:
+    """describe()'s answer for a device that hasn't typed the code or the PIN: no private calendar links, and nobody's key."""
+    for b in d["boards"] + d["sections"]:
         for f in b["fields"]:
             if f["path"][-1] in NEEDS_CODE:
                 f["hidden"] = len(f["value"]) if isinstance(f["value"], list) else int(bool(f["value"]))
-                f["value"] = []
+                f["value"] = [] if f["kind"] == "list" else ""
     return d
 
 

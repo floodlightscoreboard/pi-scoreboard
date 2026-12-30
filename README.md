@@ -195,7 +195,9 @@ Still stuck? Ask in **#help** on the [Discord](https://discord.gg/sXbhstNmtv) an
   League data from the FPL website. F1 session times, grids, results and standings: Data
   provided by [jolpica-f1 API](https://github.com/jolpica/jolpica-f1). F1 tyre data from [OpenF1](https://openf1.org).
   Both are for non-commercial use. The outlines of the F1 circuits, and the history in Premium's race week, are from
-  [F1DB](https://github.com/f1db/f1db) (CC BY 4.0), shortened and resampled.
+  [F1DB](https://github.com/f1db/f1db) (CC BY 4.0), shortened and resampled. Premium's cricket history contains information from
+  [Cricsheet](https://cricsheet.org), made available under the
+  [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).
   The Premium rain radar uses the Met Office's radar pictures (British Crown copyright, the Met Office, CC BY-SA 4.0) on a map
   made from Natural Earth and GeoNames (CC BY 4.0). None of these are official services for this product. If one
   changes, that board shows less or skips until it's fixed.

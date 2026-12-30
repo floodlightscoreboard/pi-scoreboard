@@ -978,6 +978,9 @@ BOARD_HELP: Dict[str, str] = {
     "cricket:boundaries": "Premium: a short one for each of your team's fours and sixes, in T20s and the Hundred only.",
     "cricket:matchPages": "Premium: how the series stands, the day over by over, lunch, tea, stumps and rain. See "
                           "[Cricket and the Ashes](#t-cricket).",
+    "cricket:history": "Premium: the day before a Test, and each morning until play starts, what's happened at the ground: the last time these two "
+                       "met there, your side's last four results, the best innings anybody's played for you, and a player close to a landmark. All of "
+                       "it once an hour, a page at a time in between. While they're playing, a landmark comes round once it's nearly there.",
     "cricket:pageDelay": "How long the live scores stay up. What's needed in a chase stays for a bit less.",
     "fights:daysAhead": "How many days before fight night the card starts showing (5: from the Monday of fight "
                         "week for a Saturday card). Outside that the board isn't shown and asks ESPN only twice an "
@@ -1614,6 +1617,18 @@ Premium parts.
 - **The last innings:** the runs one side needs and the wickets the other does.
 - **The series** (Tests): how it stands, with a flag for each match won and a dash for a draw.
 
+**Before a Test,** from the day before and each morning until play starts:
+
+- **Last time here:** the last time these two met at the ground, or your side's last Test there against anybody.
+- **On the old tin plates:** your side's last four results there.
+- **The best innings** anybody's played for your side there since 2001, ball by ball. Gold is a six, green a four.
+- **A landmark in reach:** a thousand runs, fifty wickets, or the most anybody's ever made. While they're playing, it comes round again
+  once it's nearly there.
+
+All of it comes round once an hour, and a page at a time in between. *What happened last time* in the board's settings turns it off. The
+men's Tests go back to 2001, so it never says "ever" about a ground. A player's total is only shown when the board knows it hasn't
+missed a match: it needs to have been on since about when the update came out, or the tour to have been under way by then.
+
 **The Ashes** (England v Australia) has its own name on the series page, and *ASHES WON* or *ASHES RETAINED* over the flag on the day
 it's settled. The women's is played for points over three kinds of match: four for the Test and two for each of the others, and more
 than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
@@ -1623,6 +1638,8 @@ than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
 - **How quick it is** depends on ESPN. The score comes 15 to 40 seconds after the ball, and who's batting, bowling or out up to
   half a minute after that. A wicket waits for the name, so the total never gives it away before the celebration.
 - **TV Sync** takes that into account, and only holds cricket back when your TV is further behind.
+
+The past comes from Cricsheet (cricsheet.org), under the Open Data Commons Attribution License.
 
 Test card **T15** (Colours page) shows it all with made-up players.
 """),

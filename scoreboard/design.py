@@ -281,6 +281,14 @@ IDENTITY = {
     "BREAD": (250, 228, 178), "SUNSET_TOP": (26, 16, 44), "SUNSET_LOW": (150, 62, 30), "SUN_LOW": (255, 150, 50), "SILHOUETTE": (22, 16, 14),
     "RAIN_SKY_TOP": (8, 10, 18), "RAIN_SKY_LOW": (22, 28, 44), "COVERS": (60, 104, 190), "COVERS_SEAM": (120, 160, 230), "SERIES_PIP": (70, 70, 76),
     "WICKET_GONE": (150, 40, 44), "WICKET_LEFT": (70, 130, 255), "HUNDRED_RAY": (26, 18, 0),
+    # ...and what happened last time (the pack's cricketpast.py): Cape Town under Table Mountain, a pavilion anywhere else, tin plates
+    "DUSK_TOP": (26, 34, 92), "DUSK_LOW": (255, 142, 70), "ROCK": (52, 44, 84), "ROCK_LIT": (74, 58, 98), "ROCK_DARK": (40, 34, 70), "ROCK_SIDE": (66, 52, 92),
+    "TABLECLOTH": (250, 214, 200), "BUSH": (18, 40, 30), "TERRACE": (70, 62, 80), "GRASS_1": (28, 104, 42), "GRASS_2": (34, 122, 48), "SPOT_CROWD_1": (220, 200, 180),
+    "SPOT_CROWD_2": (210, 70, 60), "SPOT_CROWD_3": (80, 120, 210), "SPOT_CROWD_4": (236, 190, 70), "SPOT_CROWD_5": (120, 90, 80),
+    "PAVILION": (226, 206, 190), "PAVILION_SHADE": (150, 124, 128), "PAVILION_ROOF": (140, 50, 48), "PAVILION_ROOF_DARK": (92, 34, 44), "PAVILION_DARK": (44, 34, 52),
+    "PAVILION_GLASS": (255, 206, 120), "TREE": (24, 46, 38), "TREE_LIT": (44, 70, 46),
+    "PLATE_BOARD": (14, 40, 26), "PLATE": (20, 20, 22), "PLATE_EDGE": (92, 94, 98), "PLATE_HOOK": (150, 150, 150), "PLATE_WON": (40, 200, 96), "PLATE_LOST": (235, 58, 54),
+    "PLATE_DREW": (150, 180, 240), "KNOCK_FOUR": (60, 200, 110), "KNOCK_LOW": (84, 90, 110), "BAR_EMPTY": (44, 46, 54), "RECORD_RAY": (20, 14, 4),
     # the lines in a football table (W87): up, the play-offs, down
     "LINE_UP": (40, 200, 90), "LINE_PLAYOFF": (255, 190, 40), "LINE_DOWN": (255, 60, 50), "LINE_EUROPE": (70, 130, 255),
     # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line

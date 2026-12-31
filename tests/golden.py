@@ -36,10 +36,10 @@ PACK = premium.installed()
 GOLD = os.path.join(PACK_TESTS if PACK else HERE, "golden")
 STYLES = ("floodlight", "classic")
 FREE_DEMOS = ["redesign_demo", "demo", "matchday_demo", "sixnations_demo", "golf_demo", "extras_demo", "live_demo",
-              "fpl_demo", "celebrate_demo", "us_demo", "round1_demo", "room_demo", "cricket_demo", "evening_demo"]
+              "fpl_demo", "celebrate_demo", "us_demo", "round1_demo", "room_demo", "cricket_demo", "evening_demo", "f1_demo"]
 PACK_DEMOS = ["programme_demo", "whileout_demo", "group_a_demo", "group_b_demo", "group_c_demo"]
-ARC = ["arc_demo", "cups_demo", "cricketshow_demo", "evening_pack_demo"]   # the match-day arc (release 2), the World Cup and Euros, cricket, the
-# rain radar and quiet scenes: 128x32 only, so not in SIZED below
+ARC = ["arc_demo", "cups_demo", "cricketshow_demo", "evening_pack_demo", "raceweek_demo", "cricketpast_demo", "dartnight_demo"]   # the match-day arc (release 2), the World Cup and Euros,
+# cricket, the rain radar, quiet scenes, race week, cricket's past and last night's darts: 128x32 only, so not in SIZED below
 OURS = ["wifi_demo"]               # nothing in them the pack could change: only checked in the board's own set
 DEMOS = (FREE_DEMOS[:9] + PACK_DEMOS + ARC + FREE_DEMOS[9:]) if PACK else FREE_DEMOS + OURS
 SKIP = {"sheet.png"}

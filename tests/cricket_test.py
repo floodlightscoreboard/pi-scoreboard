@@ -144,6 +144,15 @@ for lg, page in (D.county(), D.t20(), D.match(day=2, innings=[eng, aus], notes=N
     check("%s reads the same trimmed" % a.title, a == b)
 
 
+# ---------------------------------------------------------------- everybody's runs and wickets, for the pack
+card2 = D.match(innings=[dict(eng, side=0)])[1]
+person_ = lambda n, runs, wkts, on=False: {"active": on, "activeName": "striker" if on else "player", "athlete": {"battingName": n, "lastName": n.split()[-1], "links": [1]},       # noqa: E731
+                                       "linescores": [{"period": 1, "linescores": [D._stats(runs=str(runs))]}, {"period": 2, "linescores": [D._stats(wickets=str(wkts))]}, {"period": 3, "linescores": [D._stats(runs="7")]}]}
+card2["rosters"] = [{"team": {"id": "1"}, "roster": [person_("JE Cole", 46, 0, True), person_("AB Hart", 0, 3)]}, {"team": {"id": "2"}, "roster": [person_("X Ward", 5, 1)]}, {"team": {"id": "99"}, "roster": [person_("Z Nobody", 5, 1)]}]
+tally2 = {"JE Cole": (0, 53, 0), "AB Hart": (0, 7, 3), "X Ward": (1, 12, 1)}
+check("each player's runs and wickets in the match", K._tally(card2, ["1", "2"]) == tally2, K._tally(card2, ["1", "2"]))
+check("...and the same trimmed", K._tally(slim.answer(K.PAGE % "1" + "?event=1", copy.deepcopy(card2)), ["1", "2"]) == tally2)
+
 # ---------------------------------------------------------------- the board, with a pretend ESPN
 class Feed:
     """What ESPN says now; `asked` is every address it was asked for."""

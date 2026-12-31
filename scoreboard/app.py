@@ -84,6 +84,7 @@ class Context:
         self.breaking = make("breaking", "Breaking", self, os.path.join(self.data_dir, "breaking.json"))   # W160
         self.yearly = make("wrapped", "Wrapped", self)         # your year in sport (W91)
         self.slept = make("slept", "Slept", self, self.data_dir)            # while you slept (W80)
+        self.prodarts = make("prodarts", "ProDarts", self, self.data_dir)   # last night's darts (W29)
         self.deadline = make("deadline", "DeadlineDay", self, self.data_dir)    # deadline day (W39)
         self.seen = make("seen", "Seen", self, self.data_dir)               # how you saw each game (W25, W26)
         self.yours = make("yourseason", "YourSeason", self)                 # when those and the season chart play (W22)
@@ -469,6 +470,8 @@ class App:
             self.ctx.radar = mod.Radar(self.ctx) if mod is not None else None                 # the rain radar (W119)
         if self.ctx.radar is not None:
             self.ctx.radar.configure(self.cfg.get("rainRadar"), self.cfg)
+        if getattr(self.ctx, "prodarts", None) is not None:
+            self.ctx.prodarts.configure(self.cfg.get("proDarts"))                    # last night's darts (W29)
         if getattr(self, "quiet", None) is None:
             from .quiet import QuietScenes
             self.quiet = QuietScenes(self, os.path.join(self.ctx.data_dir, "quiet.json"))    # quiet scenes (W50)
@@ -1543,7 +1546,7 @@ class App:
         return True
 
     # ------------------------------------------------------------- one scheduler (audit guardrail)
-    BETWEEN = ("champions", "breaking", "deadline", "warnings", "radar", "through", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "typed", "morning", "yours", "sweep", "guests", "programme", "almanac", "paused", "halftime", "quiet")
+    BETWEEN = ("champions", "breaking", "deadline", "warnings", "radar", "through", "cupdraw", "bins", "ident", "onthisday", "bigevents", "reel", "yearly", "slept", "prodarts", "typed", "morning", "yours", "sweep", "guests", "programme", "almanac", "paused", "halftime", "quiet")
 
     def _between(self, just_shown: str = "") -> Optional[str]:
         """What goes on between two boards: at most one extra, chosen in one place.
@@ -2506,6 +2509,26 @@ class App:
         self.play(scenes, transition=True, why=("radar", "rain radar", "radar", r.info().get("say", "")))
         return True
 
+    # ---- last night's darts (W29, the pack's prodarts.py)
+    def _prodarts_due(self) -> bool:
+        d = getattr(self.ctx, "prodarts", None)
+        return d is not None and d.enabled and self.display.width >= 128 and self.screen_on() and self._period() != "ember" \
+            and self.ctx.profiles.current() != "night" and not self.ctx.spoiler() and d.due() and not self._own_live()
+
+    def _prodarts_spot(self) -> bool:
+        if self.wake.is_set() or not self._prodarts_due():
+            return False
+        try:
+            scenes = self.ctx.prodarts.scenes()
+        except Exception as e:
+            fault(log, "last night's darts", e)
+            return False
+        if not scenes:
+            return False
+        self.current = "last night's darts"
+        self.play(scenes, transition=True, why=("prodarts", "last night's darts", "prodarts", self.ctx.prodarts.info().get("say", "")))
+        return True
+
     # ---- quiet scenes (W50, quiet.py)
     def _quiet_fits(self) -> bool:
         return self.display.width >= 128 and self.screen_on() and self._period() != "ember" and self.ctx.profiles.current() != "night"
@@ -3226,7 +3249,7 @@ class App:
                     getattr(self.ctx, name).tick()
                 except Exception as e:
                     fault(log, name, e)
-            for name, what in (("rain radar", getattr(self.ctx, "radar", None)), ("quiet scenes", getattr(self, "quiet", None))):
+            for name, what in (("rain radar", getattr(self.ctx, "radar", None)), ("last night's darts", getattr(self.ctx, "prodarts", None)), ("quiet scenes", getattr(self, "quiet", None))):
                 if what is not None:
                     try:
                         what.tick()                          # (W119 and W50)

@@ -25,7 +25,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
 import requests  # noqa: E402
-from scoreboard import f1weekend, guide, net  # noqa: E402
+from scoreboard import f1story, f1weekend, guide, net  # noqa: E402
 
 logging.disable(logging.CRITICAL)
 good = True
@@ -58,12 +58,27 @@ QUALI, RACE = at(6, 18, 0), at(7, 17, 0)
 z = lambda t: {"date": t.astimezone(timezone.utc).strftime("%Y-%m-%d"), "time": t.astimezone(timezone.utc).strftime("%H:%M:%SZ")}      # noqa: E731
 GP = dict(z(RACE), season="2027", round="19", raceName="Sao Paulo Grand Prix", FirstPractice=z(at(5, 14, 30)), Qualifying=z(QUALI))
 IN = {"quali": QUALI + timedelta(minutes=95), "results": RACE + timedelta(hours=3), "tables": RACE + timedelta(hours=5)}
-cars = [{"number": str(n), "position": str(n), "points": "1", "laps": "71", "status": "Finished", "Driver": {"code": "D%02d" % n, "familyName": "Driver%d" % n},
+cars = [{"number": str(n), "position": str(n), "positionText": str(n), "grid": str(n), "points": "1", "laps": "71", "status": "Finished",
+         "Driver": {"code": "D%02d" % n, "familyName": "Driver%d" % n, "driverId": "d%d" % n},
          "Constructor": {"name": "Ferrari"}, "Constructors": [{"name": "Ferrari"}]} for n in range(1, 23)]
-ASKED, OPEN, DOWN = [], [], [False]
+ASKED, OPEN, DOWN, PAGES = [], [], [False], []
 STINTS_IN = RACE + timedelta(hours=3, minutes=20)
 earlier = {"session_key": 11300, "date_start": at(7, 17, 0).astimezone(timezone.utc).replace(month=10).isoformat()}
 this_one = {"session_key": 11400, "date_start": RACE.astimezone(timezone.utc).isoformat()}
+
+
+TIMES = [(lap, n) for lap in range(1, 72) for n in range(1, 23)]                  # everybody's place on every lap: 1,562 rows
+PART = [None]                                                         # how many of them are in yet, when it's only some
+
+
+def lap_page(params):
+    """A page of the laps, the way Jolpica cuts them: by the row, so a lap can be split between two."""
+    off, size = int((params or {}).get("offset", 0)), min(100, int((params or {}).get("limit", 30)))
+    rows = TIMES[:PART[0]] if NOW[0] >= IN["results"] else []
+    out = {}
+    for lap, n in rows[off:off + size]:
+        out.setdefault(lap, []).append({"driverId": "d%d" % n, "position": str(n), "time": "1:12.000"})
+    return {"total": str(len(rows)), "RaceTable": {"Races": [dict(GP, Laps=[{"number": str(k), "Timings": v} for k, v in out.items()])] if out else []}}
 
 
 def answer(url, params=None, headers=None, timeout=None, **k):
@@ -90,6 +105,11 @@ def answer(url, params=None, headers=None, timeout=None, **k):
         d = {"RaceTable": {"Races": [dict(GP, QualifyingResults=cars)] if t >= IN["quali"] else []}}
     elif url.endswith("results.json"):
         d = {"RaceTable": {"Races": [dict(GP, Results=cars)] if t >= IN["results"] else []}}
+    elif url.endswith("laps.json"):
+        PAGES.append((t, int((params or {}).get("offset", 0))))
+        d = lap_page(params)
+    elif url.endswith("pitstops.json"):
+        d = {"RaceTable": {"Races": [dict(GP, PitStops=[{"driverId": "d3", "lap": "20", "stop": "1"}])] if t >= IN["results"] else []}}
     else:
         what = "DriverStandings" if "driver" in url else "ConstructorStandings"
         d = {"StandingsTable": {"StandingsLists": [{"round": round_, what: cars if "driver" in url else [{"points": "1", "Constructor": {"name": "Ferrari"}}] * 5}]}}
@@ -114,7 +134,7 @@ while NOW[0] < at(10, 0, 0):
         race = wk.weekend()
         if race:
             for what, got in (("grid", len(wk.grid(race))), ("results", len(wk.results(race))), ("standings", len(wk.standings(race)[0])),
-                              ("tyres", len(wk.stints(race)))):
+                              ("tyres", len(wk.stints(race))), ("story", wk.memo.get("story") is not None)):
                 if got and what not in shown:
                     shown[what] = NOW[0]
     if NOW[0] == at(7, 12, 0):
@@ -125,7 +145,12 @@ by = collections.Counter(p for _, p, _ in ASKED)
 last = {p: max(t for t, q, _ in ASKED if q == p) for p in by}
 q, res, drv = "/current/19/qualifying.json", "/current/19/results.json", "/current/driverStandings.json"
 print("     asked %d times: %s" % (len(ASKED), dict(by)))
-check("a race weekend, a week of turns every five minutes: %d requests" % len(ASKED), len(ASKED) <= 40)
+laps, pits = "/current/19/laps.json", "/current/19/pitstops.json"
+check("a race weekend, a week of turns every five minutes: %d requests, and the laps" % (len(ASKED) - by[laps]), len(ASKED) - by[laps] <= 42)
+check("...every lap of the race: %d pages, each asked for once" % by[laps], sorted(off for _, off in PAGES) == list(range(0, 1562, 100)))
+burst = max(collections.Counter(t for t, _ in PAGES).values())
+check("...three at a time at most (%d)" % burst, burst <= 3)
+check("...so how it was won is on the board half an hour after the results are", shown["results"] <= shown["story"] <= shown["results"] + timedelta(minutes=35))
 check("the calendar twice a day at most (%d in 7 days)" % by["/current/races.json"], by["/current/races.json"] <= 14)
 check("the grid is on the board within ten minutes of being out", IN["quali"] <= shown["grid"] <= IN["quali"] + timedelta(minutes=15))
 check("the results within the hour", IN["results"] <= shown["results"] <= IN["results"] + timedelta(minutes=65))
@@ -158,6 +183,19 @@ NOW[0] = QUALI + timedelta(hours=2)
 wk = board(tempfile.mkdtemp())
 check("...and with nothing kept, no card and no fuss", wk.scenes() == [])
 DOWN[0] = False
+
+# ------------------------------------------------------------------ a race that's only part way in
+PART[0], NOW[0] = 700, RACE + timedelta(hours=4)
+wk = board(tempfile.mkdtemp())
+for _ in range(12):
+    wk.scenes()
+check("half the laps in: no story yet, and nothing made of half a race", wk.story(wk.weekend()) is None)
+PART[0] = None
+for _ in range(50):
+    NOW[0] += timedelta(minutes=5)
+    wk.scenes()
+got = wk.story(wk.weekend())
+check("...and once the rest is, the whole of it", got is not None and got.laps == 71 and got.winner.code == "D01")
 
 # ------------------------------------------------------------------ the credit
 CREDIT = "Data provided by jolpica-f1 API"

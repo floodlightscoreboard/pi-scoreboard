@@ -60,7 +60,7 @@ class Pi:
 
     def __init__(self, air=None, known=None):
         self.air, self.known = dict(air or {}), dict(known or {})
-        self.on, self.hot, self.log, self.slow = "", None, [], False
+        self.on, self.hot, self.log, self.slow, self.curt = "", None, [], False, False
 
     def try_known(self):
         """What the system does by itself while the hotspot's off."""
@@ -88,7 +88,7 @@ class Pi:
         if ssid not in self.air:
             raise wifi_os.WifiError("gone")
         if self.air[ssid] != (self.known.get(ssid) if password is None else password):
-            raise wifi_os.WifiError("password")
+            raise wifi_os.WifiError("refused" if self.curt else "password")
         self.known[ssid] = self.air[ssid]
         self.on = ssid
         return "192.168.1.57"
@@ -286,6 +286,32 @@ check("one it knows is there but won't have it: it's given a minute and a half",
 w.run(60)
 check("...then the hotspot, so the new password can be typed", w.w.phase == "hotspot")
 check("...where it says it's a network the board knows", w.w.portal_info()["networks"][0]["saved"])
+pi.curt = True
+for typed, what in ((None, "the password it has"), ("not this either", "one typed on the phone")):
+    w.w.heard_phone()
+    w.w.join("Home Hub", typed)
+    w.run(16)
+    got = w.w.portal_info()
+    check("...turned away with %s, and not told why: the panel and the phone say to check it" % what, w.w.phase == "hotspot"
+          and (got["why"], got["target"]) == ("refused", "Home Hub") and wificard.PROBLEMS[got["why"]] == ("COULDN'T JOIN", "CHECK THE PASSWORD"))
+w.w.heard_phone()
+w.w.join("Home Hub", HOME["Home Hub"])
+w.run(4)
+check("...the new one: CONNECTED", w.w.phase == "connected" and pi.known["Home Hub"] == HOME["Home Hub"])
+
+
+class Curt(Pi):
+    """Turns everybody away, password or not."""
+    def join(self, ssid, password, hidden, security):
+        raise wifi_os.WifiError("refused")
+
+
+w = World(Curt({"Coffee": ""}, {}))
+w.run(60)
+w.w.heard_phone()
+w.w.join("Coffee", "")
+w.run(5)
+check("...one with no password isn't told to check it", w.w.state()["why"] == "failed")
 w = World(Pi({"Tom's Wi-Fi": "x" * 8}, HOME))
 w.w.configure(hotspot=False)
 w.run(1000)
@@ -378,7 +404,7 @@ class Supplicant(threading.Thread):
         super().__init__(daemon=True)
         self.s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
         self.s.bind(path)
-        self.air, self.nets, self.file, self.n, self.heard, self.ears, self.now = air, {}, {}, 0, [], set(), None
+        self.air, self.nets, self.file, self.n, self.heard, self.ears, self.now, self.curt = air, {}, {}, 0, [], set(), None, set()
 
     def run(self):
         while True:
@@ -431,6 +457,8 @@ class Supplicant(threading.Thread):
                 self.now = a[1]
             elif name not in self.air:
                 say = "CTRL-EVENT-NETWORK-NOT-FOUND "
+            elif name in self.curt:
+                say = "CTRL-EVENT-ASSOC-REJECT bssid=02:00:00:00:00:01 status_code=16"
             elif self.air[name] and n.get("psk") != wifi_os.psk(self.air[name], name.encode()):
                 say = 'CTRL-EVENT-SSID-TEMP-DISABLED id=%s ssid="x" auth_failures=1 duration=10 reason=WRONG_KEY' % a[1]
             else:
@@ -468,6 +496,16 @@ check("...it hears what's there: %s" % got, [n["ssid"] for n in got] == ["Tom’
 check("...a wrong password is known for what it is", raises(wifi_os.WifiError, be.join, "Tom’s Wi-Fi", "not the password") == "password")
 check("...and nothing is left of it", be.saved() == ["Home Hub"])
 check("...one that isn't there", raises(wifi_os.WifiError, be.join, "Elsewhere", "12345678") == "gone")
+wait, sup.curt = be._wait_joined, {"Tom’s Wi-Fi"}
+be._wait_joined = lambda c, n: wait(c, n, 0.5)
+try:
+    be.join("Tom’s Wi-Fi", "blue-otter-41")
+    told = None
+except wifi_os.WifiError as e:
+    told = (e.why, str(e))
+check("...one that turns it away without saying why, with the number for the log: %s" % (told,), told == ("refused", "it was turned away, status 16")
+      and be.saved() == ["Home Hub"])
+be._wait_joined, sup.curt = wait, set()
 check("...the right one", be.join("Tom’s Wi-Fi", "blue-otter-41") == "192.168.1.57" and sorted(be.saved()) == ["Home Hub", "Tom’s Wi-Fi"])
 check("...saved, with none of the others switched off", len(sup.file) == 2 and not any(n.get("off") for n in sup.file.values()))
 be.join("Tom’s Wi-Fi", "blue-otter-41")
@@ -542,6 +580,7 @@ check("...kept in a file only root can read, as a key and not the password, whic
 for said, why in (("Error: Connection activation failed: (7) Secrets were required, but not provided.", "password"),
                   ("Error: Connection activation failed: (53) The Wi-Fi network could not be found", "gone"),
                   ("Error: Connection activation failed: (5) IP configuration could not be reserved (no available address, timeout, etc.)", "address"),
+                  ("Error: Connection activation failed: (11) The supplicant took too long to authenticate", "refused"),
                   ("Error: Connection activation failed: Something else", "failed")):
     nm.up = (4, said)
     check("...%s: %s, and the one that was saved is still there" % (why, said[37:70]), why_(be.join, "Tom's: 5G", "12345678") == why

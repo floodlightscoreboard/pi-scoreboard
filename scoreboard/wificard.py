@@ -61,6 +61,7 @@ PROBLEMS = {
     "gone": ("CAN'T SEE IT", "MOVE CLOSER, OR PICK ANOTHER"),
     "address": ("NO ANSWER", "THE ROUTER GAVE NO ADDRESS"),
     "failed": ("COULDN'T JOIN", "TRY AGAIN ON YOUR PHONE"),
+    "refused": ("COULDN'T JOIN", "CHECK THE PASSWORD"),
 }
 
 

@@ -908,6 +908,9 @@ def serve(app, port: int):
                         "tvsync": app.ctx.tvsync.info(), "pin": pinmod.enabled(cfg),
                         "phones": app.ctx.whileout.info().get("phones") if app.ctx.whileout else [],
                         "premium": premium.info(), "samples": showme.keys(app)}
+                darts = getattr(app.ctx, "prodarts", None)
+                if darts is not None:
+                    live["said"] = {"proDarts.key": darts.info().get("say", "")}
                 out = settings.describe(cfg, live)
                 self._json(200, out if self._known() else settings.hide_private(out))
             elif path == "/api/search":
@@ -1473,7 +1476,7 @@ def serve(app, port: int):
             if not isinstance(path, list) or not path:
                 raise ValueError("no setting given")
             if path[-1] in settings.NEEDS_CODE and not handler._known():
-                return handler._here("Changing your calendars", body_read=True)
+                return handler._here("Changing your key" if path[-1] == "key" else "Changing your calendars", body_read=True)
             from .display import RESTART_KEYS
             wiring = len(path) == 2 and path[0] == "display" and path[1] in RESTART_KEYS
             if wiring and not handler._known():            # wrong ones blank the panel

@@ -199,6 +199,7 @@ class Batter:
     balls: int = 0
     pos: int = 0
     facing: bool = False
+    full: str = ""               # JE Root, as a scorecard has it
 
 
 @dataclass
@@ -250,6 +251,7 @@ class Match:
     notes: List[Tuple[int, str]] = field(default_factory=list)         # (day, "Lunch: England - 106/4 in 29.0 overs")
     hours: str = ""
     full: bool = False           # read from the match's own page
+    tally: Dict[str, Tuple[int, int, int]] = field(default_factory=dict)      # JE Root -> which side, his runs and wickets in this match
 
     # -------------------------------------------------------------- how it stands
     @property
@@ -529,9 +531,9 @@ def from_list(lg: dict, ev: dict) -> Optional[Match]:
         return None
     full, state = _d(ev.get("fullStatus")), _s(ev.get("status"))
     kind = _d(full.get("type"))
-    tour = _s(lg.get("name"))
+    tour, place = _s(lg.get("name")), [x.strip() for x in _s(ev.get("location")).split(",")]
     m = Match(str(ev["id"]), str(lg.get("id") or ""), tour, _title(ev.get("title")), form_of(_d(ev.get("class")), _s(ev.get("eventType")), tour),
-              plain(_s(ev.get("location")).split(",")[0]), "", when(ev.get("date")), _state(kind, state))
+              plain(place[0]), plain(place[-1]) if len(place) > 1 else "", when(ev.get("date")), _state(kind, state))
     m.bpo = 5 if m.form == "hundred" else 6
     m.word = word_for(kind.get("description") or ev.get("summary"), m.state)
     m.say = _s(full.get("longSummary")) or _s(full.get("summary"))
@@ -687,6 +689,7 @@ def from_page(data: dict, light: Match) -> Optional[Match]:
     if m.innings and m.limit:
         m.left = max(0, m.limit - (m.now.balls or _balls(m.now.overs, m.bpo)))
     _at_the_crease(data, m)
+    m.tally = _tally(data, [s.id for s in m.sides])
     if m.form == "odi" and m.limit == 100:
         m.form = "hundred"
     return m
@@ -704,12 +707,34 @@ def _at_the_crease(data: dict, m: Match) -> None:
                 continue
             stats = _stats(p, n)
             if "striker" in role:
-                m.batters.append(Batter(_name(p), _i(stats.get("runs")), _i(stats.get("ballsFaced")), _i(stats.get("battingPosition")), role == "striker"))
+                m.batters.append(Batter(_name(p), _i(stats.get("runs")), _i(stats.get("ballsFaced")), _i(stats.get("battingPosition")), role == "striker", _on_card(p)))
             elif role == "current bowler":
                 m.bowler, m.figures = _name(p), "%d-%d" % (_i(stats.get("wickets")), _i(stats.get("conceded")))
     m.batters.sort(key=lambda b: (b.pos or 99, b.name))
     if m.balls and not m.bowler:
         m.bowler = m.balls[-1].bowler
+
+
+def _on_card(p: dict) -> str:
+    a = _d(_d(p).get("athlete"))
+    return _s(a.get("battingName")) or _s(a.get("displayName"))
+
+
+def _tally(data: dict, sides: Sequence[str]) -> Dict[str, Tuple[int, int, int]]:
+    """Everybody in the match: which side, and the runs and wickets they've made and taken in it so far."""
+    out = {}
+    for r in _l(data.get("rosters")):
+        tid = str(_d(_d(r).get("team")).get("id") or "")
+        if tid not in sides:
+            continue
+        for p in _l(_d(r).get("roster")):
+            runs = wkts = 0
+            for a in _l(_d(p).get("linescores")):
+                got = _stats(p, _i(_d(a).get("period")))
+                runs, wkts = runs + _i(got.get("runs")), wkts + _i(got.get("wickets"))
+            if _on_card(p):
+                out[_on_card(p)] = (list(sides).index(tid), runs, wkts)
+    return out
 
 
 def _stats(p: dict, innings: int) -> dict:
@@ -737,6 +762,8 @@ def from_tour(lg_id: str, data: dict) -> List[Match]:
         cls = _d(comp.get("class"))
         m = Match(str(ev.get("id") or ""), lg_id, tour, _title(comp.get("description")), form_of(cls, _s(cls.get("eventType")), tour), start=when(ev.get("date")),
                   state=_state(kind, _s(kind.get("state"))))
+        venue = _d(comp.get("venue"))
+        m.venue, m.city = plain(_s(venue.get("fullName")).split(",")[0]), plain(_d(venue.get("address")).get("city"))
         m.bpo = 5 if m.form == "hundred" else 6
         m.say, m.word = _s(st.get("summary")), word_for(kind.get("description"), m.state)
         for i, c in enumerate(cs):
@@ -827,10 +854,11 @@ class Cricket:
         d = statefile.dict_of(statefile.read(self.file))
         self.ended: Dict[str, float] = {str(k): _f(v) for k, v in _d(d.get("ended")).items()}
         self.tours: Dict[str, dict] = {str(k): v for k, v in _d(d.get("tours")).items() if isinstance(v, dict)}
+        self.read: List[List[str]] = [x for x in _l(d.get("read")) if isinstance(x, list) and len(x) == 2]     # the days the list's been read, as runs of them
 
     def _save(self) -> None:
         try:
-            statefile.save(self.file, {"ended": self.ended, "tours": self.tours})
+            statefile.save(self.file, {"ended": self.ended, "tours": self.tours, "read": self.read[-8:]})
         except OSError as e:
             log.debug("cricket.json: %s", e)
 
@@ -849,10 +877,23 @@ class Cricket:
         data = self.ctx.http.get_json(LIST, ttl=ttl, params={"sport": "cricket", "region": "gb", "lang": "en"})
         got = self._of(data, keys)
         now = self.ctx.clock.now()
+        if _l(_d(data).get("sports")):
+            self._was_read(now)
         near = [m for m in got if m.live or (m.start and abs((m.start - now).total_seconds()) < 1200)]
         self._list_ttl = LIST_LIVE if near else LIST_TODAY if got else LIST_IDLE
         for light in got:
             self._keep(self._now(light) if light.live else light)
+
+    def _was_read(self, now: datetime) -> None:
+        """Keep which days the board's been watching: a match can't have come and gone unseen in a run of them."""
+        day = now.strftime("%Y-%m-%d")
+        if self.read and self.read[-1][1] == day:
+            return
+        if self.read and (now.date() - datetime.strptime(self.read[-1][1], "%Y-%m-%d").date()).days <= 3:
+            self.read[-1][1] = day                       # (a Test lasts longer than that, so it was still on the list)
+        else:
+            self.read.append([day, day])
+        self._save()
 
     def _now(self, light: Match) -> Match:
         """A match that's on: the score from the tour's page, then its own page, as often as there's something new on it."""
@@ -967,8 +1008,23 @@ class Cricket:
             pre = [m for m in mine if m not in live and m.state != "post" and m.start and -6 * 3600 < (m.start - now).total_seconds() < SOON]
             post = [m for m in mine if m.state == "post" and wall - self.ended.get(m.id, 0.0) < AFTER]
             pick = (sorted(live, key=lambda m: bool(m.word)) or sorted(pre, key=lambda m: m.start) or sorted(post, key=lambda m: -self.ended.get(m.id, 0.0)))[:1]
+            pick = pick or self._tomorrow(key, now)
             out += [m for m in pick if m.id not in {x.id for x in out}]
         return out
+
+    def _tomorrow(self, key: str, now: datetime) -> List[Match]:
+        """A Test of yours that starts tomorrow, from the tour's own dates: ESPN's list only has today's."""
+        local = self.ctx.clock.local
+        for series, t in self.tours.items():
+            for gid, g in _d(t.get("games")).items():
+                at, teams = when(g.get("at")), _l(g.get("teams"))
+                if g.get("form") != "test" or g.get("done") or at is None or len(teams) != 2 or at <= now or (local(at).date() - local(now).date()).days > 1:
+                    continue
+                m = Match(gid, series, _s(t.get("name")), _s(g.get("title")), "test", _s(g.get("venue")), _s(g.get("city")), at)
+                m.sides = [Side(str(x[0]), _s(x[1]), _s(x[2]), _s(x[3]), True) for x in teams if isinstance(x, list) and len(x) == 4]
+                if len(m.sides) == 2 and m.side_of([key]) >= 0 and not self._recorded(m):
+                    return [m]
+        return []
 
     def _recorded(self, m: Match) -> bool:
         return self.ctx.recording.has(m.id)              # (you're watching it later: 3.2)
@@ -1040,7 +1096,7 @@ class Cricket:
         if not m.series or not all(s.national for s in m.sides) or not re.search(r"\btour of\b|\bashes\b", m.tour, re.I):
             return False
         t = self.tours.setdefault(m.series, {"games": {}, "days": {}, "at": 0.0})
-        t["used"] = time.time()
+        t["used"], t["name"] = time.time(), m.tour
         now = self.ctx.clock.now()
         if m.state == "post" and _d(t["games"].get(m.id)).get("done") is not True:
             self._note(t, m)
@@ -1071,7 +1127,23 @@ class Cricket:
     @staticmethod
     def _note(t: dict, g: Match) -> None:
         t["games"][g.id] = {"title": g.title, "form": g.form, "at": g.start.strftime("%Y-%m-%dT%H:%MZ") if g.start else "", "done": g.state == "post", "sides": [s.name for s in g.sides],
-                            "won": _clean(g.sides[g.winner].name) if g.state == "post" and g.winner >= 0 else "", "void": g.result() in ("ABANDONED", "CALLED OFF", "NO RESULT")}
+                            "won": _clean(g.sides[g.winner].name) if g.state == "post" and g.winner >= 0 else "", "void": g.result() in ("ABANDONED", "CALLED OFF", "NO RESULT"),
+                            "venue": g.venue, "city": g.city, "teams": [[s.id, s.name, s.abbr, s.color] for s in g.sides],
+                            **({"card": _d(t["games"].get(g.id))["card"]} if "card" in _d(t["games"].get(g.id)) else {})}
+
+    def card(self, series: str, game: str) -> Optional[Dict[str, List[int]]]:
+        """Everybody's runs and wickets in a Test that's over: {JE Root: [side, runs, wickets]}. Its page is asked for once, and
+        only when somebody wants to know (the pack's cricketpast.py). None until it's here."""
+        g = _d(_d(_d(self.tours.get(series)).get("games")).get(game))
+        if not g.get("done") or "card" in g:
+            return g.get("card")
+        data = self.ctx.http.get_json(PAGE % series, ttl=3600.0, params={"event": game})
+        got = _tally(data, [str(x[0]) for x in _l(g.get("teams")) if x]) if isinstance(data, dict) else {}
+        if len(got) < 22:
+            return None
+        g["card"] = {k: list(v) for k, v in got.items()}
+        self._save()
+        return g["card"]
 
     def series(self, m: Match) -> Series:
         """The matches of this tour between these two sides, as far as the board knows them."""

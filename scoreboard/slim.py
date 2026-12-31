@@ -328,6 +328,20 @@ def _cricket_stats(rows: Any) -> None:
                     o["wicket"] = [1] * len(o["wicket"])
 
 
+def _off_the_field(p: dict) -> dict:
+    """A player who isn't batting or bowling just now: his name on the scorecard, and his runs and wickets in each innings."""
+    a = p.get("athlete") if isinstance(p.get("athlete"), dict) else {}
+    rows = []
+    for ls in p.get("linescores") or []:
+        for b in (ls.get("linescores") or []) if isinstance(ls, dict) else []:
+            st = b.get("statistics") if isinstance(b, dict) else None
+            got = [{"name": x.get("name"), "value": x.get("value")} for cat in ((st.get("categories") or []) if isinstance(st, dict) else []) if isinstance(cat, dict)
+                   for x in cat.get("stats") or [] if isinstance(x, dict) and x.get("name") in ("runs", "wickets") and x.get("value") not in (0, "0", None)]
+            if got:
+                rows.append({"period": ls.get("period"), "linescores": [{"statistics": {"categories": [{"stats": got}]}}]})
+    return {"active": False, "activeName": "player", "athlete": {k: a.get(k) for k in ("battingName", "displayName") if a.get(k)}, "linescores": rows}
+
+
 def _cricket(path: str, data: dict) -> None:
     """The list of matches, or one match's own page: the scores, who's in, the last few balls and the day's notes."""
     if path.endswith("/header"):
@@ -340,8 +354,9 @@ def _cricket(path: str, data: dict) -> None:
     elif path.endswith("/summary"):
         _keep(data, CRICKET_PAGE)
         for r in data.get("rosters") or []:
-            r["roster"] = [p for p in r.get("roster") or [] if isinstance(p, dict) and p.get("active")]
-            for p in r["roster"]:
+            everybody = [p for p in r.get("roster") or [] if isinstance(p, dict)]
+            r["roster"] = [p if p.get("active") else _off_the_field(p) for p in everybody]
+            for p in everybody:
                 _cricket_stats(p.get("linescores"))
                 _drop(p.get("athlete"), ("headshot", "links", "style", "position"))
         for comp in (data.get("header") or {}).get("competitions") or []:

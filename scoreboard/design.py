@@ -197,6 +197,11 @@ IDENTITY = {
     "LIGHT_GLINT": (255, 200, 190), "CAR_TYRE": (14, 14, 16), "CAR_HUB": (110, 110, 118), "CAR_COCKPIT": (5, 5, 8),
     "CAR_BLUE": (47, 127, 224), "CAR_ORANGE": (232, 160, 32), "CAR_RED": (208, 48, 58), "CAR_GREEN": (32, 160, 112),
     "CAR_WHITE": (240, 240, 240), "CAR_BLACK": (20, 20, 20),
+    # ...the race told afterwards, and race week (f1draw.py): the track from above, its kerbs, the grid, a circuit on its own
+    "TRACK_TAR": (26, 27, 31), "TRACK_ROAD": (58, 60, 68), "TRACK_EDGE": (120, 122, 130), "TRACK_LINE": (120, 124, 136), "TRACK_DIM": (48, 50, 58),
+    "TRACK_SAND": (34, 24, 14), "TRACK_GRASS": (8, 34, 14), "TRACK_STREET": (18, 19, 26), "KERB_RED": (210, 30, 30), "KERB_WHITE": (222, 222, 224), "GRID_BOX": (200, 200, 204), "TRACK_DASH": (80, 82, 90),
+    "CAR_WHEEL": (34, 34, 40), "CAR_SEAT": (14, 14, 18), "CAR_HELMET": (250, 250, 240), "PLACE_1": (255, 160, 16), "PLACE_2": (200, 206, 216),
+    "PLACE_3": (206, 124, 60), "PLACE_REST": (120, 150, 220), "FASTEST_LAP": (200, 90, 255), "STEP_TOP": (170, 174, 186), "STEP_SIDE": (44, 46, 54),
     # the road to the final (W82-W84): the bus, the road, its signs, and the cup; extra time's lit step
     "BUS_GLASS": (120, 175, 215), "ROAD_HILL": (8, 26, 16), "ROAD_VERGE": (20, 70, 34), "ROAD_TAR": (20, 20, 24),
     "ROAD_LINE": (150, 150, 140), "SIGN_GREEN": (0, 88, 50), "SIGN_BROWN": (92, 50, 12), "CUP_BASE": (62, 42, 26),
@@ -276,12 +281,34 @@ IDENTITY = {
     "BREAD": (250, 228, 178), "SUNSET_TOP": (26, 16, 44), "SUNSET_LOW": (150, 62, 30), "SUN_LOW": (255, 150, 50), "SILHOUETTE": (22, 16, 14),
     "RAIN_SKY_TOP": (8, 10, 18), "RAIN_SKY_LOW": (22, 28, 44), "COVERS": (60, 104, 190), "COVERS_SEAM": (120, 160, 230), "SERIES_PIP": (70, 70, 76),
     "WICKET_GONE": (150, 40, 44), "WICKET_LEFT": (70, 130, 255), "HUNDRED_RAY": (26, 18, 0),
+    # ...and what happened last time (the pack's cricketpast.py): Cape Town under Table Mountain, a pavilion anywhere else, tin plates
+    "DUSK_TOP": (26, 34, 92), "DUSK_LOW": (255, 142, 70), "ROCK": (52, 44, 84), "ROCK_LIT": (74, 58, 98), "ROCK_DARK": (40, 34, 70), "ROCK_SIDE": (66, 52, 92),
+    "TABLECLOTH": (250, 214, 200), "BUSH": (18, 40, 30), "TERRACE": (70, 62, 80), "GRASS_1": (28, 104, 42), "GRASS_2": (34, 122, 48), "SPOT_CROWD_1": (220, 200, 180),
+    "SPOT_CROWD_2": (210, 70, 60), "SPOT_CROWD_3": (80, 120, 210), "SPOT_CROWD_4": (236, 190, 70), "SPOT_CROWD_5": (120, 90, 80),
+    "PAVILION": (226, 206, 190), "PAVILION_SHADE": (150, 124, 128), "PAVILION_ROOF": (140, 50, 48), "PAVILION_ROOF_DARK": (92, 34, 44), "PAVILION_DARK": (44, 34, 52),
+    "PAVILION_GLASS": (255, 206, 120), "TREE": (24, 46, 38), "TREE_LIT": (44, 70, 46),
+    "PLATE_BOARD": (14, 40, 26), "PLATE": (20, 20, 22), "PLATE_EDGE": (92, 94, 98), "PLATE_HOOK": (150, 150, 150), "PLATE_WON": (40, 200, 96), "PLATE_LOST": (235, 58, 54),
+    "PLATE_DREW": (150, 180, 240), "KNOCK_FOUR": (60, 200, 110), "KNOCK_LOW": (84, 90, 110), "BAR_EMPTY": (44, 46, 54), "RECORD_RAY": (20, 14, 4),
+    # ...and the grounds themselves (the pack's cricketgrounds.py): the evening sky and its three ends, a sunset, stands, roofs, posts, lamps
+    "EVENING_TOP": (10, 14, 52), "EVENING_MID": (62, 50, 100), "EVENING_LOW": (206, 104, 70), "EVENING_ROSE": (186, 94, 94), "EVENING_GOLD": (230, 126, 90),
+    "EVENING_HAZE": (112, 62, 100), "SUNSET_SKY_TOP": (36, 28, 94), "SUNSET_SKY_MID": (214, 85, 84), "SUNSET_SKY_LOW": (255, 163, 66), "FLOODLIT_SKY": (12, 20, 54),
+    "STAND": (36, 40, 60), "CANOPY": (244, 242, 238), "CANOPY_SOFT": (190, 194, 208), "CANOPY_SHADE": (144, 146, 166), "POST": (150, 156, 172), "POST_LIT": (214, 219, 229),
+    "POST_DARK": (88, 94, 114), "LAMP": (255, 255, 238), "LAMP_OFF": (62, 66, 84), "LAMP_GLOW": (114, 120, 130), "LAMP_WARM": (255, 240, 176), "LED_STRIP": (120, 150, 220),
+    "GLASS_DARK": (38, 60, 104), "GLASS_SKY": (160, 190, 220), "LEAF": (16, 52, 28), "LEAF_LIT": (30, 80, 38), "BRICK": (154, 66, 48), "BRICK_DARK": (116, 46, 36),
+    "ROOF_TILE": (186, 70, 44), "ROOF_TILE_DARK": (138, 48, 34), "ROOF_SLATE": (92, 96, 120), "LIMEWASH": (238, 234, 222), "DOORWAY": (40, 28, 32), "TIMBER": (150, 112, 70),
+    "FANCY_PURPLE": (110, 60, 190), "FANCY_PINK": (255, 110, 180), "FACE_DARK": (138, 88, 58), "CUP_SHADE": (150, 164, 196), "DOWNS": (22, 50, 54),
+    "DUSK_FLATS": (104, 66, 90), "GASHOLDER": (18, 8, 24), "GASHOLDER_FAR": (96, 42, 60), "RED_BOX": (224, 32, 40),
+    "GREEN_PANEL_1": (34, 100, 56), "GREEN_PANEL_2": (48, 126, 62), "GREEN_PANEL_3": (66, 150, 74), "GREEN_PANEL_4": (96, 180, 74), "GREEN_PANEL_5": (136, 204, 92),
+    "GREEN_PANEL_6": (222, 238, 214), "TEA_HILL": (24, 92, 42), "TEA_ROWS": (92, 188, 78), "HILLS_FAR": (58, 66, 96),
     # the lines in a football table (W87): up, the play-offs, down
     "LINE_UP": (40, 200, 90), "LINE_PLAYOFF": (255, 190, 40), "LINE_DOWN": (255, 60, 50), "LINE_EUROPE": (70, 130, 255),
     # the NBA and NHL playoffs (W74-W79): the rink, the goal light, the sweep's broom, the handshake line
     "RINK_ICE": (16, 24, 36), "RINK_RED": (200, 30, 40), "RINK_BLUE": (40, 90, 210), "GOAL_LIGHT": (255, 30, 20),
     "GOAL_LIGHT_OFF": (60, 6, 6), "BROOM_STICK": (170, 110, 50), "BROOM_HEAD": (240, 200, 90),
     "BROOM_TIE": (200, 40, 40), "HOCKEY_FACE": (230, 180, 145), "HOCKEY_PANTS": (36, 36, 44), "SKATE": (190, 200, 215),
+    # last night's darts (W29, the pack's dartnight.py): Alexandra Palace lit up, and the boxes the sets go in
+    "PALACE": (176, 112, 62), "PALACE_TRIM": (222, 154, 92), "PALACE_SHADE": (126, 76, 48), "PALACE_LEAD": (92, 54, 40), "PALACE_LIT": (255, 214, 130),
+    "PALACE_MAST": (196, 120, 110), "PALACE_LIGHT": (255, 40, 40), "DART_SCORE": (54, 56, 72), "DART_SCORE_LOST": (34, 36, 46),
 }
 
 

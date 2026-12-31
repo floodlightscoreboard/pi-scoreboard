@@ -33,6 +33,7 @@ class CricketBoard(Board):
         self.h24 = bool(cfg.get("enable24Hour", True))
         self.old = cfg.get("oldScoreboard", True) is not False
         self.pages = cfg.get("matchPages", True) is not False
+        self.history = cfg.get("history", True) is not False
         self.moments = cfg.get("moments", True) is not False
         self.boundaries = cfg.get("boundaries", True) is not False
 

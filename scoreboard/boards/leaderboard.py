@@ -42,6 +42,10 @@ class LeaderboardBoard(Board):
         self.driver_teams = driver_teams(cfg.get("driverTeams"))   # F1: a driver who changed team
         self.weekend_card = cfg.get("weekendCard", True) is not False   # F1: the weekend card (f1weekend.py)
         self.tyre_stints = cfg.get("tyreStints", True) is not False     # F1: the tyres after the race
+        self.race_story = cfg.get("raceStory", True) is not False       # F1: how it was won (f1story.py)
+        self.race_week = cfg.get("raceWeek", True) is not False         # F1, Premium: the circuit all week (the pack's raceweek.py)
+        self.driver = str(cfg.get("driver") or "")                      # ...and your driver
+        self._f1: dict = {}                                             # what the F1 pages remember between turns
         # your golfers: this board's favoritePlayers, else golfPlayers for every golf board
         self.players = [str(p) for p in (cfg.get("favoritePlayers") or getattr(ctx, "golf_players", None) or [])]
 
@@ -116,10 +120,23 @@ class LeaderboardBoard(Board):
             return []
         try:
             from ..f1weekend import F1Weekend
-            return F1Weekend(self.ctx, tyres=self.tyre_stints).scenes(self.width, self.height)
+            return F1Weekend(self.ctx, tyres=self.tyre_stints, story=self.race_story, memo=self._f1).scenes(self.width, self.height)
         except Exception as e:
             import logging
             logging.getLogger(__name__).debug("f1 weekend: %s", e)
+            return []
+
+    def _week(self) -> List[Scene]:
+        """F1 with Premium, from the Monday of a race week until the race: the circuit, who wins there, your driver there."""
+        show = premium.module("raceweek") if self.race_week and self.key == "f1" else None
+        if show is None:
+            return []
+        try:
+            ev = (self.ctx.espn.leaderboard(self.lg).get("events") or [None])[0]
+            return show.pages(self, ev) if ev else []
+        except Exception as e:                           # the week's pages are extras: the board goes up without them
+            import logging
+            logging.getLogger(__name__).warning("race week: %s: %s", type(e).__name__, e)
             return []
 
     def _logo_tile(self):
@@ -145,7 +162,11 @@ class LeaderboardBoard(Board):
             if sc is not None:
                 return sc
         if (self.layout in ("table", "tower") and self.width >= 96) or (design.floodlight() and self.width >= 128):
-            return self._weekend() + self._redesign()
+            own = self._redesign()
+            extra = self._week() + self._weekend()
+            if own and extra:                            # the title page first, then the rest, then the tower
+                return own[:1] + extra + [s for s in own[1:] if not isinstance(s, SlideUp)]
+            return extra + own
         res = self._entries()
         if not res:
             return []
@@ -212,7 +233,7 @@ F1_GRID = [
     ("5741", "LAWSON", "LAW", "Racing Bulls"), ("5855", "LINDBLAD", "LIN", "Racing Bulls"),
     ("4396", "HULKENBERG", "HUL", "Audi"), ("5835", "BORTOLETO", "BOR", "Audi"),
     ("4472", "PEREZ", "PER", "Cadillac"), ("4520", "BOTTAS", "BOT", "Cadillac"),
-    ("5892", "HERTA", "HER", "Cadillac"),
+    ("5892", "HERTA", "HER", "Cadillac"), ("", "CAMARA", "CAM", "Haas"),
 ]
 
 

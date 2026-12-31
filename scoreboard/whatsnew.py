@@ -13,6 +13,26 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.31.1", "Last night's darts, how the race was won, and cricket with a memory", [
+        "**Last night's darts** (Premium): the PDC's results the morning after, with flags, the sets counting up, the legs in every set and the world "
+        "rankings. The World Championship opens at Ally Pally. It needs your own free key: Setup, Boards and rotation, Darts has the link.",
+        "**F1: how it was won.** Once a race is in, about 45 seconds on it: the top eight lap by lap, who led, the pass that won it, the biggest "
+        "climb and the fastest lap round the real circuit. In full once an hour until the day after. If you've hidden scores, it waits.",
+        "**The F1 board always opens with its title page now.** It used to come after the session times on a race weekend.",
+        "**The session times are bigger,** a page a day. Once the race is in, they and the grid make way for how it was won.",
+        "**F1 race week** (Premium): from the Monday, a lap of the circuit from above, the last three winners there, where on the grid its "
+        "winners started, and whoever won from furthest back.",
+        "**Your driver** (Premium): pick one in the F1 board's settings, and race week shows how they've done at each circuit.",
+        "**Cricket with a memory** (Premium): the day before a Test and each morning until play, the last time the two sides met at the ground, "
+        "your side's last four results there on tin plates, and a big innings there ball by ball.",
+        "**Eleven grounds have their own picture** (Premium): all the Ashes grounds, Headingley, Old Trafford, the MCG, Mirpur, Sylhet and Cape Town. "
+        "Look out for Old Father Time at Lord's and the beer snake at Edgbaston.",
+        "**Landmarks in reach** (Premium): a player close to a thousand runs, fifty wickets or the most anybody's made. It comes round again while "
+        "they're batting or bowling and nearly there.",
+        "**A Test of yours that starts tomorrow** is on the cricket board the day before.",
+        "**If a router turns the board away,** the panel says to check the password, and your phone asks for it again even when it's a Wi-Fi the board knows.",
+        "**See them now** with made-up races and players: **T16** (F1) and **T15** (cricket) on the Colours page. **T17** is the grounds and **T18** the darts. The first race is on 14 March.",
+    ]),
     ("2026.12.30.1", "Take the board anywhere", [
         "**Put the board on a friend's Wi-Fi from your phone.** Plug it in: when there's no Wi-Fi it knows, it makes its own small hotspot "
         "and shows a code. Scan it, pick their Wi-Fi, type the password, and the panel says CONNECTED with the control page's new address.",

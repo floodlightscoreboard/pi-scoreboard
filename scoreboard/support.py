@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 _IPV4 = re.compile(r"\b(?!127\.0\.0\.1\b)(\d{1,3}\.){3}\d{1,3}\b")
 _IPV6 = re.compile(r"\b([0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}\b", re.I)
-_TOKEN = re.compile(r"(github_pat_\w+|gh[pousr]_\w{20,}|Bearer\s+\S+|(?<![\w/])[A-Za-z0-9_\-]{32,}(?![\w/]))")
+_TOKEN = re.compile(r"(github_pat_\w+|da_(?:live|test)_\w+|gh[pousr]_\w{20,}|Bearer\s+\S+|(?<![\w/])[A-Za-z0-9_\-]{32,}(?![\w/]))")
 _SECRET_KV = re.compile(r"((?:token|key|secret|password|pin|code)[\"']?\s*[:=]\s*[\"']?)[^\s\"',&]+", re.I)
 _COORD = re.compile(r"(?<![\w.])-?\d{1,3}\.\d{3,}(?![\w.])")
 _HOME = re.compile(r"/home/[^/\s]+")
@@ -59,6 +59,9 @@ def _personal(app) -> List[str]:
         if kind == "calendar":                          # the private iCal links (W59)
             from .boards.diary import feeds
             words += [u for _, u in feeds(b.get("calendars"))]
+    darts = cfg.get("proDarts")
+    if isinstance(darts, dict):                             # your own key (W29)
+        words.append(str(darts.get("key") or ""))
     try:
         with open(os.path.join(ROOT, ".private-words"), encoding="utf-8") as f:
             words += [_word(ln) for ln in f if _word(ln) and not ln.startswith("#")]

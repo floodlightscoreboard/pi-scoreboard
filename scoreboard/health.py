@@ -37,6 +37,7 @@ FRIENDLY = {
     "environment.data.gov.uk": "Flood warnings (Environment Agency)",
     "api.wikimedia.org": "On this day (Wikipedia)",
     "met-office-radar-obs-data.s3.eu-west-2.amazonaws.com": "Rain radar (Met Office)",
+    "api.dartsapi.com": "Last night's darts (Darts API)",
     "Your calendars": "Your calendars",
 }
 # the same, in a few words for the headline at the top of the page (only these: logos are kept on the
@@ -46,7 +47,7 @@ SHORT = {
     "nominatim.openstreetmap.org": "Place search", "query1.finance.yahoo.com": "Stocks",
     "fantasy.premierleague.com": "FPL", "api.spotify.com": "Spotify", "accounts.spotify.com": "Spotify sign-in",
     "api.jolpi.ca": "F1 data", "weather.metoffice.gov.uk": "Weather warnings", "environment.data.gov.uk": "Flood warnings",
-    "met-office-radar-obs-data.s3.eu-west-2.amazonaws.com": "Rain radar",
+    "met-office-radar-obs-data.s3.eu-west-2.amazonaws.com": "Rain radar", "api.dartsapi.com": "Darts",
     "Your calendars": "Your calendars",
 }
 LOW_DISK, FULL_DISK = 0.5, 0.1      # GB left on the card: said on Health, amber then red
@@ -233,6 +234,7 @@ def report(app) -> dict:
         "results": app.ctx.results.info() if getattr(app.ctx, "results", None) else {},
         "events": app.ctx.events.info() if getattr(app.ctx, "events", None) else {},
         "director": app.ctx.director.info() if getattr(app.ctx, "director", None) else {},
+        "darts": app.ctx.prodarts.info() if getattr(app.ctx, "prodarts", None) else {},
         "boot": _boot(),
         "premium": _premium(),
         "runs_as": _runs_as(),
@@ -311,6 +313,13 @@ def headline(r: dict) -> dict:
             "Send me what went wrong (under Updates)." if rb.get("ok") else
             "The new version couldn't start and the previous one couldn't be put back. Try Restart the Pi below; "
             "if that doesn't help, send me what went wrong."))
+    darts = r.get("darts") or {}                     # last night's darts: a key that's missing or wrong
+    if darts.get("problem") in ("none", "key"):
+        bad = darts["problem"] == "key"
+        items.append(("warn" if bad else "note", "Darts: that key isn't right" if bad else "Darts: it needs your key",
+                      ("Darts API doesn't know the key in Setup. Copy it again from your dashboard at dartsapi.com." if bad else
+                       "Last night's darts is switched on but has no key yet. It's free: the Guide's Last night's darts section shows how.")
+                      + " It goes in Setup, Boards and rotation, Darts."))
     quiet = {}                                       # short name -> (seconds without an answer or None, level)
     easing = False
     for s in r.get("sources") or []:
@@ -342,7 +351,7 @@ def headline(r: dict) -> dict:
                 "FPL": "Fantasy Premier League comes from the FPL site", "Stocks": "The stocks come from Yahoo",
                 "Spotify": "What's playing comes from Spotify",
                 "Weather warnings": "Weather warnings come from the Met Office",
-                "Rain radar": "The rain radar comes from the Met Office",
+                "Rain radar": "The rain radar comes from the Met Office", "Darts": "Last night's darts comes from Darts API",
                 "Flood warnings": "Flood warnings come from the Environment Agency",
                 "Your calendars": "The diary comes from your calendars' own addresses",
                 "F1 data": "The F1 weekend card's times, grid and standings come from Jolpica"}.get(name, "%s's data comes from the internet" % name)

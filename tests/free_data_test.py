@@ -7,7 +7,7 @@ nothing the board does with it may be Premium:
 
 - f1weekend.py is the only file that talks to either service;
 - only the F1 board and lights out use f1weekend.py, both free;
-- no file in the pack names either service, f1weekend or lightsout;
+- no file in the pack names either service, f1weekend or lightsout, or tells a race's story (f1story.py);
 - no file in the pack reads the FPL board or its site (a mode may still say whether that board is shown).
 
     python3 tests/free_data_test.py
@@ -50,9 +50,10 @@ check("only the F1 board and lights out read it: %s" % users, users == ["app.py"
 paid = [f["key"] for f in premium.FEATURES if {"f1weekend", "lightsout"} & set(f["modules"])]
 check("neither is a Premium feature %s" % paid, not paid)
 check("...nor are their settings, nor FPL's banners", not any(settings.premium_of(p) for p in (("fpl", "liveAlerts"),
-    ("matchDay", "lightsOut"), ("matchDay", "lightsOutAfter"), ("leaderboard", "weekendCard"), ("leaderboard", "tyreStints"))))
+    ("matchDay", "lightsOut"), ("matchDay", "lightsOutAfter"), ("leaderboard", "weekendCard"), ("leaderboard", "tyreStints"),
+    ("leaderboard", "raceStory"))))
 if os.path.isdir(os.path.join(ROOT, "premium", "scoreboard")):
-    pack = using(r"(?i)jolpi|openf1|f1weekend|lightsout", "premium/scoreboard")
+    pack = using(r"(?i)jolpi|openf1|f1weekend|lightsout|f1story", "premium/scoreboard")
     check("nothing in the pack uses it %s" % pack, not pack)
     pack = using(r"boards\.fpl|boards import .*\bfpl\b|FPLBoard|fantasy\.premierleague|== [\"']fpl[\"']", "premium/scoreboard")
     check("nothing in the pack reads FPL's data %s" % pack, not pack)

@@ -510,6 +510,8 @@ class Wifi:
             log.info("Wi-Fi: that didn't work: %s (%s)", self.why, e if isinstance(e, WifiError) else type(e).__name__)
             if self.why == "gone" and job["security"] in ("both", "wpa3") and any(n["ssid"] == job["ssid"] for n in self.near):
                 self.why = "password"                   # (a wrong one looks like nobody there, with WPA3)
+            if self.why == "refused" and job["security"] == "open":
+                self.why = "failed"                     # (no password to check)
             return self._go("problem", 7.0)
         job = None
         self._had, self._gone_since, self._spent, self.why = True, None, False, ""

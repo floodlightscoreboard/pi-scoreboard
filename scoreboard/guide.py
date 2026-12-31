@@ -169,6 +169,7 @@ SECTION_HELP: Dict[str, str] = {
     "Celebrations and alerts": "Animations when one of your favourite teams scores or wins; a slim banner over "
                                "whatever is showing when someone scores in other games; and Rival watch.",
     "Match day": "The match-day show around your teams' games: the teams that have a **countdown** board.",
+    "Darts": "The PDC's results the morning after, with your own free key. For a game at home, see Darts on Home, Games.",
     "Around the house": "Weather warnings and floods, the rain radar, On a call, quiet scenes, On this day in sport and Big events "
                         "ahead. Bin night and Quiz night are on Home, and Your calendar is a board.",
     "Smart features": "The Director (airtime follows stakes), big days (finals, derbies, deciders) and the Almanac "
@@ -652,6 +653,13 @@ FIELD_HELP: Dict[str, str] = {
                               "*Northamptonshire*). Blank: every warning for the region.",
     "weatherWarnings.floods": "Environment Agency flood warnings and alerts (England only).",
     "weatherWarnings.floodRadius": "How far from the weather board's place to look for flood warnings.",
+    "proDarts.enabled": "**Last night's darts**: the PDC's results in the morning, between boards. All of it the first time round, then a couple of "
+                        "matches an hour until 18:00. Nothing when there was no darts, during your team's game, or while scores are hidden. It "
+                        "needs a key. See [Last night's darts](#t-prodarts).",
+    "proDarts.key": "Your own key from dartsapi.com, which is free. It's sent to them and nobody else, and it's never in the log or the support info. "
+                    "The line underneath says whether it's working. See [Last night's darts](#t-prodarts).",
+    "proDarts.player": "A surname, or the full name if there are two of them (*Ada Hart*). Their match comes first, set by set, and they're in "
+                       "yellow in the rankings, wherever they are in them.",
     "rainRadar.enabled": "**The rain radar** (UK): the last hour of rain crossing a map of where you live, then how long "
                          "you've got and the next two hours as bars. Between boards every 20 minutes while it's raining or on "
                          "its way; nothing when it's dry. The place is the weather board's. See [The rain radar](#t-radar).",
@@ -978,6 +986,9 @@ BOARD_HELP: Dict[str, str] = {
     "cricket:boundaries": "Premium: a short one for each of your team's fours and sixes, in T20s and the Hundred only.",
     "cricket:matchPages": "Premium: how the series stands, the day over by over, lunch, tea, stumps and rain. See "
                           "[Cricket and the Ashes](#t-cricket).",
+    "cricket:history": "Premium: the day before a Test, and each morning until play starts, a picture of the ground and what's happened there: the last time these two "
+                       "met there, your side's last four results, a big innings somebody's played for you, and a player close to a landmark. All of "
+                       "it once an hour, a page at a time in between. While they're playing, a landmark comes round once it's nearly there.",
     "cricket:pageDelay": "How long the live scores stay up. What's needed in a chase stays for a bit less.",
     "fights:daysAhead": "How many days before fight night the card starts showing (5: from the Monday of fight "
                         "week for a Saturday card). Outside that the board isn't shown and asks ESPN only twice an "
@@ -990,12 +1001,22 @@ BOARD_HELP: Dict[str, str] = {
                               "blue wet, a gap at each stop. From OpenF1 (api.openf1.org), whose race data is free "
                               "once the race is over, from two and a half hours after the start: about six requests a "
                               "race. Tyre data from OpenF1 (openf1.org).",
-    "leaderboard:weekendCard": "F1 only. From the day before practice to the day after the race, the board "
-                               "starts with the weekend: every session in your time (the next one bold), the grid "
-                               "after qualifying and the standings after the race, then the timing tower. The race "
+    "leaderboard:weekendCard": "F1 only. The board opens with its title page. Then, from the day before practice, the weekend: a page "
+                               "a day with every session in your time (the next one bold), and the grid after qualifying. Once the race is in, "
+                               "how it was won and the standings take their place, until the day after. Then the timing tower. The race "
                                "also gets a line on Friday evening's THIS WEEKEND card. The times, grid and standings "
-                               "come from Jolpica, a free F1 data service run by volunteers, asked about 40 times in a "
-                               "race week. Data provided by jolpica-f1 API (github.com/jolpica/jolpica-f1). If it doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
+                               "come from Jolpica, a free F1 data service run by volunteers, asked about 55 times in a "
+                               "race week. Data provided by jolpica-f1 API (github.com/jolpica/jolpica-f1). It doesn't have practice results. If it "
+                               "doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
+    "leaderboard:raceStory": "F1 only, once the race is in and until the day after: the top eight lap by lap with the winner's line kept bright, who "
+                             "led and for how long, the pass that won it, who gained the most places, and the fastest lap round the circuit. About 45 "
+                             "seconds, in full the first time and then once an hour. While scores are hidden it waits. See "
+                             "[F1: race week and how it was won](#t-f1week).",
+    "leaderboard:raceWeek": "Premium, F1 only. From the Monday of a race week until the race: a lap of the circuit from above, the last three winners "
+                            "there, where on the grid its winners started, and whoever won from furthest back. All of it once an hour, a page at a time "
+                            "in between.",
+    "leaderboard:driver": "Premium, F1 only: in race week, a page on how this driver has done at the circuit, a bar for each race. Gold is a win, "
+                          "silver second, bronze third.",
     "clock:style": "Big clock, or clock with your next fixtures ticking underneath.",
     "clock:boardDelay": "Time on screen.",
     "clock:enable24Hour": "Off = 12-hour clock.",
@@ -1105,6 +1126,39 @@ of rain. Showers that grow and fade on the spot can't be timed, so it only shows
 
 The radar is the Met Office's: British Crown copyright, the Met Office, used under CC BY-SA 4.0. The rain further ahead at the
 ground is MET Norway's forecast (CC BY 4.0). The map: coast and roads from Natural Earth (public domain), towns from GeoNames (CC BY 4.0).
+"""),
+    ("prodarts", "Last night's darts", """
+The PDC's results, the morning after. Setup › Boards and rotation › Darts.
+
+**Setting it up** takes about two minutes. The results come from Darts API (dartsapi.com), and each owner has their own free key:
+
+1. Tap **Get your free key** there (it opens dartsapi.com/free-api-key) and sign in with Google. There's no card to give.
+2. Copy the key from your dashboard there.
+3. Paste it into **Your Darts API key** and switch on **Last night's darts**.
+
+The line under the key says how it's getting on. When it works, the board plays the darts once straight away.
+
+**In the morning,** the first time round:
+
+- **Where it was:** Alexandra Palace and a hill full of fancy dress for the World Championship, or three darts in the treble twenty and which
+  tournament it was.
+- **Up to five matches,** the final first and back from there, each with the players' flags. The sets count up as they were won, with the
+  legs in the corner. The Premier League and others are played in legs, so those count up instead.
+- **One of them set by set:** the legs in every set, whoever won it in orange. A long final goes over two screens.
+- **The world rankings:** the top six and their prize money.
+
+After that it's a couple of matches at a time, once an hour until 18:00.
+
+- **Your player:** put a surname in and their match comes first, set by set. They're in yellow in the rankings, even outside the top six.
+- **What's covered:** the World Championship and the other majors, the Premier League, the World Series, the European Tour and the Players
+  Championships. If there are two in a day, it's the bigger one, and your player's matches from either.
+- **What isn't:** live scores, fixtures, averages and 180s. The free key doesn't have them.
+- **Something missing?** If they don't have the order the sets were won in, you get the final score. The set-by-set page only shows when every
+  set adds up.
+- **Your key:** the board uses a few of its 50 calls a day. It's kept in your settings, so it's in a backup you download. If somebody else gets
+  hold of it, make a new one on your dashboard and the old one stops working.
+
+Darts API is independent, and isn't connected with the PDC. Test card **T18** (Colours page) plays it with made-up players.
 """),
     ("onthisday", "On this day in sport", """
 Switch on **On this day in sport** in Setup › Boards and rotation › Around the house. Once a day the board reads
@@ -1323,7 +1377,7 @@ Plug the board in at a friend's house and you can put it on their Wi-Fi from you
 4. **Look at the board.** It says **CONNECTED**, then shows the control page's new address with a code to scan. Put your phone
    back on the same Wi-Fi first.
 
-If it doesn't work the panel says why (**WRONG PASSWORD**, **CAN'T SEE IT**, **NO ANSWER**) and the hotspot comes back, with the same
+If it doesn't work the panel says why (**WRONG PASSWORD**, **COULDN'T JOIN**, **CAN'T SEE IT**, **NO ANSWER**) and the hotspot comes back, with the same
 code. If your phone won't scan, the panel shows the hotspot's name and password every few seconds instead.
 
 **The same thing works at home** when you change your router, or its password.
@@ -1424,7 +1478,7 @@ changing the PIN makes every other device ask again.
 **Without a PIN** anyone on your WiFi can still use the page, but some things ask for **the code on the board**:
 installing a file, going back a version, restoring or downloading a backup, restarting the board or the Pi, unlinking
 Premium, running Setup again, changing how the panel is driven, deleting a recording, seeing your calendars' private
-links, and setting the first PIN. The phone that first set the board up is remembered already. Six digits light up on the panel for two minutes; type them once and that phone or computer is
+links or your darts key, and setting the first PIN. The phone that first set the board up is remembered already. Six digits light up on the panel for two minutes; type them once and that phone or computer is
 remembered for 180 days. It shows you're in the room. *Check for updates* never asks, because it only installs our own
 releases. If the panel can't be read, use `sudo scoreboard update` on the Pi (SSH) instead.
 
@@ -1604,6 +1658,23 @@ Premium parts.
 - **The last innings:** the runs one side needs and the wickets the other does.
 - **The series** (Tests): how it stands, with a flag for each match won and a dash for a draw.
 
+**Before a Test,** from the day before and each morning until play starts:
+
+- **Last time here:** the last time these two met at the ground, or your side's last Test there against anybody. Eleven grounds have their own
+  picture, with something in it that moves: Trent Bridge, Lord's, Edgbaston, Southampton, the Oval, Headingley, Old Trafford, the MCG,
+  Mirpur, Sylhet and Cape Town. Anywhere else is an old pavilion with trees.
+- **First time here:** when the two sides have never played a Test there. It only says so at newer grounds, where the records are complete.
+- **When there's nothing to say about it,** just the ground and its name.
+- **150 years of Tests:** a page of its own for the Test at the MCG in March 2027.
+- **On the old tin plates:** your side's last four results there.
+- **A big innings** somebody's played for your side there, ball by ball. Gold is a six, green a four.
+- **A landmark in reach:** a thousand runs, fifty wickets, or the most anybody's ever made. While they're playing, it comes round again
+  once it's nearly there.
+
+All of it comes round once an hour, and a page at a time in between. *What happened last time* in the board's settings turns it off. The
+men's Tests go back to 2001, so it never says "ever" about a ground. A player's total is only shown when the board knows it hasn't
+missed a match: it needs to have been on since about when the update came out, or the tour to have been under way by then.
+
 **The Ashes** (England v Australia) has its own name on the series page, and *ASHES WON* or *ASHES RETAINED* over the flag on the day
 it's settled. The women's is played for points over three kinds of match: four for the Test and two for each of the others, and more
 than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
@@ -1614,7 +1685,9 @@ than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
   half a minute after that. A wicket waits for the name, so the total never gives it away before the celebration.
 - **TV Sync** takes that into account, and only holds cricket back when your TV is further behind.
 
-Test card **T15** (Colours page) shows it all with made-up players.
+The past comes from Cricsheet (cricsheet.org), under the Open Data Commons Attribution License.
+
+Test card **T15** (Colours page) shows it all with made-up players, and **T17** the grounds.
 """),
     ("cups", "The Women's World Cup and Euro 2028", """
 Follow your country through a tournament. Add a board for it in **Setup › Boards**, and pick your team in
@@ -1759,6 +1832,42 @@ Four Premium extras for your games, each switched on under **Setup › Match day
   CARD, GOAL STANDS - when ESPN's commentary reports it, a minute or two after it's made. ESPN only
   reports decisions that changed something (and goals that stood after a check), so checks that
   changed nothing aren't shown, and there's no live "VAR CHECK" while it happens.
+"""),
+    ("f1week", "F1: race week and how it was won", """
+Add the F1 board in **Setup › Boards** and it follows the season by itself. It always opens with the title page.
+
+**From the Monday of a race week** (Premium)
+
+- **A lap of the circuit** from above, then the whole of it, with the day and the time.
+- **Past winners:** the last three to win on this circuit.
+- **Where winners started:** the grid place is under each car, and how many have won from there is under that.
+- **The one from furthest back,** when somebody's won from sixth or lower.
+- **Your driver** there, a bar for each race. Pick one in the board's settings, *F1: your driver*.
+
+It goes by the circuit, not the name of the race: the 2026 Bahrain Grand Prix was run in Malaysia, so it isn't one of Bahrain's.
+
+**From the day before practice:** the session times in your time, a page a day, and the grid once qualifying's over.
+
+**Once the race is in, until the day after:** how it was won, in about 45 seconds.
+
+- **The top eight, lap by lap,** with the winner's line kept bright and the leader's name as the laps go by.
+- **Who led,** and for how long.
+- **The pass that won it,** when it was on the track. A lead won in the pits doesn't get one.
+- **The biggest climb** from the grid, when somebody gained three places or more.
+- **The fastest lap,** round the real circuit.
+
+You get all of it the first time round, then once an hour. If you've hidden scores, it waits until they're back. The standings and the
+tyres follow it.
+
+- **When it comes.** The board looks for the result two and a half hours after the start, then every hour. The laps arrive over the
+  next half hour, a few pages at a time, so the service isn't rushed.
+- **Not there?** *F1: weekend card* and *F1: how it was won* both need to be on. If some laps are missing, the board waits rather than
+  tell half the race.
+
+The past comes from F1DB (github.com/f1db/f1db, CC BY 4.0), and so do the circuits' outlines, resampled. The race itself: Data provided by
+jolpica-f1 API.
+
+Test card **T16** (Colours page) plays it with a made-up race.
 """),
     ("drawdiamond", "The cup draw, the MLB diamond and F1 lights out", """
 Two Premium extras and, with F1 lights out, a free one. Each is switched on under **Setup › Match day and alerts**:
@@ -2646,7 +2755,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"radar", "playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"prodarts", "radar", "playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

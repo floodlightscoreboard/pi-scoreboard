@@ -26,7 +26,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PREFIX = "pi-scoreboard/"
 KEEP_README = ("gifs/", "logos/override/")
 SKIP_PREFIX = (".github/", "premium/", "docs/", "data/", "dist/", "tests/out", "tests/golden/", "tests/recordings/", "tests/behaviour/", ".git/")
-SKIP_NAMES = {"config.yaml", ".private-words"}
+SKIP_NAMES = {"config.yaml", ".private-words",
+              "tools/alert_trial.py", "tests/webpush_test.py"}          # (a trial, run on its own: not for owners)
 TEXT = (".py", ".yaml", ".yml", ".md", ".txt", ".sh", ".html", ".json")
 
 

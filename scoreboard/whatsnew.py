@@ -13,6 +13,14 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
+    ("2026.12.30.1", "Take the board anywhere", [
+        "**Put the board on a friend's Wi-Fi from your phone.** Plug it in: when there's no Wi-Fi it knows, it makes its own small hotspot "
+        "and shows a code. Scan it, pick their Wi-Fi, type the password, and the panel says CONNECTED with the control page's new address.",
+        "**The same at home** when you change your router or its password. No laptop needed.",
+        "**Going somewhere you know?** Add their Wi-Fi first in Setup, Advanced, Wi-Fi, and forget it afterwards. *Try the hotspot now* "
+        "is there too, so you can see how it goes.",
+        "**On somebody else's Wi-Fi** the control page asks each new phone for the code on the panel, once. At home nothing changes.",
+    ]),
     ("2026.12.29.1", "Cricket, the rain radar, On a call and quiet evenings", [
         "**On a call.** A light for the study door: Home, On a call, and tap how long you'll be. It counts down, turns amber, then says COME IN. "
         "It can come on by itself for the meetings in your calendar. Goals wait, and show once when you've finished.",

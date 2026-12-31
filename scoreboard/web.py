@@ -17,6 +17,7 @@ import yaml
 
 from . import premium
 from .version import version
+from .wifi_os import HOT_ADDRESS
 
 # pages and buttons that belong to the premium pack (premium.FEATURES' keys)
 PREMIUM_ROUTES = (("/almanac", "almanac"), ("/api/almanac", "almanac"), ("/api/reels", "almanac"),
@@ -30,6 +31,7 @@ PREMIUM_ROUTES = (("/almanac", "almanac"), ("/api/almanac", "almanac"), ("/api/r
 
 # Names a browser on the home network uses for the board. Anything else in a request's Host header
 # is a website's own name pointed at the board's address ("DNS rebinding"), so it's refused.
+TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 LOCAL_ENDINGS = (".local", ".localhost", ".lan", ".home", ".home.arpa", ".internal", ".ts.net")
 
 
@@ -219,19 +221,12 @@ def serve(app, port: int):
         def _gate(self, path: str) -> bool:
             """With a PIN set: a remembered device, or the PIN in an X-PIN header (Shortcuts)."""
             cfg = saved_config()
-            if not pinmod.enabled(cfg) or path in pinmod.OPEN or path.startswith("/fonts/"):   # the PIN page needs the font too
+            if path in pinmod.OPEN or path.startswith("/fonts/"):   # the PIN page needs the font too
                 return True
-            low = path.lower()
-            if low == "/p" or low.startswith("/p/") or path in ("/api/party/view", "/api/party/predict"):
-                guest = self._cookie("sb_party")           # guests: the code from the panel is their pass
-                q = parse_qs(urlparse(self.path).query).get("code", [""])[0]
-                if any(self._guest_code(x) for x in (path[3:].strip("/"), q, guest)):
-                    return True
-            if low == "/g" or low.startswith("/g/") or path in ("/api/play/view", "/api/play/act", "/api/play/line",
-                                                                              "/api/play/teams"):
-                q = parse_qs(urlparse(self.path).query).get("code", [""])[0]        # a game's guests, the same way
-                if any(self._room_code(x) for x in (path[3:].strip("/"), q, self._cookie("sb_room"))):
-                    return True
+            if not pinmod.enabled(cfg):
+                return self._home_gate(path)
+            if self._guest(path):                          # guests: the code from the panel is their pass
+                return True
             if gate.valid(pinmod.cookie_value(self.headers.get("Cookie", ""))):
                 return True
             sent = self.headers.get("X-PIN")
@@ -250,6 +245,40 @@ def serve(app, port: int):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
             return False
+
+        def _guest(self, path: str) -> bool:
+            """A guest's page, with the code from the panel that goes with it."""
+            low, q = path.lower(), parse_qs(urlparse(self.path).query).get("code", [""])[0]
+            if low.startswith("/p/") or low == "/p" or path in ("/api/party/view", "/api/party/predict"):
+                return any(self._guest_code(x) for x in (path[3:].strip("/"), q, self._cookie("sb_party")))
+            if low.startswith("/g/") or low == "/g" or path in ("/api/play/view", "/api/play/act", "/api/play/line",
+                                                                "/api/play/teams"):
+                return any(self._room_code(x) for x in (path[3:].strip("/"), q, self._cookie("sb_room")))
+            return False
+
+        def _home_gate(self, path: str) -> bool:
+            """With no PIN: open at home. On somebody else's Wi-Fi (wifi.py, away) a phone needs the code off the
+            panel first, whatever it's after. Not over Tailscale: only the owner's own devices are on that."""
+            w = getattr(app.ctx, "wifi", None)
+            if w is None or not w.away() or path in ("/api/code", "/api/code/show") or path.lower().startswith("/w/") \
+                    or self._known() or self._guest(path):
+                return True
+            try:
+                if ipaddress.ip_address(self._addr()) in TAILSCALE or ipaddress.ip_address(self._addr()).is_loopback:
+                    return True
+            except ValueError:
+                pass
+            from . import wifi_page
+            wifi_page.locked(self, path)
+            return False
+
+        def _hot(self) -> bool:
+            """This came in over the board's own hotspot, where there's one page and nothing else (wifi_page.py)."""
+            w = getattr(app.ctx, "wifi", None)
+            try:
+                return w is not None and self.connection.getsockname()[0] == HOT_ADDRESS
+            except OSError:
+                return False
 
         def _known(self) -> bool:
             """This phone or computer has shown it belongs here: the PIN, or once the code off the board."""
@@ -438,6 +467,10 @@ def serve(app, port: int):
 
         def do_GET(self):
             path = urlparse(self.path).path
+            if self._hot():
+                from . import wifi_page
+                if not path.startswith("/fonts/"):
+                    return wifi_page.hot_get(self, app, path)
             if not self._our_name():
                 return
             if not self._gate(path):
@@ -482,9 +515,24 @@ def serve(app, port: int):
                 return self._json(200, app.ctx.party.info(host=True))
             if path == "/api/party/games":
                 return self._json(200, app.ctx.party.choices())
-            if path == "/login":
+            if path == "/login" and not pinmod.enabled(saved_config()):       # away from home, with no PIN (wifi.py)
+                from .wifi_page import AWAY_PAGE
+                self._send(200, AWAY_PAGE.encode(), "text/html; charset=utf-8")
+            elif path == "/login":
                 from .web_pages import LOGIN_PAGE
                 self._send(200, LOGIN_PAGE.encode(), "text/html; charset=utf-8")
+            elif path.lower().startswith("/w/"):            # scanned off the panel, beside the board's new address
+                w, code = getattr(app.ctx, "wifi", None), path[3:].strip("/")
+                self.send_response(302)
+                if not pinmod.enabled(saved_config()) and w is not None and guesses.ok(self._addr(), code, w.pass_ok(code)):
+                    log.info("control page: a phone scanned the board's new address")
+                    self.send_header("Set-Cookie", pinmod.set_cookie(gate.new_session()))
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            elif path in ("/wifi", "/api/wifi"):            # Setup › Wi-Fi (W165)
+                from . import wifi_page
+                wifi_page.get(self, app, path)
             elif path == "/api/code":
                 self._json(200, {"needed": not self._known()})
             elif path == "/api/pin":
@@ -1127,6 +1175,9 @@ def serve(app, port: int):
             q = parse_qs(u.query)
             if not self._our_name() or not self._same_site():
                 return
+            if self._hot():
+                from . import wifi_page
+                return wifi_page.hot_post(self, app, u.path)
             if not self._gate(u.path):
                 return
             if self._premium_missing(u.path):
@@ -1227,6 +1278,9 @@ def serve(app, port: int):
                 from .testcards import transition_test_scene
                 app.show_scene(transition_test_scene(app), "transition test")
                 return self._send(200, b"ok", "text/plain")
+            if u.path.startswith("/api/wifi/"):
+                from . import wifi_page
+                return wifi_page.post(self, app, u.path)
             if u.path in ("/api/oncall", "/api/oncall/settings"):
                 return oncall_post(self, u.path, q)
             if u.path in ("/api/scenes", "/api/scenes/settings"):
@@ -1974,4 +2028,18 @@ def serve(app, port: int):
         log.error("web page could not start on port %d: %s", port, e)
         return
     log.info("web control page on http://<pi-address>:%d/", port)
+
+    def on_hotspot(address: str):
+        """The board's own hotspot is up: a phone looks for its page on port 80, whichever port the rest is on."""
+        if port == 80:
+            return None
+        hot = Server((address, 80), Handler)
+        threading.Thread(target=hot.serve_forever, daemon=True, name="wifi page").start()
+
+        def close():
+            hot.shutdown()
+            hot.server_close()
+        return close
+    if getattr(app.ctx, "wifi", None) is not None:
+        app.ctx.wifi.serve_page = on_hotspot
     httpd.serve_forever()

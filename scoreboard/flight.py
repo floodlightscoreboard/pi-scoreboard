@@ -65,12 +65,13 @@ SOURCES = {
     "show_now": "Show now",
     "hold": "Held boards",
     "ember": "Ember clock",
+    "wifi": "Getting on to a Wi-Fi",
     "idle": "Nothing to show",
     "screen_off": "Screen off",
 }
 OVERLAYS = ("banner", "corner")
 REPEAT_WINDOW = 600.0           # the same thing again within 10 minutes counts as a repeat
-NOT_REPEATS = ("live", "hold", "screen_off", "idle", "ember", "message", "show_now", "celebration", "whileout", "walkout", "yours", "whatif", "room", "quiz")
+NOT_REPEATS = ("live", "hold", "screen_off", "idle", "ember", "message", "show_now", "celebration", "whileout", "walkout", "yours", "whatif", "room", "quiz", "wifi")
 FLUSH_EVERY = 60.0
 FLUSH_ROWS = 60
 

@@ -217,6 +217,7 @@ explains every setting.
 | A garbled or glitchy picture | Setup › Advanced › *GPIO slowdown*: try 3 or 5. |
 | Random restarts, or panels that dim when bright | Power. Use a 5 V supply of 4 A or more for the panels, or give the Pi its own USB-C supply too. |
 | `ssh` says it can't find `<hostname>.local` | Check the hostname matches the one you set in Imager, or use the Pi's number address from your router, as in step 4. |
+| The panel says **SET UP WI-FI** | The board can't find a Wi-Fi it knows (a new router, say, or you've moved it). Scan the code with your phone and pick one. |
 | Setup won't open on the phone | Make sure the phone is on the same Wi-Fi as the Pi (not mobile data). |
 
 The **Health** page in the control page shows the temperature, power and data sources. Its **Get

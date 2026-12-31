@@ -163,12 +163,16 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     app.start_web()
+    if not a.preview and getattr(app.ctx, "wifi", None) is not None:
+        app.ctx.wifi.start()                    # no Wi-Fi it knows: its own hotspot (only ever on a real board)
     if guard is not None:
         _watch_health(app, guard)
     try:
         app.run_forever()
     finally:
         app.display.blank(stopping=True)
+        if getattr(app.ctx, "wifi", None) is not None:
+            app.ctx.wifi.stop()
 
 
 def _run():

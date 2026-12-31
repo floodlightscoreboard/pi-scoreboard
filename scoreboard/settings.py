@@ -625,7 +625,8 @@ GROUPS = [
     {"id": "adv", "name": "Advanced", "sections": ["Your panel", "Panel refresh"], "guide": "t-pin",
      "help": ["A control-page PIN of 4 to 8 digits is asked for once on each phone or computer, then remembered. It "
               "keeps visitors on your Wi-Fi out.", "It doesn't make the page safe on the internet: for that, use "
-              "Tailscale, never port-forwarding."]},
+              "Tailscale, never port-forwarding.",
+              "Wi-Fi is here too: the networks the board knows, and what it does at a friend's house."]},
 ]
 
 

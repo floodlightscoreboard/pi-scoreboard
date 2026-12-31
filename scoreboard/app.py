@@ -457,6 +457,9 @@ class App:
                                      lambda: [b for b in self.boards if getattr(b, "kind", "") == "calendar"])   # W61
             self.ctx.events.subscribe(self.ctx.oncall.on_event, ("score", "final", "reading"))
         self.ctx.oncall.configure(self.cfg.get("onCall"))
+        if getattr(self.ctx, "wifi", None) is None:
+            from .wifi import Wifi
+            self.ctx.wifi = Wifi(os.path.join(self.ctx.data_dir, "wifi.json"), lambda: self.wake.set())     # Wi-Fi anywhere (W165)
         if getattr(self.ctx, "wxwarn", None) is None:
             from .wxwarn import Warnings
             self.ctx.wxwarn = Warnings(self.ctx, os.path.join(self.ctx.data_dir, "warnings.json"))   # W57
@@ -802,8 +805,33 @@ class App:
         return {"label": h["label"], "until": h.get("until_text", "")}
 
     def _interrupt(self) -> bool:
-        """Leave the current loop for a Show now / Hold, for On a call or a scene that's been picked."""
-        return self._show_req is not None or self.hold is not None or self._call_on() or self._quiet_waiting()
+        """Leave the current loop for a Show now / Hold, for On a call, the Wi-Fi or a scene that's been picked."""
+        return self._show_req is not None or self.hold is not None or self._call_on() or self._wifi_on() \
+            or self._quiet_waiting()
+
+    # ---- no Wi-Fi it knows (W165, wifi.py)
+    def _wifi_on(self) -> bool:
+        w = getattr(self.ctx, "wifi", None)
+        return w is not None and w.showing()
+
+    def _wifi_round(self) -> bool:
+        """Looking for a Wi-Fi, the board's own hotspot, joining, and the new address: over everything, because with
+        no network there's nothing else worth showing."""
+        if not self._wifi_on():
+            return False
+        from .wificard import WifiScene
+        self.ctx.alerts.clear()
+        self.current = "Wi-Fi"
+        self._now = ("wifi", None)
+        self.skip = False
+        self.wake.clear()
+        self._clean = True                              # (no corner, banner or snow over a code to scan)
+        try:
+            self.play([WifiScene(self.ctx.wifi, int((self.cfg.get("webUI") or {}).get("port", 8080) or 80))],
+                      why=("wifi", "Wi-Fi", "", "getting on to a Wi-Fi"))
+        finally:
+            self._clean = False
+        return True
 
     # ---- on a call (W61, oncall.py)
     def _call_on(self) -> bool:
@@ -942,6 +970,9 @@ class App:
         call = getattr(self.ctx, "oncall", None)
         if call is not None and call.lights():          # On a call, from your phone: lit whatever the time
             return True
+        w = getattr(self.ctx, "wifi", None)
+        if w is not None and w.lights():                # somebody's getting the board on to a Wi-Fi
+            return True
         sched = self.screen_schedule.active(self.ctx.clock.now())
         if self.screen_override is not None:
             if sched != self._override_base:  # schedule moved on: drop the manual override
@@ -1003,7 +1034,7 @@ class App:
         if not looks.on() or getattr(self, "_celebrating", False) or self._clean:
             return img
         now = getattr(self, "_now", None)
-        if now and now[0] in ("halftime", "room", "oncall", "quiet"):      # (red means red; a fire isn't one colour)
+        if now and now[0] in ("halftime", "room", "oncall", "quiet", "wifi"):      # (red means red; a fire isn't one colour)
             return img
         return looks.frame(img, self._look_kind())
 
@@ -3665,6 +3696,8 @@ class App:
                 t.join(2.0)
         if self._show_req is not None:
             self._play_requested()
+            return
+        if self._wifi_round():                   # no Wi-Fi it knows: its hotspot, and getting on to another
             return
         if self._call_round():                   # On a call: over everything, your live game included
             return

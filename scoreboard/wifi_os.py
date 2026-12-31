@@ -40,7 +40,8 @@ NOT_LAN = ("lo", "tailscale", "docker", "veth", "br-", "wg", "tun", "tap", "virb
 
 
 class WifiError(Exception):
-    """why: password, gone, address, or failed - the same words as wificard.PROBLEMS."""
+    """why: password, refused (it won't have us, and didn't say it was the password), gone, address, or failed - the same
+    words as wificard.PROBLEMS."""
 
     def __init__(self, why: str, detail: str = ""):
         super().__init__(detail or why)
@@ -367,7 +368,7 @@ class Wpa:
             raise
 
     def _wait_joined(self, c: _Control, n: str, secs: float = 25.0):
-        end, missing, refused = time.monotonic() + secs, 0, 0
+        end, missing, refused, said_no = time.monotonic() + secs, 0, 0, ""
         while time.monotonic() < end:
             said = c.heard(end - time.monotonic())
             if "CTRL-EVENT-CONNECTED" in said:
@@ -380,10 +381,14 @@ class Wpa:
                     raise WifiError("gone")
             if "CTRL-EVENT-ASSOC-REJECT" in said or "CTRL-EVENT-AUTH-REJECT" in said:
                 refused += 1
+                m = re.search(r"status_code=(\d+)", said)     # (the number only: the rest has names in it)
+                said_no = "it was turned away, status %s" % m.group(1) if m else said_no
         st = self._status()
         if st.get("wpa_state") == "COMPLETED" and st.get("id") == n:
             return
-        raise WifiError("failed" if refused or st.get("wpa_state") == "4WAY_HANDSHAKE" else "gone")
+        if refused or st.get("wpa_state") == "4WAY_HANDSHAKE":
+            raise WifiError("refused", said_no)
+        raise WifiError("gone")
 
     # ---- the board's own hotspot
     def clear_up(self) -> None:
@@ -592,6 +597,8 @@ class Nm:
             raise WifiError("gone", num)
         if "ip configuration" in low or "ip address" in low or "dhcp" in low or code == 0:
             raise WifiError("address", num)
+        if "supplicant" in low:                         # (it disconnected, or took too long to authenticate)
+            raise WifiError("refused", num)
         raise WifiError("failed", num)
 
     # ---- the board's own hotspot

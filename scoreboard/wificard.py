@@ -58,6 +58,7 @@ _BIG = (".......33333333333.......",
 # What went wrong: (the big line, the line under it)
 PROBLEMS = {
     "password": ("WRONG PASSWORD", "TRY AGAIN ON YOUR PHONE"),
+    "refused": ("COULDN'T JOIN", "CHECK THE PASSWORD"),
     "gone": ("CAN'T SEE IT", "MOVE CLOSER, OR PICK ANOTHER"),
     "address": ("NO ANSWER", "THE ROUTER GAVE NO ADDRESS"),
     "failed": ("COULDN'T JOIN", "TRY AGAIN ON YOUR PHONE"),

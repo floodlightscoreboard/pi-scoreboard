@@ -1377,7 +1377,7 @@ Plug the board in at a friend's house and you can put it on their Wi-Fi from you
 4. **Look at the board.** It says **CONNECTED**, then shows the control page's new address with a code to scan. Put your phone
    back on the same Wi-Fi first.
 
-If it doesn't work the panel says why (**WRONG PASSWORD**, **CAN'T SEE IT**, **NO ANSWER**) and the hotspot comes back, with the same
+If it doesn't work the panel says why (**WRONG PASSWORD**, **COULDN'T JOIN**, **CAN'T SEE IT**, **NO ANSWER**) and the hotspot comes back, with the same
 code. If your phone won't scan, the panel shows the hotspot's name and password every few seconds instead.
 
 **The same thing works at home** when you change your router, or its password.

@@ -13,7 +13,7 @@ from .version import version as installed
 
 # Newest first. Keep each line short enough to read on a phone; no internal names.
 NOTES: List[Tuple[str, str, List[str]]] = [
-    ("2027.01.04.1", "Last night's darts, how the race was won, and cricket with a memory", [
+    ("2026.12.31.1", "Last night's darts, how the race was won, and cricket with a memory", [
         "**Last night's darts** (Premium): the PDC's results the morning after, with flags, the sets counting up, the legs in every set and the world "
         "rankings. The World Championship opens at Ally Pally. It needs your own free key: Setup, Boards and rotation, Darts has the link.",
         "**F1: how it was won.** Once a race is in, about 45 seconds on it: the top eight lap by lap, who led, the pass that won it, the biggest "
@@ -30,6 +30,7 @@ NOTES: List[Tuple[str, str, List[str]]] = [
         "**Landmarks in reach** (Premium): a player close to a thousand runs, fifty wickets or the most anybody's made. It comes round again while "
         "they're batting or bowling and nearly there.",
         "**A Test of yours that starts tomorrow** is on the cricket board the day before.",
+        "**If a router turns the board away,** the panel says to check the password, and your phone asks for it again even when it's a Wi-Fi the board knows.",
         "**See them now** with made-up races and players: **T16** (F1) and **T15** (cricket) on the Colours page. **T17** is the grounds and **T18** the darts. The first race is on 14 March.",
     ]),
     ("2026.12.30.1", "Take the board anywhere", [

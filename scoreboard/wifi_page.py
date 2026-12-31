@@ -65,17 +65,19 @@ h1{margin:0 0 8px;font-size:30px;font-weight:700;letter-spacing:-.02em;line-heig
 <div><dt>Didn’t work</dt><dd>It says why, and its hotspot comes back with this page.</dd></div></dl></section>
 </main><script>
 const $=i=>document.getElementById(i);let D=null,P=null;""" + _SIG + """
-const WHY={password:['That password wasn’t right','Try it again. Capitals count.'],gone:['The board couldn’t see it','Move it closer to the router, or pick another.'],
+const WHY={password:['That password wasn’t right','Try it again. Capitals count.'],refused:['The board couldn’t join','Check the password and try again. Capitals count.'],
+ gone:['The board couldn’t see it','Move it closer to the router, or pick another.'],
  address:['The router didn’t answer','It let the board on but gave it no address. Try again, or pick another.'],failed:['The board couldn’t join','Try again, or pick another.']};
 function on(s){for(const i of ['s1','s2','s3'])$(i).hidden=i!==s;scrollTo(0,0)}
 function note(t,bad){$('msg').textContent=t||'';$('msg').className=bad?'bad':''}
-function pick(n){P=n;note('');$('fn').hidden=!!n;$('nm').textContent=n?n.ssid:'Another Wi-Fi';const free=n&&(n.security==='open'||n.saved);
+const again=n=>!!(D&&n&&n.saved&&n.ssid===D.target&&(D.why==='password'||D.why==='refused'));
+function pick(n){P=n;note('');$('fn').hidden=!!n;$('nm').textContent=n?n.ssid:'Another Wi-Fi';const free=n&&(n.security==='open'||n.saved&&!again(n));
  $('fp').hidden=!!free;$('fine').hidden=!!free;
- $('tip').textContent=n&&n.saved?'The board knows this one already.':free?'This one has no password, so anybody near can see what’s sent over it.':n?'The password is usually on the back of the router.':'Type them just as they are. Capitals count.';
+ $('tip').textContent=again(n)?'That password didn’t work. If it’s been changed, type the new one.':n&&n.saved?'The board knows this one already.':free?'This one has no password, so anybody near can see what’s sent over it.':n?'The password is usually on the back of the router.':'Type them just as they are. Capitals count.';
  $('p').value='';on('s2');(n?(free?$('go'):$('p')):$('n')).focus()}
 function show(d){D=d;const w=WHY[d.why];$('said').hidden=!w;if(w){$('said').innerHTML='<b></b><span></span>';$('said').firstChild.textContent=w[0]+(d.target?': '+d.target:'');$('said').lastChild.textContent=w[1]}
  const l=$('list');l.textContent='';for(const n of d.networks){const b=document.createElement('button');b.type='button';b.className='net';b.innerHTML=sig(n.signal)+'<span><b></b><small></small></span><span class="ar" aria-hidden="true">›</span>';
-  b.querySelector('b').textContent=n.ssid;b.querySelector('small').textContent=n.cannot?'Can’t join: '+n.cannot:strong(n.signal)+'. '+(n.saved?'The board knows it':n.security==='open'?'No password':'Needs its password');
+  b.querySelector('b').textContent=n.ssid;b.querySelector('small').textContent=n.cannot?'Can’t join: '+n.cannot:strong(n.signal)+'. '+(n.saved&&!again(n)?'The board knows it':n.security==='open'?'No password':'Needs its password');
   b.disabled=!!n.cannot;b.onclick=()=>pick(n);l.append(b)}
  if(!d.networks.length){const p=document.createElement('p');p.className='lead';p.textContent='None yet. Type its name instead.';l.append(p)}}
 async function load(){try{show(await (await fetch('/api/hot',{cache:'no-store'})).json())}catch(e){}}

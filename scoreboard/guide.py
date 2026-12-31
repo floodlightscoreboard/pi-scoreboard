@@ -48,7 +48,7 @@ other settings open in Setup, and the guide's answers open to read. On a compute
 
 | Place | What it's for |
 |---|---|
-| **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. **Games** has the [darts scorer](#t-play), quiz night and the rest of the games room. |
+| **Home** | What matters now in one line, the panel as it looks right now, and the remote: Next, Hold, Spoilers, brightness, a message, the mode and Screen off. Your game while it's live (Just saw it, Pause, Back 30 s), your next game (Recording, Watch party). See [Home](#t-home). **Almanac** (underneath) holds the board's memory: today's moments, your memories, the history import and the backup. **[On a call](#t-oncall)** is a light for the study door, **[Scenes](#t-scenes)** are for quiet evenings, and **Games** has the [darts scorer](#t-play), quiz night and the rest of the games room. |
 | **Setup** | The rules the board keeps, in eight groups: **Teams**, **Boards and rotation** (your boards first, each competition with its crest: **+ Add a board**, ▲ ▼ to reorder, open one for its options, **Duplicate** or **Remove** it; a removal can be undone for ten minutes), **Modes** (what each does, and the schedule), **TV Sync**, **Panel look** (the style, calibration with a preview, test cards, and links to **Crests**, **Colours and tests** and the **Gallery**), **Match day and alerts**, **Night and power** and **Advanced** (the PIN, the panel's size, wiring and refresh). Each group says what it's set to, saves as you change it, and has a **?**; tap a section's heading to fold it away (the board remembers which are open on that phone or computer). **Run setup again** walks through your panel, teams, town and boards in five steps. See [Setup](#t-setup). |
 | **Health** | Three tabs. **Status**: the board's status as the title (*All good*, or what's wrong now, with a line saying why and what the board does meanwhile), temperature and power, the data sources (one line when they're all answering; one that isn't gets its own row), recent problems and the log, what the board showed, the Pi, the backup, and the restart buttons at the bottom. **Updates**: install a new version (from GitHub or a zip), go back one, What's new and Premium. **Checks**: results and tables, smoothness and its panel tests, the 72-hour run, the Director, match recordings and the phone shortcuts, each one line with its result; tap it for the detail. The tab gets a dot when a check needs a look. The small light beside search at the top of every page shows the same status: green, amber or red; tap it to open Health. |
 
@@ -169,8 +169,8 @@ SECTION_HELP: Dict[str, str] = {
     "Celebrations and alerts": "Animations when one of your favourite teams scores or wins; a slim banner over "
                                "whatever is showing when someone scores in other games; and Rival watch.",
     "Match day": "The match-day show around your teams' games: the teams that have a **countdown** board.",
-    "Around the house": "Weather warnings and floods, On this day in sport and Big events ahead. Bin night and Quiz night are "
-                        "on Home, and Your calendar is a board.",
+    "Around the house": "Weather warnings and floods, the rain radar, On a call, quiet scenes, On this day in sport and Big events "
+                        "ahead. Bin night and Quiz night are on Home, and Your calendar is a board.",
     "Smart features": "The Director (airtime follows stakes), big days (finals, derbies, deciders) and the Almanac "
                       "(the board's memory - memories are added on the Almanac page, under Board).",
     "Ticker, line-ups and TV": "The match's events during your teams' games, line-ups, and UK TV channels "
@@ -652,6 +652,28 @@ FIELD_HELP: Dict[str, str] = {
                               "*Northamptonshire*). Blank: every warning for the region.",
     "weatherWarnings.floods": "Environment Agency flood warnings and alerts (England only).",
     "weatherWarnings.floodRadius": "How far from the weather board's place to look for flood warnings.",
+    "rainRadar.enabled": "**The rain radar** (UK): the last hour of rain crossing a map of where you live, then how long "
+                         "you've got and the next two hours as bars. Between boards every 20 minutes while it's raining or on "
+                         "its way; nothing when it's dry. The place is the weather board's. See [The rain radar](#t-radar).",
+    "rainRadar.headsUp": "The radar comes up once, straight after the board that's on, when rain is first seen half an hour "
+                         "away. Off: it only comes round every 20 minutes.",
+    "rainRadar.ground": "In the two hours before your team's game: the rain across the match at the ground, from kick-off to "
+                        "full time, if any's likely. Football, rugby and cricket in the UK.",
+    "onCall.words": "What [On a call](#t-oncall) says: ON A CALL, or your own words, such as *Recording*, *Revising* or *Baby asleep*.",
+    "onCall.meetings": "[On a call](#t-oncall) comes on by itself for the meetings in your Calendar board's calendars: timed "
+                       "events that aren't marked as free. The meeting's name is never shown.",
+    "onCall.calendars": "The names of the calendars that count, as you gave them on the Calendar board. Easier to tick on **Home › On a call**.",
+    "onCall.comeIn": "The sign turns green and says COME IN for a minute when you finish. If your team's playing it's ten seconds, then the game.",
+    "onCall.holdGoals": "Your teams' goals, and everybody else's banners, wait while you're on a call. When you finish, each game "
+                        "you missed something in is shown once: the score as it stands, and who scored. Off: they come up over the sign as usual.",
+    "quietScenes.show": "**[Quiet scenes](#t-scenes)**: an empty floodlit ground, a log fire and, with Premium, a window on your own "
+                        "sky, an aquarium and the northern lights. *Now and then*: one for 45 seconds between boards, on evenings "
+                        "with nothing on. *Then more later on*: from 21:30 they have two minutes each, with the clock and Coming up "
+                        "in between, until Night mode.",
+    "quietScenes.from": "When they start coming round, on evenings with nothing live and none of your teams about to play.",
+    "quietScenes.late": "When they get most of the evening, once an hour has gone by without a game.",
+    "quietScenes.every": "The gap between scenes earlier in the evening.",
+    "quietScenes.scenes": "The scenes that take turns. Easier to tick on **Home › Scenes**.",
     "onThisDay.enabled": "**On this day in sport**: once a day the board picks a sporting moment and a sportsperson "
                          "born today from Wikipedia, preferring your sports and British and Irish names. See "
                          "[On this day](#t-onthisday).",
@@ -802,6 +824,17 @@ points within a game (15-30-40) and no serving dot. Hidden in [spoiler mode](#se
 Setup › Boards and rotation, **+ Add a board**, *Tennis*.
 """, [("tours", "`atp`, `wta` or both (the Grand Slams are on both)."),
       ("majorsOnly", "On: the Grand Slams only. Off: every tournament on the tours.")]),
+    "cricket": ("Cricket", """
+England, your county or both, from Tests to the Hundred, as far as ESPN has the scores. **On:** the total and the overs, both
+batters (the green arrow is on the one facing), the bowler's figures and this over ball by ball; what's needed and from how many when
+somebody's chasing; and the old scoreboard, its tins turning over as the overs go by. **Before:** today's match and its start in
+your time. **After:** the result, until the next evening. Nothing on: the board steps aside. With Premium it does a lot more: see
+[Cricket and the Ashes](#t-cricket). Hidden in [spoiler mode](#set-spoilerTime). Add it in Setup › Boards and rotation,
+**+ Add a board**, *Cricket*.
+""", [("england", "`false` leaves out England's men."),
+      ("englandWomen", "`false` leaves out England's women."),
+      ("county", "One of the eighteen counties, e.g. `Surrey`."),
+      ("teams", "Any other teams by name, e.g. `[Trent Rockets, Surrey Women]`.")]),
     "fights": ("Fight night (UFC)", """
 A UFC card from ESPN, shown only in fight week. **Before:** the main event, with the red and blue corners,
 each fighter's record, the weight class and the rounds, then the running order in your time (early prelims,
@@ -933,6 +966,19 @@ BOARD_HELP: Dict[str, str] = {
     "tennis:liveMatches": "How many live matches each time round (your players and the latest rounds first).",
     "tennis:results": "How many of the day's results after the live matches (0: none).",
     "tennis:pageDelay": "How long each match stays.",
+    "cricket:england": "England's men, in every form of the game. Not the Lions or the under-19s.",
+    "cricket:englandWomen": "England's women.",
+    "cricket:county": "Your county's men. For the women's side add its name under Other teams: *Surrey Women*.",
+    "cricket:teams": "Any other team ESPN covers, by its full name: *Trent Rockets, Sydney Thunder, Australia*.",
+    "cricket:oldScoreboard": "White numbers on black tins, after the live scores. It comes round when something's changed, and what's "
+                             "changed turns over. Not for the Hundred.",
+    "cricket:moments": "Premium: a wicket, a fifty, a hundred or a win comes up over whatever's on. The other side's hundreds count too, but not "
+                       "its fifties. Never during your own team's live game in another sport. Turning off *When the other side scores* in "
+                       "Celebrations leaves out the ones that go against you.",
+    "cricket:boundaries": "Premium: a short one for each of your team's fours and sixes, in T20s and the Hundred only.",
+    "cricket:matchPages": "Premium: how the series stands, the day over by over, lunch, tea, stumps and rain. See "
+                          "[Cricket and the Ashes](#t-cricket).",
+    "cricket:pageDelay": "How long the live scores stay up. What's needed in a chase stays for a bit less.",
     "fights:daysAhead": "How many days before fight night the card starts showing (5: from the Monday of fight "
                         "week for a Saturday card). Outside that the board isn't shown and asks ESPN only twice an "
                         "hour.",
@@ -942,14 +988,14 @@ BOARD_HELP: Dict[str, str] = {
                               "tyres with the laps they pitted on, then every driver's stints as a strip, three a "
                               "page in finishing order: red soft, yellow medium, white hard, green intermediate, "
                               "blue wet, a gap at each stop. From OpenF1 (api.openf1.org), whose race data is free "
-                              "once the race is over, from two and a half hours after the start: three requests a "
-                              "race.",
+                              "once the race is over, from two and a half hours after the start: about six requests a "
+                              "race. Tyre data from OpenF1 (openf1.org).",
     "leaderboard:weekendCard": "F1 only. From the day before practice to the day after the race, the board "
                                "starts with the weekend: every session in your time (the next one bold), the grid "
                                "after qualifying and the standings after the race, then the timing tower. The race "
                                "also gets a line on Friday evening's THIS WEEKEND card. The times, grid and standings "
-                               "come from Jolpica (api.jolpi.ca), a free F1 data service, asked a few dozen times a "
-                               "weekend; if it doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
+                               "come from Jolpica, a free F1 data service run by volunteers, asked about 40 times in a "
+                               "race week. Data provided by jolpica-f1 API (github.com/jolpica/jolpica-f1). If it doesn't answer, the tower carries on as before. Floodlight style, 128 wide and up.",
     "clock:style": "Big clock, or clock with your next fixtures ticking underneath.",
     "clock:boardDelay": "Time on screen.",
     "clock:enable24Hour": "Off = 12-hour clock.",
@@ -1012,6 +1058,53 @@ Contains Met Office Weather Warnings: © Crown copyright 2026, Met Office, used 
 Warning Service Open Licence. Warnings on the board can be a few minutes behind: always check the latest at
 https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings. This uses Environment Agency flood and river level
 data from the real-time data API (Beta).
+"""),
+    ("oncall", "On a call", """
+A light for the study door. **Home › On a call**: tap 15 minutes, 30 minutes, 1 hour or **Until I stop**. The panel says **ON A
+CALL**, when you're free and how long that is, over everything, your team's game included. It turns amber, **NEARLY**, for the
+last two minutes, and green, **COME IN**, for a minute afterwards (Next skips that).
+
+- **Your own words**: type them under *What it says*: *Recording*, *Revising*, *Baby asleep*.
+- **For meetings**: tick *Come on for meetings*. It reads the calendars on your [Calendar board](#t-calendar): timed events that aren't
+  marked as free. Meetings that run straight on count as one. **Stop** switches it off for that meeting only.
+- **Goals wait.** Your teams' games are shown once when you finish: the score, and who scored.
+- **At night**: one that you start lights the panel even when it's off for the night, and it goes off again afterwards. A
+  meeting doesn't. *Until I stop* gives up after eight hours, in case you forget.
+- **A Shortcut or an iPhone Focus**: POST to `/api/oncall` when it turns on (add `?minutes=30` or `?until=11:30` if you know how
+  long, `&words=Recording` for your own words) and to `/api/oncall?off=1` when it turns off. **Home › On a call** has the exact addresses.
+"""),
+    ("scenes", "Quiet scenes", """
+For evenings with nothing on: a floodlit ground after everyone's gone home, where it rains when it's raining outside, and a
+log fire. With Premium, the view from a window with your own sky (the sun and the moon where they really are, and this hour's
+weather), an aquarium whose striped fish wear your team's colours, and the northern lights. The time stays in the corner.
+
+- **By themselves**: from 19:00, one for 45 seconds every ten minutes, between your boards. From 21:30 they have two minutes
+  each, with the clock and Coming up in between, until Night mode, the Ember clock or the screen going off.
+- **Only when it's quiet**: nothing live on your league boards, and none of your teams playing in the next two hours. A kick-off
+  or a goal ends the scene there and then.
+- **All evening**: **Home › Scenes**, then **Put it on**. It stays until 5am or you stop it. Your team's game takes over ten
+  minutes before kick-off, and the scene comes back after full time. Bins and weather warnings still come round.
+- **Off, or your own times**: at the bottom of the same page. Untick a scene to leave it out. The fire takes its turn from
+  October to April.
+
+The window and the rain need the weather board to have a place.
+"""),
+    ("radar", "The rain radar", """
+Switch on **Rain radar** in Setup › Boards and rotation › Around the house. It uses the weather board's place, and covers the UK.
+
+- **The map**: the last hour of rain around you, a dot to a kilometre (two when it's coming from the north or south), light blue
+  for drizzle up to red for a downpour. The white dot is you. Then it carries on, dimmer, until the rain reaches you.
+- **How long you've got**: *RAIN IN 20 MIN*, or *DRY IN 35 MIN* once it's raining, and the next two hours as bars.
+- **When**: between boards every 20 minutes while it's raining or due within an hour and a half, and once straight away when rain
+  is first seen half an hour off. Nothing when it's dry, and never during your team's game.
+- **At the ground**: in the two hours before your game, the rain from kick-off to full time, if any's likely.
+
+**How it works it out:** a picture comes every quarter of an hour, and is about six minutes old when it does. The board slides the
+last few over each other to find which way the rain's moving, and carries it on from there. It's good to a few minutes for a band
+of rain. Showers that grow and fade on the spot can't be timed, so it only shows the map.
+
+The radar is the Met Office's: British Crown copyright, the Met Office, used under CC BY-SA 4.0. The rain further ahead at the
+ground is MET Norway's forecast (CC BY 4.0). The map: coast and roads from Natural Earth (public domain), towns from GeoNames (CC BY 4.0).
 """),
     ("onthisday", "On this day in sport", """
 Switch on **On this day in sport** in Setup › Boards and rotation › Around the house. Once a day the board reads
@@ -1451,6 +1544,74 @@ than guess. As soon as ESPN lists a knockout match with its teams, the board use
 A game you're recording stays hidden here too (*RECORDED* in the morning recap, no score on the bracket), and
 Spoiler mode hides your favourite teams' results. Test card **T9** (Colours page) shows every card with a
 made-up tournament. Your team: Setup › Teams.
+"""),
+    ("cricket", "Cricket and the Ashes", """
+Add the board in **Setup › Boards**, *Cricket*, and choose England, your county or both. The live scores are free. These are the
+Premium parts.
+
+**Over whatever's on, when they happen:**
+
+- **A wicket:** the stumps flying, a catch at full stretch, or the ball into the pad and the line it was on. Then the finger, who's
+  out, and for how many.
+- **A fifty or a hundred:** the bat goes up.
+- **A four or a six:** your team's, in T20s and the Hundred only.
+- **A win:** your country's flag, or your county's colours, over the whole panel.
+
+**In a Test or a county match:**
+
+- **The day, over by over:** a bar for each over, as tall as its runs, in the colour of the side batting. A red dot is a wicket, and the
+  gaps are lunch and tea.
+- **Lunch, tea and stumps:** the score, who's ahead, and when they're due back in your time.
+- **Rain:** the covers go on.
+- **The last innings:** the runs one side needs and the wickets the other does.
+- **The series** (Tests): how it stands, with a flag for each match won and a dash for a draw.
+
+**The Ashes** (England v Australia) has its own name on the series page, and *ASHES WON* or *ASHES RETAINED* over the flag on the day
+it's settled. The women's is played for points over three kinds of match: four for the Test and two for each of the others, and more
+than eight wins it. The men's starts at Trent Bridge on 18 June 2027.
+
+- **When there's a gap in the scores.** The board works out the series from ESPN's results. If it can't find one of them, it shows
+  which match this is instead of a score that might be wrong.
+- **How quick it is** depends on ESPN. The score comes 15 to 40 seconds after the ball, and who's batting, bowling or out up to
+  half a minute after that. A wicket waits for the name, so the total never gives it away before the celebration.
+- **TV Sync** takes that into account, and only holds cricket back when your TV is further behind.
+
+Test card **T15** (Colours page) shows it all with made-up players.
+"""),
+    ("cups", "The Women's World Cup and Euro 2028", """
+Follow your country through a tournament. Add a board for it in **Setup › Boards**, and pick your team in
+**Setup › Teams** as a football team (England for football is separate from England for rugby). There are three:
+
+- **Women's World Cup** (`wwc`): Brazil, 24 June to 25 July 2027. It comes round from 100 days before.
+- **Euro Qualifying** (`euroq`): 26 March to 16 November 2027, from 30 days before.
+- **UEFA Euro** (`euro`): Britain and Ireland, 9 June to 9 July 2028, from 100 days before.
+
+Outside those dates each board stays out of the way, so you can add them now.
+
+- **Before it starts:** how long to go, your team's games on a map (the World Cup), and the groups.
+- **Each morning (5am to 2pm):** *WHILE YOU SLEPT*, every result since 8pm the night before, your team's first.
+- **Your next game:** the town on the map, joined up with the ones you've already played in. With no team picked it's
+  today's games instead, one town at a time.
+- **The groups:** yours as it stands, live while games are on, then today's, and two others in turn. The green line is
+  after the places that go through. When a goal changes the order, the columns cross over. In qualifying the green line is
+  after first place and the dotted one after second.
+- **The Euros:** four of the six third places go through as well, so there's a table of those, and the dotted line in a group is
+  after third.
+- **The home nations** (qualifying): where all five stand in their groups, if yours is one of them or you haven't picked one.
+- **The knockouts:** everybody left on one screen, in flags. Winners step in and get bigger, beaten teams fade, and your
+  team's way through is in yellow. Then the round's games, with the score or the kick-off time.
+- **Going through:** *INTO THE LAST 16* over your flag, between boards, once each round. It's only said when nobody can
+  catch you, so level on points doesn't count until the group's over.
+- **The winners:** their flag over the whole panel at the final whistle, and on the board for a week after.
+
+**IN THE EUROS** comes up when your team can't be caught for first place in its group, or once it's in the draw for the
+finals. Going through as one of the best runners-up, or in one of the places kept for the hosts, waits for the draw, because
+the scores don't say who has one of those.
+
+The scores, tables and teams are ESPN's as soon as it has them. Until then the World Cup's groups, times and towns come from the
+published schedule. A game you're recording and Spoiler mode keep the tables and the bracket back as well as the score.
+Test card **T14** (Colours page) shows it all with made-up results. For an ordinary league board instead, put
+`tournamentMode: false` on it in `config.yaml`.
 """),
     ("ussports", "US sports: the NFL, the NBA and the NHL", """
 Pick an NFL, NBA or NHL team in **Setup › Teams** (the *US sports* group) and it gets the same match day as your
@@ -2150,6 +2311,8 @@ Method **POST**. They only work on your home Wi-Fi (or over Tailscale). If you'v
 | Hold / release | `/api/hold`, `/api/hold?minutes=30`, `/api/hold?off=1` |
 | Spoiler mode | `/api/spoiler`, `/api/spoiler?hours=6`, `/api/spoiler?off=1` |
 | Screen off / on | `/api/screen?on=0`, `/api/screen?on=1` |
+| On a call | `/api/oncall?minutes=30`, `/api/oncall?until=11:30`, `/api/oncall`, `/api/oncall?off=1` |
+| A scene | `/api/scenes?scene=fire` (or `ground`, `window`, `aquarium`, `aurora`), `/api/scenes?off=1` |
 | Brightness | `/api/brightness?value=40` |
 
 The Health page lists the exact addresses for your Pi, plus a Home Assistant example.
@@ -2220,7 +2383,7 @@ Use these in `league:` on a league board, and in alert and countdown lists.
 | `prem` Premiership, `urc`, `championscup`, `challengecup`, `top14`, `superrugby` | `epl`, `efl` Championship, `league1`, `league2`, `conference` | `nfl`, `ncaaf`, `nba`, `wnba`, `nhl`, `mlb` |
 | `sixnations`, `nationschamp`, `tests` internationals, `rugbychamp`, `lions` | `ucl`, `europa`, `facup`, `eflcup`, `spfl` | `ncaam`, `ncaaw` |
 | `rwc`, `wrwc` World Cups, `npc`, `mlr` | `laliga`, `seriea`, `ligue1`, `bundesliga`, `bundesliga2`, `dfbpokal`, `mls` | Leaderboards: `pga`, `liv`, `dpwt`, `lpga`, `f1`, `indycar`, `nascar` |
-| | `euro`, `worldcup`, `nationsleague` | |
+| | `euro`, `euroq`, `worldcup`, `wwc`, `nationsleague` | |
 
 Any other ESPN competition can be added. Find its number with `python3 tools/find_leagues.py rugby` (or
 `soccer`, `rugby-league`...), then add a league board with `sport:`, `espnLeague:` and a `name:` of your own.
@@ -2444,7 +2607,7 @@ def _entry(anchor: str, label: str, body: str, where: str, meta: List[str], extr
 
 
 # Guide topics about the premium pack's features (marked "Premium" in the Guide)
-PREMIUM_TOPICS = {"playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "almanac", "asitstands", "sixnations",
+PREMIUM_TOPICS = {"radar", "playmore", "gamenight", "guests", "yourgames", "seasonchart", "whatif", "turning", "slept", "deadline", "collection", "matchmoments", "mascot", "playoffs", "premfinal", "drawdiamond", "tvsync", "party", "profiles", "whileout", "recording", "rwc", "cups", "cricket", "almanac", "asitstands", "sixnations",
                   "nflextras", "retro", "replays", "matchextras",
                   "theatre", "seasonstory"}
 

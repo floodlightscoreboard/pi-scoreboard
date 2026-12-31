@@ -532,6 +532,20 @@ class Http:
             self._used_at[key] = time.monotonic()
         return hit[1] if hit else None
 
+    def recall(self, url: str, params: Optional[dict] = None) -> Optional[Any]:
+        """As peek, and from the copy on the card when memory hasn't got it: it's put back with its real age, so
+        get_json can tell it's still in date. Memory forgets an answer after 45 minutes unused (_sweep) and at a
+        restart, so one that stays right for hours was asked for again every morning. For F1's calendar and
+        results, whose site asks for answers to be kept (28 Dec 2026)."""
+        key = url + ("?" + "&".join("%s=%s" % kv for kv in sorted(params.items())) if params else "")
+        if key not in self._cache:
+            disk = self._load(key)
+            if disk is not None:
+                with self._lock:
+                    self._fresh.setdefault(key, disk[0])
+                    self._cache.setdefault(key, (time.monotonic() - max(0.0, time.time() - disk[0]), disk[1]))
+        return self.peek(url, params)
+
     @contextlib.contextmanager
     def aside(self):
         """with http.aside(): ... - data used here doesn't count towards the block being timed

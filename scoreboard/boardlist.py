@@ -36,6 +36,8 @@ TYPES = [
      "note": "In fight week: the main event, live rounds and the results", "ask": []},
     {"kind": "tennis", "group": "Sport", "label": "Tennis",
      "note": "Live set scores and results from the Grand Slams (or every tournament)", "ask": []},
+    {"kind": "cricket", "group": "Sport", "label": "Cricket",
+     "note": "England, your county or both: live scores ball by ball", "ask": []},
     {"kind": "fixtures", "group": "Sport", "label": "Coming up",
      "note": "Your teams' results today and every fixture this week", "ask": []},
     {"kind": "clock", "group": "Everyday", "label": "Clock",
@@ -115,6 +117,8 @@ def _template(kind: str, league: str = "") -> dict:
         base.update({"league": "ufc", "daysAhead": 5})
     if kind == "tennis":
         base.update({"tours": ["atp", "wta"], "majorsOnly": True})
+    if kind == "cricket":
+        base.update({"england": True, "englandWomen": True, "county": ""})
     if kind == "calendar":
         base.update({"calendars": [], "days": "2", "reminder": 30})
     if kind == "countdown":
@@ -317,6 +321,6 @@ def warning(cfg: dict, index: int) -> str:
     if kind == "weather" and sum(1 for x in boards if isinstance(x, dict) and
                                  str(x.get("type", "")).lower() == "weather") == 1:
         return "The clock's weather and rain warnings come from this board."
-    if kind == "league" and str(b.get("league", "")).lower() in ("sixnations", "rwc"):
+    if kind == "league" and str(b.get("league", "")).lower() in ("sixnations", "rwc", "wwc", "euro", "euroq"):
         return "It only shows around the tournament anyway - switching it off keeps it for next time."
     return ""

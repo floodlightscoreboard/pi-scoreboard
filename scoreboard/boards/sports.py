@@ -70,12 +70,18 @@ class LeagueBoard(Board):
         self._highlight: Dict[Tuple[str, str], int] = {}
         self._track_lock = threading.Lock()
         self.pin_style = str(cfg.get("pinStyle", "logo")).lower()   # logo | text (pinned layout)
+        # the football tournaments: the Women's World Cup, the Euros and their qualifying (tournament.py, premium, W110 W38)
+        tm = premium.module("tournament") if cfg.get("tournamentMode", True) is not False else None
+        self.cup = tm.cup_for(self.key, self.lg.espn, ctx.clock.now()) if tm is not None else None
         # only around the tournament (on by default for the Six Nations) - see sixnations.py
         from ..seasonwindow import Season
-        self.season_only = bool(cfg.get("seasonOnly", self.key in ("sixnations", "rwc")))
+        self.season_only = bool(cfg.get("seasonOnly", self.key in ("sixnations", "rwc") or self.cup is not None))
         self.season = Season(ctx, self.lg, duration(cfg.get("seasonBefore"),
-                                                    (60 if self.key == "rwc" else 14) * 86400.0),
+                                                    (self.cup.before if self.cup is not None else
+                                                     60 if self.key == "rwc" else 14) * 86400.0),
                              duration(cfg.get("seasonAfter"), 7 * 86400.0))
+        if self.cup is not None:
+            self.season.fixed = (self.cup.first, self.cup.last)       # (ESPN goes on giving the last one's dates)
         self.six = bool(cfg.get("sixNationsMode", self.key == "sixnations")) and self.lg.sport == "rugby" \
             and premium.module("sixnations") is not None            # (Six Nations mode: premium)
         # Rugby World Cup mode (strategy step 3.5): pools, the bracket, the overnight recap - see rwc.py
@@ -201,6 +207,9 @@ class LeagueBoard(Board):
         from .. import design
         if self.world_cup and design.floodlight() and self.width >= 128:
             return self._rwc_scenes()
+        if self.cup is not None and design.floodlight() and self.width >= 128:
+            from .. import tournament
+            return tournament.scenes(self, self._todays_games() if tournament.begun(self) else [])
         sb = self._scoreboard()
         if not sb.ok:
             return []  # no data (network/ESPN problem) - skip rather than claim "no games"
@@ -316,22 +325,25 @@ class LeagueBoard(Board):
     def _rwc_scenes(self) -> List[Scene]:
         """Rugby World Cup: the recap, the games, the pools, the bracket (rwc.py)."""
         from .. import rwc
+        return rwc.scenes(self, self._todays_games() if rwc.phase(self.ctx) != "before" else [])
+
+    def _todays_games(self) -> List[Scene]:
+        """A tournament's games, as any league's are drawn, after the day's card if it's a big one."""
         gs: List[Scene] = []
-        if rwc.phase(self.ctx) != "before":
-            sb = self._scoreboard()
-            games = self._filter(sb.games) if sb.ok else []
-            self._track_scores(games)
-            if games:
-                if self.layout == "pinned":
-                    gs.append(self._pinned_scene(games, sb.league_logo))
-                else:
-                    gs.append(HScroll(render.hstack([self.draw_game(g) for g in games], self.padding, self.height),
-                                      self.scroll_delay))
-            occ = self._occasion()
-            if occ is not None:
-                from ..occasion import occasion_card
-                gs.insert(0, Static(occasion_card(self.ctx, occ, self.width, self.height), 4.0))
-        return rwc.scenes(self, gs)
+        sb = self._scoreboard()
+        games = self._filter(sb.games) if sb.ok else []
+        self._track_scores(games)
+        if games:
+            if self.layout == "pinned":
+                gs.append(self._pinned_scene(games, sb.league_logo))
+            else:
+                gs.append(HScroll(render.hstack([self.draw_game(g) for g in games], self.padding, self.height),
+                                  self.scroll_delay))
+        occ = self._occasion()
+        if occ is not None:
+            from ..occasion import occasion_card
+            gs.insert(0, Static(occasion_card(self.ctx, occ, self.width, self.height), 4.0))
+        return gs
 
     def fav_live(self) -> List[Game]:
         """Favourites' games in progress right now."""

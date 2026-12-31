@@ -29,7 +29,7 @@ LEFT_ALONE = ("gifs", "spotify")              # boards drawn as they are in ever
 
 # Teletext page numbers: each board gets its own (the clock is the index page)
 PAGES = {"clock": 100, "text": 101, "fixtures": 310, "fpl": 320, "weather": 401, "stocks": 220,
-         "countdown": 150, "fights": 390, "tennis": 380, "leaderboard": 370}
+         "countdown": 150, "fights": 390, "tennis": 380, "cricket": 360, "leaderboard": 370}
 SPORT_PAGES = {"soccer": 302, "rugby": 330, "football": 340, "basketball": 345, "hockey": 350,
                "baseball": 355, "cricket": 360, "racing": 365, "golf": 370}
 

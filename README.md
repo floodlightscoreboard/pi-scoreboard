@@ -7,7 +7,7 @@ A sports scoreboard for an LED panel, run by a Raspberry Pi and set up from your
 **[Try it in your browser](https://floodlightscoreboard.github.io/pi-scoreboard/)**: the real software, running on a made-up league.
 
 It shows live scores, results and fixtures for the NFL, the NBA, the NHL and college games, soccer,
-rugby, golf and F1. It also has league tables (rugby with bonus points) and a countdown to your
+rugby, cricket, golf and F1. It also has league tables (rugby with bonus points) and a countdown to your
 team's next game. When your team scores you get celebrations, and touchdowns, goals and tries in
 other games appear as alerts. It can also show the Six Nations title race, golf majors and the Ryder Cup, the weather,
 Fantasy Premier League, Spotify, stocks, a clock, messages and your own GIFs.
@@ -112,7 +112,12 @@ Premium adds the parts that understand the match:
 - **Full celebrations**, scaled to the moment, and **Occasions:** finals, title deciders and derbies,
   with Rival watch and scorer banners.
 - **The walk-out** at kick-off.
-- **Six Nations and Rugby World Cup modes**, and **golf extras:** majors, your players picked out and
+- **Cricket celebrations and Test match pages:** wickets, hundreds and sixes over whatever's on, the day over by over, lunch, tea and
+  stumps, and the Ashes.
+- **The rain radar** (UK): the last hour of rain crossing a map of where you live, when it reaches you, and the rain at the ground.
+- **More quiet scenes** for evenings with nothing on: a window with your own sky and weather, an aquarium in your team's colours, and
+  the northern lights. (The empty ground and the log fire are free, and so is On a call, the light for your study door.)
+- **Six Nations, Rugby World Cup, Women's World Cup and Euro 2028 modes**, and **golf extras:** majors, your players picked out and
   the Ryder Cup: the pairs, the board as it stands and the flag at the end.
 - **The Almanac**, your club's history on the board, and the season reel.
 - **The watch party** and the household prediction league.
@@ -187,8 +192,11 @@ Still stuck? Ask in **#help** on the [Discord](https://discord.gg/sXbhstNmtv) an
 
 - Scores, fixtures, tables and news come from ESPN's public website feed. Weather data comes from
   MET Norway (CC BY 4.0), and place search from OpenStreetMap (© OpenStreetMap contributors, ODbL). Stock prices come from Yahoo Finance, and Fantasy Premier
-  League data from the FPL website. The F1 weekend card's session times, grid and standings
-  come from the Jolpica F1 API (api.jolpi.ca). None of these are official services for this product. If one
+  League data from the FPL website. F1 session times, grids, results and standings: Data
+  provided by [jolpica-f1 API](https://github.com/jolpica/jolpica-f1). F1 tyre data from [OpenF1](https://openf1.org).
+  Both are for non-commercial use.
+  The Premium rain radar uses the Met Office's radar pictures (British Crown copyright, the Met Office, CC BY-SA 4.0) on a map
+  made from Natural Earth and GeoNames (CC BY 4.0). None of these are official services for this product. If one
   changes, that board shows less or skips until it's fixed.
 - Team and competition logos are downloaded from ESPN onto your own Pi when they're first shown.
   They belong to their clubs and competitions and are not part of this package.

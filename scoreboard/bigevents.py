@@ -42,6 +42,7 @@ EVENTS: List[Tuple[date, str, str, str, str]] = [
     (date(2027, 5, 22), "soccer", "FA CUP FINAL", "FA CUP", "WEMBLEY"),
     (date(2027, 5, 22), "rugby", "EUROPE FINAL", "CHAMP CUP", "CHAMPIONS CUP, LYON"),
     (date(2027, 6, 5), "soccer", "UCL FINAL", "UCL FINAL", "MADRID"),
+    (date(2027, 6, 18), "cricket", "THE ASHES", "THE ASHES", "TRENT BRIDGE"),
     (date(2027, 6, 19), "rugby", "PREM FINAL", "PREM FINAL", "TWICKENHAM"),
     (date(2027, 6, 24), "soccer", "WOMEN'S WC", "WOMEN'S WC", "BRAZIL"),
     (date(2027, 6, 28), "tennis", "WIMBLEDON", "WIMBLEDON", "THE CHAMPIONSHIPS"),
@@ -50,15 +51,15 @@ EVENTS: List[Tuple[date, str, str, str, str]] = [
 
 
 def your_sports(cfg: dict) -> set:
-    """The sports of the boards you have on: soccer, rugby, nfl, f1, golf, tennis."""
+    """The sports of the boards you have on: soccer, rugby, nfl, f1, golf, tennis, cricket."""
     from .leagues import LEAGUES
     out = set()
     for b in cfg.get("boards") or []:
         if not isinstance(b, dict) or b.get("enabled") is False:
             continue
         kind = str(b.get("type") or "")
-        if kind == "tennis":
-            out.add("tennis")
+        if kind in ("tennis", "cricket"):
+            out.add(kind)
         for key in [b.get("league")] + list(b.get("leagues") or []):
             lg = LEAGUES.get(str(key or "").lower())
             if lg is None:

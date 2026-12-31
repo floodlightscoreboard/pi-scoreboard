@@ -19,6 +19,7 @@ import yaml
 
 from . import config as cfgmod
 from . import yamledit
+from .cricket import COUNTIES
 from .leagues import LEAGUES
 from .wxwarn import REGIONS as WX_REGIONS
 
@@ -324,6 +325,31 @@ SECTIONS = [
          {'default': True, 'help': 'Environment Agency flood warnings and alerts near the board'}),
         (('weatherWarnings', 'floodRadius'), 'Floods within (km)', 'int',
          {'default': 10, 'min': 2, 'max': 40, 'help': "From the weather board's place"}),
+        (('rainRadar', 'enabled'), 'Rain radar', 'bool',
+         {'default': False, 'help': "UK: the last hour's rain near you, and when it arrives or stops"}),
+        (('rainRadar', 'headsUp'), "Say so when it's half an hour away", 'bool',
+         {'default': True, 'help': "Once, straight after the board that's on. Never during your game"}),
+        (('rainRadar', 'ground'), 'Rain at the ground', 'bool',
+         {'default': True, 'help': 'In the two hours before your game, when it might be wet'}),
+        (('onCall', 'words'), 'On a call: what it says', 'text',
+         {'default': 'On a call', 'help': 'Up to 28 letters. Start it from Home, On a call'}),
+        (('onCall', 'meetings'), 'On a call: come on for meetings', 'bool',
+         {'default': False, 'help': "When the calendars on your Calendar board say you're busy"}),
+        (('onCall', 'calendars'), 'On a call: only these calendars', 'list',
+         {'help': 'Their names on your Calendar board. Empty = all of them'}),
+        (('onCall', 'comeIn'), 'On a call: green light afterwards', 'bool',
+         {'default': True, 'help': 'COME IN, for a minute'}),
+        (('onCall', 'holdGoals'), "On a call: hold goals until you're done", 'bool',
+         {'default': True, 'help': 'They show once, when you finish'}),
+        (('quietScenes', 'show'), "Scenes when nothing's on", 'select',
+         {'options': [['evening', 'Now and then, then more later on'], ['now', 'Just now and then'], ['off', 'Off']], 'default': 'evening',
+          'help': 'Between your boards. A game always ends them. Put one up yourself from Home, Scenes'}),
+        (('quietScenes', 'from'), 'Scenes from', 'text', {'default': '19:00', 'help': 'e.g. 19:00'}),
+        (('quietScenes', 'late'), 'Most of the evening from', 'text',
+         {'default': '21:30', 'help': "e.g. 21:30. Two minutes each, with the clock and Coming up in between"}),
+        (('quietScenes', 'every'), 'A scene at most every', 'duration', {'default': '10m', 'help': 'Before then'}),
+        (('quietScenes', 'scenes'), 'Which scenes', 'list',
+         {'help': 'ground, fire, window, aquarium, aurora. Empty = all of them. Easier to tick on Home, Scenes'}),
         (('onThisDay', 'enabled'), 'On this day in sport', 'bool',
          {'default': False, 'help': 'A sporting moment and a birthday from Wikipedia, between boards'}),
         (('onThisDay', 'every'), 'On this day at most every', 'duration',
@@ -661,9 +687,9 @@ BOARD_FIELDS: Dict[str, list] = {
         ("driverTeams", "F1: drivers' teams", "list",
          {"help": "Only for a driver who has changed team, e.g. Herta = Cadillac (the 2026 grid is built in)"}),
     ("weekendCard", "F1: weekend card", "bool",
-     {"default": True, "help": "Race weekends: session times, the grid and the standings before the tower"}),
+     {"default": True, "help": "Race weekends: session times, the grid and the standings before the tower. Data provided by jolpica-f1 API"}),
     ("tyreStints", "F1: tyres after the race", "bool",
-     {"default": True, "help": "On the weekend card: the winner's strategy and every driver's tyre stints"}),
+     {"default": True, "help": "On the weekend card: the winner's strategy and every driver's tyre stints. Tyre data from OpenF1"}),
     ],
     "tennis": [
         ("tours", "Tours", "list", {"help": "atp, wta (the Grand Slams are on both)"}),
@@ -673,6 +699,18 @@ BOARD_FIELDS: Dict[str, list] = {
         ("liveMatches", "Live matches", "int", {"min": 1, "max": 8, "default": 4}),
         ("results", "Results", "int", {"min": 0, "max": 8, "default": 4, "help": "The day's results after the live ones"}),
         ("pageDelay", "Time on each match", "duration", {"default": "5s"}),
+    ],
+    "cricket": [
+        ("england", "England men", "bool", {"default": True}),
+        ("englandWomen", "England women", "bool", {"default": True}),
+        ("county", "Your county", "select", {"options": [["", "None"]] + [[k, k] for k in COUNTIES], "default": "",
+                                             "help": "The men's side. Its women's side: add Surrey Women, say, under Other teams"}),
+        ("teams", "Other teams", "list", {"help": "Any team ESPN covers, by its full name, e.g. Trent Rockets, Australia"}),
+        ("oldScoreboard", "The old scoreboard", "bool", {"default": True, "help": "After the live scores: white numbers on black tins, turning over"}),
+        ("moments", "Wickets, fifties, hundreds and wins", "bool", {"default": True, "help": "Premium: over whatever's on, when they happen"}),
+        ("boundaries", "Fours and sixes", "bool", {"default": True, "help": "Premium: your team's, in T20s and the Hundred"}),
+        ("matchPages", "Test match pages", "bool", {"default": True, "help": "Premium: the series, the day over by over, lunch, tea, stumps and rain"}),
+        ("pageDelay", "Time on the live scores", "duration", {"default": "10s"}),
     ],
     "calendar": [
         ("calendars", "Your calendars", "list",
@@ -776,6 +814,8 @@ def board_title(b: dict) -> str:
         return "Fight night (UFC)"
     if kind == "tennis":
         return "Tennis"
+    if kind == "cricket":
+        return "Cricket"
     if kind == "calendar":
         return "Your calendar"
     return {"fpl": "Fantasy Premier League", "gifs": "Your GIFs", "text": "Message", "spotify": "Spotify",
@@ -811,7 +851,7 @@ PREMIUM_PATHS = {
     "matchDay.breakingNews": "matchmoments", "matchDay.sinBinClock": "turning", "matchDay.turningPoint": "turning",
     "matchDay.whileYouSlept": "slept", "matchDay.deadlineDay": "deadline",
     "matchDay.whenYouWatch": "yourgames", "matchDay.iWasThere": "yourgames", "matchDay.seasonChart": "seasonchart",
-    "matchDay.roadToFinal": "premfinal", "matchDay.championsReel": "almanac",
+    "matchDay.roadToFinal": "premfinal", "matchDay.championsReel": "almanac", "rainRadar": "radar",
 }
 PREMIUM_GROUPS = {"modes": "profiles", "tv": "tvsync", "phones": "programme"}
 

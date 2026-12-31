@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later. Copyright (C) 2026 The Pi Floodlight Scoreboard authors.
+     A trial: can a board send alerts straight to a phone? Used with tools/alert_trial.py.
+     Font: Plus Jakarta Sans, SIL Open Font License 1.1 (scoreboard/static/fonts/OFL-PlusJakartaSans.txt). -->
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Floodlight alerts (a trial)</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-weight:200 800;font-display:swap;src:url(font.woff2) format('woff2')}
+:root{color-scheme:dark;--ink:#F4F4F2;--t2:#A9A9B1;--rule:#26262B;--live:#28DC5A;--bad:#FF6B61}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:560px;padding:24px 16px 48px;background:#000;color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:18px;margin:32px 0 4px}
+p{margin:0 0 14px;color:var(--t2)}
+button{width:100%;min-height:52px;border:0;border-radius:10px;background:var(--ink);color:#000;font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;margin:6px 0 10px}
+button.two{background:#16161A;color:var(--ink);border:1px solid #3A3A41}
+button:disabled{opacity:.5}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#say{color:var(--bad);font-weight:600}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--rule)}
+li b{font-weight:600}li span{color:var(--t2);font-size:14px}li .ms{font-weight:700;font-size:16px;color:var(--live);font-variant-numeric:tabular-nums}
+</style></head><body>
+<main>
+<h1>Floodlight alerts</h1>
+<p>A trial, to see how quickly alerts from your board reach this phone.</p>
+<p id="say" role="alert" hidden></p>
+<section id="add" hidden>
+<h2>Add it to your home screen</h2>
+<p>Then the alerts carry Floodlight's name and picture.</p>
+<button id="addb" type="button">Add to home screen</button>
+</section>
+<section id="on" hidden>
+<h2>Turn on alerts</h2>
+<p id="who"></p>
+<button id="onb" type="button">Turn on alerts</button>
+</section>
+<section id="res">
+<h2>What's arrived</h2>
+<p id="none">Nothing yet.</p>
+<ul id="list"></ul>
+</section>
+<section id="stop" hidden>
+<h2>Finished?</h2>
+<button id="stopb" class="two" type="button">Turn alerts off again</button>
+</section>
+</main>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), say = t => { $('say').textContent = t || ''; $('say').hidden = !t; };
+// Only ever a board at home: the phone is sent back there with the address its alerts go to, and nowhere else.
+const HOME = /^http:\/\/(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d{2,5}$/;
+let board = null, asked = null, fresh = false;
+const get = k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+(() => {
+  const q = new URLSearchParams(location.hash.slice(1)), b = q.get('b'), k = q.get('k');
+  if (b || k) {
+    history.replaceState(null, '', location.pathname);
+    if (HOME.test(b || '') && /^B[\w-]{86}$/.test(k || '')) { board = { b, k }; fresh = true; put('board', board); } else say("That link isn't from a board on your own Wi-Fi.");
+  } else board = get('board');
+})();
+const raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const took = ms => ms < 9950 ? (Math.max(0, ms) / 1000).toFixed(1) + ' s' : ms < 90000 ? Math.round(ms / 1000) + ' s' : Math.round(ms / 60000) + ' min';
+
+function rows() {
+  return new Promise(ok => {
+    const r = indexedDB.open('alerts', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('got', { keyPath: 'at' });
+    r.onerror = () => ok([]);
+    r.onsuccess = () => { const a = r.result.transaction('got').objectStore('got').getAll(); a.onsuccess = () => { r.result.close(); ok(a.result); }; a.onerror = () => ok([]); };
+  });
+}
+async function draw() {
+  const L = (await rows()).reverse();
+  $('none').hidden = !!L.length;
+  $('list').replaceChildren(...L.map(x => {
+    const li = document.createElement('li'), b = document.createElement('b'), m = document.createElement('span'), s = document.createElement('span');
+    b.textContent = x.h; m.textContent = took(x.ms); m.className = 'ms';
+    s.textContent = 'No. ' + x.n + ', ' + new Date(x.at).toLocaleTimeString('en-GB') + (x.pic === 'none' ? '' : x.err ? ', picture failed: ' + x.err : ', with a picture');
+    li.append(b, m, s); return li;
+  }));
+}
+async function setup() {
+  await draw();
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) return say("This trial is for Android phones. iPhones come next.");
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return say("This browser can't take alerts. Try Chrome.");
+  const reg = await navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.addEventListener('message', draw);
+  const have = await reg.pushManager.getSubscription();
+  $('stop').hidden = !have;
+  if (board && (fresh || !have)) { $('who').textContent = 'From the board at ' + board.b.slice(7) + '.'; $('on').hidden = false; }
+  else if ($('stop').hidden && !$('say').textContent) say('Open this from your board, so it knows which one is yours.');
+}
+addEventListener('hashchange', () => { if (location.hash) location.reload(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); asked = e; $('add').hidden = false; });
+addEventListener('appinstalled', () => { $('add').hidden = true; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
+$('addb').onclick = async () => { if (!asked) return; asked.prompt(); await asked.userChoice; asked = null; $('add').hidden = true; };
+$('onb').onclick = async () => {
+  const b = $('onb'); b.disabled = true; say('');
+  try {
+    if (await Notification.requestPermission() !== 'granted') throw new Error("Your phone said no to alerts. Allow notifications for this page in Chrome's site settings, then try again.");
+    const reg = await navigator.serviceWorker.ready, was = await reg.pushManager.getSubscription();
+    if (was) await was.unsubscribe();                       // (each trial has its own key)
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw(board.k) }), j = sub.toJSON();
+    const t = btoa(JSON.stringify({ e: j.endpoint, p: j.keys.p256dh, a: j.keys.auth })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    location.href = board.b + '/join#' + t;
+  } catch (e) { say(e.message || String(e)); }
+  b.disabled = false;
+};
+$('stopb').onclick = async () => {
+  const reg = await navigator.serviceWorker.ready, s = await reg.pushManager.getSubscription();
+  if (s) await s.unsubscribe();
+  $('stop').hidden = true; say('');
+};
+setup().catch(e => say(e.message || String(e)));
+</script>
+</body></html>
